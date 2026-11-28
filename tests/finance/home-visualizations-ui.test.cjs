@@ -10,9 +10,9 @@ function render(visible, transactions = [], now = new Date('2026-11-03T04:00:00Z
   const jsx=(type,props,key)=>({type,props:{...props,...(key===undefined?{}:{testKey:key})}});
   const sandbox={exports:{},require(name){
     if(name==='@/hooks/amount-visibility')return{useAmountVisibility:()=>({hidden:!!options.hidden,formatAmount:options.hidden?()=>'hidden':require('../../.expo/finance-tests/domain/money.js').formatMoney,conceal:text=>options.hidden?text.replace(/(?:\u20b1|PHP\s*)[\d,.]+/g,'hidden'):text})};
-    if(name==='react')return{useState:initial=>{const slots=activeHooks,index=cursor++;if(!(index in slots))slots[index]=initial;return[slots[index],value=>slots[index]=typeof value==='function'?value(slots[index]):value];},useMemo:factory=>factory()};
+    if(name==='react')return{useRef:initial=>{const slots=activeHooks,index=cursor++;if(!(index in slots))slots[index]={current:initial};return slots[index];},useState:initial=>{const slots=activeHooks,index=cursor++;if(!(index in slots))slots[index]=initial;return[slots[index],value=>slots[index]=typeof value==='function'?value(slots[index]):value];},useMemo:factory=>factory()};
     if(name==='react/jsx-runtime')return{jsx,jsxs:jsx};
-    if(name==='react-native')return{View:'View',Pressable:'Button',Modal:'Modal',ScrollView:'ScrollView',useWindowDimensions:()=>({fontScale:options.fontScale??1,width:options.width??390,height:800})};
+    if(name==='react-native')return{PanResponder:{create:handlers=>({panHandlers:handlers})},View:'View',Pressable:'Button',Modal:'Modal',ScrollView:'ScrollView',useWindowDimensions:()=>({fontScale:options.fontScale??1,width:options.width??390,height:800})};
     if(name==='react-native-svg')return{__esModule:true,default:'Svg',Line:'Line'};
     if(name==='react-native-safe-area-context')return{SafeAreaView:'SafeAreaView'};
     if(name==='expo-router')return{router:{push:value=>navigation.push(value)}};
@@ -30,6 +30,7 @@ function render(visible, transactions = [], now = new Date('2026-11-03T04:00:00Z
     if(name==='../shared/ui')return{ActionButton:'ActionButton'};
     if(name==='../shared/selection-sheet')return{SelectionSheet:'SelectionSheet'};
     if(name==='./dashboard-charts')return{SpendingTrend:'Trend',IncomeExpenseChart:'Comparison'};
+    if(name==='./debt-summary')return{DebtSummary:'DebtSummary'};
     if(name==='./category-spending')return{CategorySpending:'Chart'};
     if(name==='../../provider')return{useFinance:()=>({transactions})};
     if(name==='../../reporting/dashboard')return{activityWeek:(...args)=>{activityCalls++;return require('../../.expo/finance-tests/reporting/dashboard.js').activityWeek(...args);},dashboardReport:(...args)=>{reportCalls++;return require('../../.expo/finance-tests/reporting/dashboard.js').dashboardReport(...args);},dashboardSpending:(...args)=>{activityCalls++;return require('../../.expo/finance-tests/reporting/dashboard.js').dashboardSpending(...args);}};
@@ -169,7 +170,7 @@ test('mirrored summary compares real daily income and expenses on one scale and 
  const lower=h.nodes.find(node=>node.props.testID==='summary-expense-2026-10-01');
  assert.ok(Math.abs(upper.props.style.height/lower.props.style.height-1/3)<0.001);
  assert.equal(h.nodes.find(node=>node.props.testID==='income-expense-summary-content').props.style.flexDirection,'row');
- const day=()=>h.nodes.find(node=>node.props.accessibilityLabel?.startsWith('October 1, 2026, income'));
+ const day=()=>h.nodes.find(node=>node.props.accessibilityLabel?.startsWith('October 1, 2026 to October 4, 2026, income'));
  day().props.onPress();h=h.rerender();assert.ok(h.nodes.some(node=>node.props.accessibilityLiveRegion==='polite'));
  day().props.onPress();h=h.rerender();assert.ok(!h.nodes.some(node=>node.props.accessibilityLiveRegion==='polite'));
  h=render(['summary'],rows);assert.equal(h.nodes.find(node=>node.props.testID==='income-expense-summary-content').props.style.flexDirection,'row');
@@ -323,7 +324,7 @@ test('summary hides financial amounts and ignores future income in the selected 
  h.nodes.find(node=>node.type==='SelectionSheet').props.onSelect('month');h=h.rerender();
  const text=JSON.stringify(h.nodes.filter(node=>node.type==='Text').map(node=>node.props.children));
  assert.ok(!text.includes('123.45'));assert.ok(text.includes('hidden'));
- assert.equal(h.nodes.find(node=>node.props.testID==='summary-income-2026-11-20').props.style.height,0);
+ assert.equal(h.nodes.find(node=>node.props.testID==='summary-income-2026-11-16').props.style.height,0);
  assert.ok(h.nodes.filter(node=>node.props.accessibilityLabel).every(node=>!node.props.accessibilityLabel.includes('123.45')));
 });
 
@@ -341,9 +342,10 @@ test('inline monthly details show five records first and reveal more without inc
  h.nodes.find(node=>node.props.label==='Show more transactions').props.onPress();h=h.rerender();
  assert.equal(h.nodes.filter(node=>node.props.accessibilityLabel?.startsWith('View Item')).length,7);
 });
-test('summary amount typography is identical with or without activity tiles',()=>{
- const values=[['summary'],['activity','summary']].map(visible=>render(visible).nodes.filter(node=>node.type==='Text'&&node.props.style?.fontVariant&&node.props.style?.fontSize===16).map(node=>JSON.stringify(node.props.style)));
- assert.deepEqual(values[0],values[1]);assert.equal(values[0].length,2);
+test('standalone summary enlarges amounts while the paired summary stays compact',()=>{
+ const solo=render(['summary']).nodes.filter(node=>node.type==='Text'&&node.props.style?.fontSize===24);
+ const paired=render(['activity','summary']).nodes.filter(node=>node.type==='Text'&&node.props.style?.fontSize===16);
+ assert.equal(solo.length,2);assert.equal(paired.length,2);
 });
 
 test('weekly tiles and daily bars keep transactions collapsed until requested',()=>{
@@ -378,4 +380,31 @@ test('Dashboard places a smaller compact date range beneath its title',()=>{
  const date=h.nodes.find(node=>node.props.children==='Nov 2\u20133, 2026');
  assert.ok(title);assert.ok(date);assert.ok(date.props.style.fontSize<title.props.style.fontSize);
  assert.ok(h.nodes.indexOf(title)<h.nodes.indexOf(date));
+});
+
+test('summary scrubbing follows daily bars, keeps the final selection, allows vertical scroll and clamps future days',()=>{
+ const {record}=require('./fixtures.cjs');const rows=[record({transactionDate:'2026-11-02',amount:5000}),record({id:'income',type:'INCOME',transactionDate:'2026-11-03',amount:10000})];
+ let h=render(['summary'],rows);
+ let chart=h.nodes.find(node=>node.props.testID==='income-expense-mirrored-chart');
+ chart.props.ref.current={measureInWindow:callback=>callback(50,0,140,92)};
+ chart.props.onLayout({nativeEvent:{layout:{width:140}}});
+ assert.equal(chart.props.onMoveShouldSetPanResponderCapture(null,{numberActiveTouches:1,dx:20,dy:2}),true);
+ assert.equal(chart.props.onMoveShouldSetPanResponderCapture(null,{numberActiveTouches:1,dx:2,dy:20}),false);
+ chart.props.onPanResponderGrant({nativeEvent:{pageX:51}});h=h.rerender();
+ assert.ok(h.nodes.some(node=>node.props.accessibilityLiveRegion==='polite'&&JSON.stringify(node.props.children).includes('November 2')));
+ chart=h.nodes.find(node=>node.props.testID==='income-expense-mirrored-chart');
+ chart.props.onPanResponderMove(null,{moveX:190});h=h.rerender();
+ const detail=()=>h.nodes.find(node=>node.props.accessibilityLiveRegion==='polite');
+ assert.ok(JSON.stringify(detail().props.children).includes('November 3')); // later days are not selectable
+ chart.props.onPanResponderRelease();h=h.rerender();assert.ok(JSON.stringify(detail().props.children).includes('November 3'));
+ const bar=h.nodes.find(node=>node.props.accessibilityLabel?.startsWith('November 3, 2026, income'));
+ bar.props.onPressIn();bar.props.onPress();h=h.rerender();assert.ok(!detail());
+});
+
+test('monthly summary scrubbing switches weekly totals and keeps amounts hidden',()=>{
+ const {record}=require('./fixtures.cjs');let h=render(['summary'],[record({transactionDate:'2026-10-10',amount:12345})],undefined,{hidden:true});
+ h.nodes.find(node=>node.type==='SelectionSheet').props.onSelect('last-month');h=h.rerender();
+ const chart=h.nodes.find(node=>node.props.testID==='income-expense-mirrored-chart');chart.props.ref.current={measureInWindow:callback=>callback(20)};chart.props.onLayout({nativeEvent:{layout:{width:150}}});
+ chart.props.onPanResponderGrant({nativeEvent:{pageX:25}});chart.props.onPanResponderMove(null,{moveX:90});h=h.rerender();
+ const detail=h.nodes.find(node=>node.props.accessibilityLiveRegion==='polite');assert.ok(detail);assert.ok(JSON.stringify(detail.props.children).includes('hidden'));assert.ok(!JSON.stringify(h.nodes).includes('123.45'));
 });

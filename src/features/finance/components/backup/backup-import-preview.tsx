@@ -95,7 +95,7 @@ export function BackupImportPreview({ disabled = false, busy = false, onRestore:
     Keyboard.dismiss();
     confirmation.alert(recovery ? 'Recover records from this backup?' : 'Replace current records?',
       recovery ? 'Kuwenta will use the records in this backup. Changes made after its export will not be recovered. The inaccessible database will be kept on this device. Continue?'
-        : 'This replaces your accounts, transactions, budgets, and goals with this backup. Changes made after its export will be lost. Export your current records first if you want to keep them.',
+        : 'This replaces your accounts, transactions, budgets, goals, debts, income schedules, and payment plans with this backup. Changes made after its export will be lost. Export your current records first if you want to keep them.',
       [
         { text: 'Cancel', style: 'cancel', onPress: () => { confirming.current = false; } },
         { text: recovery ? 'Restore' : 'Replace', style: 'destructive', onPress: () => {
@@ -127,6 +127,8 @@ export function BackupImportPreview({ disabled = false, busy = false, onRestore:
       { label: 'Budgets', value: String(preview.summary.budgetCount) },
       { label: 'Savings goals', value: String(preview.summary.goalCount) },
       { label: 'Debts', value: String(preview.summary.debtCount) },
+      ...(preview.summary.paymentDueCount ? [{ label:'Payment plans',value:String(preview.summary.paymentDueCount) }] : []),
+      ...(preview.summary.scheduledIncomeCount ? [{ label: 'Income schedules', value: String(preview.summary.scheduledIncomeCount) }] : []),
     ] });
   }
   useEffect(() => {

@@ -23,6 +23,8 @@ test('provider renews on startup, at Philippine midnight while open, and on resu
   './storage/budgets':{renewBudgets:async(_,date)=>{renewed.push(date);return[];}},
   './storage/accounts':{listAccounts:async()=>[cash]},
   './storage/transactions':{listTransactions:async()=>[]},
+  './storage/payments-due':{listPaymentsDue:async()=>[]},
+  './storage/scheduled-income':{listScheduledIncome:async()=>[]},
   './storage/goals':{listGoals:async()=>[]},
   './storage/debts':{listDebts:async()=>[],listDebtPayments:async()=>[],listDebtAdditions:async()=>[]},
   './domain/debts':{validateDebtRecords(){}},

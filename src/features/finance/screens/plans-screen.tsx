@@ -1,3 +1,5 @@
+import { PaymentsDueOverview } from '../components/payments/payments-due-overview';
+import { ScheduledIncomeOverview } from '../components/income/scheduled-income-overview';
 import { DebtsOverview } from '../components/debts/debts-overview';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -30,6 +32,8 @@ export default function PlansScreen() {
   return <FinanceScreen title="Plans" scrollRef={scrollRef} onContentSizeChange={(_, height) => { contentHeight.current = height; revealDebts(); }} scrollEnabled={!draggingBudget} floatingAction={<AddTransactionButton disabled={busy} />}>
     <BudgetOverview reportingMonth={month} onDraggingChange={setDraggingBudget} />
     <SavingsOverview reportingMonth={month} />
+    <ScheduledIncomeOverview />
+    <PaymentsDueOverview />
     <View onLayout={event => { debtsY.current = event.nativeEvent.layout.y; revealDebts(); }}>
       <DebtsOverview />
     </View>

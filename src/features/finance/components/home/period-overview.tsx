@@ -1,3 +1,4 @@
+import { DebtSummary } from './debt-summary';
 import { dailyCashFlow } from '../../reporting/daily-cash-flow';
 import { IncomeSources } from './income-sources';
 import { SpendingDayDetails } from './spending-day-details';
@@ -244,6 +245,7 @@ export function PeriodOverview({
       ) : null}
       {selectedActivityDay ? <SpendingDayDetails key={'tiles:' + selectedDate} date={selectedDate} spent={selectedActivityDay.expenses} transactions={records} /> : null}
       {showBalances ? <AccountBalances /> : null}
+      {visible.includes("debts") ? <DebtSummary today={today} /> : null}
       {showIncome && report ? <IncomeSources key={report.start + report.end} transactions={records} start={report.start} end={report.end} label={range.label} /> : null}
       {showCategories && report ? (
         <CategorySpending

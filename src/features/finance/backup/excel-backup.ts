@@ -4,8 +4,8 @@ import { parseBackup, type FinanceBackup } from './backup';
 import { moneyInput, parseMoney } from '../domain/money';
 
 // Preserve exact centavos, stable IDs, and date strings while keeping sheets readable.
-type Column = [key: string, label: string, kind?: 'money' | 'boolean' | 'json', optional?: boolean];
-const tables: { name: string; key: 'accounts' | 'transactions' | 'budgets' | 'goals' | 'debts' | 'debtPayments' | 'debtAdditions'; columns: Column[] }[] = [
+type Column = [key: string, label: string, kind?: 'money' | 'boolean' | 'json' | 'number', optional?: boolean];
+const tables: { name: string; key: 'accounts' | 'transactions' | 'budgets' | 'goals' | 'debts' | 'debtPayments' | 'debtAdditions' | 'scheduledIncome' | 'paymentsDue'; columns: Column[] }[] = [
   { name: 'Transactions', key: 'transactions', columns: [
     ['transactionDate', 'Date'], ['transactionTime', 'Time'], ['type', 'Type'], ['category', 'Category'],
     ['amount', 'Amount (PHP)', 'money'], ['_accountName', 'Account'], ['_destinationName', 'Destination', undefined, true],
@@ -38,6 +38,8 @@ const tables: { name: string; key: 'accounts' | 'transactions' | 'budgets' | 'go
     ['id','Borrowing ID'], ['debtId','Debt ID'], ['accountId','Account ID',undefined,true], ['existing','Already happened','boolean',true], ['amount','Amount (PHP)','money'],
     ['transactionDate','Date'], ['transactionTime','Time'], ['notes','Notes',undefined,true], ['createdAt','Created at'],
   ] },
+  { name:'Scheduled income', key:'scheduledIncome', columns:[['id','Schedule ID'],['name','Name'],['amount','Amount (PHP)','money'],['category','Category'],['accountId','Account ID'],['dayOfMonth','Monthly payday','number'],['nextDate','Next payday'],['paused','Paused','boolean']] },
+  { name:'Payments due', key:'paymentsDue', columns:[['id','Payment ID'],['name','Name'],['amount','Amount (PHP)','money'],['category','Category'],['accountId','Account ID'],['dueDate','Due date'],['frequency','Repeat'],['dayOfMonth','Monthly payment day','number'],['completed','Completed',undefined,true]] },
 ];
 const MAX_ROWS = 50000;
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -56,7 +58,7 @@ export function createExcelBackup(backup: FinanceBackup): Uint8Array {
   const validated = parseBackup(JSON.stringify(backup));
   const workbook = XLSX.utils.book_new();
   const names = new Map(validated.accounts.map(account => [account.id, account.name]));
-  for (const table of tables.filter(table => table.key === 'debtAdditions' ? validated.version >= 14 : validated.version >= 12 || (table.key !== 'debts' && table.key !== 'debtPayments'))) {
+  for (const table of tables.filter(table => table.key === 'paymentsDue' ? validated.version >= 17 : table.key === 'scheduledIncome' ? validated.version >= 16 : table.key === 'debtAdditions' ? validated.version >= 14 : validated.version >= 12 || (table.key !== 'debts' && table.key !== 'debtPayments'))) {
     const columns = table.columns.filter(([key]) => (validated.version >= 13 || key !== 'existing') && (validated.version >= 15 || key !== 'repeat'));
     const records = validated[table.key] ?? [];
     if (records.length > MAX_ROWS) throw new Error('This backup has too many rows for Excel. Export JSON instead.');
@@ -84,7 +86,7 @@ export function createExcelBackup(backup: FinanceBackup): Uint8Array {
     XLSX.utils.book_append_sheet(workbook, sheet, table.name);
   }
   XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
-    ['Key', 'Value'], ['format', 'kuwenta-excel'], ['workbookVersion', validated.version === 15 ? 7 : validated.version === 14 ? 6 : validated.version === 13 ? 5 : validated.version === 12 ? 4 : 3], ['backupVersion', validated.version],
+    ['Key', 'Value'], ['format', 'kuwenta-excel'], ['workbookVersion', validated.version === 17 ? 9 : validated.version === 16 ? 8 : validated.version === 15 ? 7 : validated.version === 14 ? 6 : validated.version === 13 ? 5 : validated.version === 12 ? 4 : 3], ['backupVersion', validated.version],
     ['currency', validated.currency], ['timezone', validated.timezone], ['exportedAt', validated.exportedAt],
   ]), 'Kuwenta');
   const bytes = new Uint8Array(XLSX.write(workbook, { type: 'array', bookType: 'xlsx', compression: true }));
@@ -133,13 +135,13 @@ export function parseExcelBackup(bytes: Uint8Array): FinanceBackup {
     if (cell(metadata, index + 1, 0) !== key) throw new Error('Invalid Kuwenta backup information.');
     info[key] = cell(metadata, index + 1, 1);
   });
-  if (info.format !== 'kuwenta-excel' || (info.workbookVersion !== 1 && info.workbookVersion !== 2 && info.workbookVersion !== 3 && info.workbookVersion !== 4 && info.workbookVersion !== 5 && info.workbookVersion !== 6 && info.workbookVersion !== 7)) throw new Error('Unsupported Kuwenta Excel backup version.');
-  const activeTables = tables.filter(table => table.key === 'debtAdditions' ? (info.workbookVersion === 6 || info.workbookVersion === 7) : (info.workbookVersion === 4 || info.workbookVersion === 5 || info.workbookVersion === 6 || info.workbookVersion === 7) || (table.key !== 'debts' && table.key !== 'debtPayments'));
+  if (info.format !== 'kuwenta-excel' || (info.workbookVersion !== 1 && info.workbookVersion !== 2 && info.workbookVersion !== 3 && info.workbookVersion !== 4 && info.workbookVersion !== 5 && info.workbookVersion !== 6 && info.workbookVersion !== 7 && info.workbookVersion !== 8 && info.workbookVersion !== 9)) throw new Error('Unsupported Kuwenta Excel backup version.');
+  const activeTables = tables.filter(table => table.key === 'paymentsDue' ? info.workbookVersion === 9 : table.key === 'scheduledIncome' ? (info.workbookVersion === 8 || info.workbookVersion === 9) : table.key === 'debtAdditions' ? (info.workbookVersion === 6 || (info.workbookVersion === 7 || (info.workbookVersion === 8 || info.workbookVersion === 9))) : (info.workbookVersion === 4 || info.workbookVersion === 5 || info.workbookVersion === 6 || (info.workbookVersion === 7 || (info.workbookVersion === 8 || info.workbookVersion === 9))) || (table.key !== 'debts' && table.key !== 'debtPayments'));
   const expected = [...activeTables.map(table => table.name), 'Kuwenta'];
   if (workbook.SheetNames.length !== expected.length || expected.some(name => !workbook.Sheets[name])) throw new Error('Choose an Excel backup exported by Kuwenta, with all backup sheets.');
   const result: Record<string, unknown> = { format: 'kuwenta-finance', version: info.backupVersion, currency: info.currency, timezone: info.timezone, exportedAt: info.exportedAt };
   for (const original of activeTables) {
-    const originalColumns = { ...original, columns: original.columns.filter(([key]) => ((info.workbookVersion === 5 || info.workbookVersion === 6 || info.workbookVersion === 7) || key !== 'existing') && (info.workbookVersion === 7 || key !== 'repeat')) };
+    const originalColumns = { ...original, columns: original.columns.filter(([key]) => ((info.workbookVersion === 5 || info.workbookVersion === 6 || (info.workbookVersion === 7 || (info.workbookVersion === 8 || info.workbookVersion === 9))) || key !== 'existing') && ((info.workbookVersion === 7 || (info.workbookVersion === 8 || info.workbookVersion === 9)) || key !== 'repeat')) };
     const table = info.workbookVersion === 1 ? { ...originalColumns, columns: originalColumns.columns.filter(([key]) => key !== 'icon' && !(original.key === 'budgets' && key.startsWith('_')) && !['exchange','exchangeParentId'].includes(key)) } : info.workbookVersion === 2 ? { ...originalColumns, columns: originalColumns.columns.filter(([key]) => !['exchange','exchangeParentId'].includes(key)) } : originalColumns;
     const sheet = workbook.Sheets[table.name];
     const range = XLSX.utils.decode_range(sheet['!fullref'] ?? sheet['!ref'] ?? 'A1');
@@ -164,7 +166,7 @@ export function parseExcelBackup(bytes: Uint8Array): FinanceBackup {
           if (typeof value !== 'string') throw new Error('Invalid exchange details in Excel backup.');
           try { record[key] = JSON.parse(value); } catch { throw new Error('Invalid exchange details in Excel backup.'); }
         } else {
-          if (typeof value !== (kind === 'boolean' ? 'boolean' : 'string')) throw new Error('Invalid value in ' + table.name + ', row ' + (row + 1) + '.');
+          if (typeof value !== (kind === 'boolean' ? 'boolean' : kind === 'number' ? 'number' : 'string')) throw new Error('Invalid value in ' + table.name + ', row ' + (row + 1) + '.');
           record[key] = value;
         }
       });

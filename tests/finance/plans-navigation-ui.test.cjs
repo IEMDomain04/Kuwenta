@@ -21,6 +21,8 @@ function harness(section) {
   if(name.endsWith('/budget-overview'))return{BudgetOverview:'Budgets'};
   if(name.endsWith('/savings-overview'))return{SavingsOverview:'Savings'};
   if(name.endsWith('/ui'))return{FinanceScreen:'Screen',AddTransactionButton:'Add'};
+  if(name.endsWith('/scheduled-income-overview'))return{ScheduledIncomeOverview:'ScheduledIncome'};
+  if(name.endsWith('/payments-due-overview'))return{PaymentsDueOverview:'PaymentsDue'};
   throw new Error(name);
  }};
  vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/features/finance/screens/plans-screen.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,sandbox);

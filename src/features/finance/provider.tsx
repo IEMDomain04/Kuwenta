@@ -1,3 +1,7 @@
+import type { PaymentDue } from './domain/payments-due';
+import { listPaymentsDue, savePaymentDue, deletePaymentDue, processPaymentDue } from './storage/payments-due';
+import type { ScheduledIncome } from './domain/scheduled-income';
+import { listScheduledIncome, saveScheduledIncome, deleteScheduledIncome, processScheduledIncome } from './storage/scheduled-income';
 import { loadTrackerSetup, saveTrackerSetup as saveTrackerSetupRecord, type TrackerSetup } from './storage/tracker-setup';
 import { FinanceNotice, type FinanceNoticeData } from './components/shared/finance-notice';
 import { listDebts, listDebtPayments, createDebt, recordDebtPayment, removeDebtRecord, listDebtAdditions, recordDebtAddition, correctDebtAmount, removeDebtAddition } from './storage/debts';
@@ -30,8 +34,14 @@ import { saveAccountWithBalance, createExternalTransfer, updateExternalTransfer,
 import type { Account, Transaction, TransactionDraft, SavingsGoal, Budget } from './domain/types';
 import { FinanceScreen, ActionButton } from './components/shared/ui';
 
-type Snapshot = { trackerSetup: TrackerSetup | null; currentDate: string; debtAdditions: DebtAddition[]; debts: Debt[]; debtPayments: DebtPayment[]; homeVisualizations: HomeVisualization[]; displayName?: string; budgets: Budget[]; needsCashSetup: boolean; lastEntryAccount?: string; goals: SavingsGoal[]; accounts: Account[]; account: Account; transactions: Transaction[]; month: string; summary: ReturnType<typeof calculateFinanceSummary> };
+type Snapshot = { paymentsDue: PaymentDue[]; scheduledIncome: ScheduledIncome[]; trackerSetup: TrackerSetup | null; currentDate: string; debtAdditions: DebtAddition[]; debts: Debt[]; debtPayments: DebtPayment[]; homeVisualizations: HomeVisualization[]; displayName?: string; budgets: Budget[]; needsCashSetup: boolean; lastEntryAccount?: string; goals: SavingsGoal[]; accounts: Account[]; account: Account; transactions: Transaction[]; month: string; summary: ReturnType<typeof calculateFinanceSummary> };
 type Actions = {
+  savePaymentPlan: (payment: PaymentDue, creating: boolean) => Promise<void>;
+  removePaymentPlan: (id: string) => Promise<void>;
+  payPlannedPayment: (id: string, expectedDate: string, paid?: {amount:number;accountId:string;date:string;time:string}) => Promise<void>;
+  saveIncomeSchedule: (schedule: ScheduledIncome, creating: boolean) => Promise<void>;
+  removeIncomeSchedule: (id: string) => Promise<void>;
+  receiveScheduledIncome: (id: string, expectedDate: string, received?: { amount: number; accountId: string; date: string; time: string }) => Promise<void>;
   saveTrackerSetup: (state: TrackerSetup) => Promise<void>;
   addDebtAmount: (addition: DebtAddition) => Promise<void>;
   correctDebtAmount: (id: string, amount: number, expectedAmount: number) => Promise<void>;
@@ -107,6 +117,8 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       const needsCashSetup = (await connection.getFirstAsync<{ value: string }>("SELECT value FROM preferences WHERE key = 'cashSetupComplete'"))?.value === '0';
       const homeVisualizations = await loadHomeVisualizations(connection);
       const goals = await listGoals(connection);
+      const scheduledIncome = await listScheduledIncome(connection);
+      const paymentsDue = await listPaymentsDue(connection);
       const currentDate = philippineDateTime().transactionDate;
       const budgets = await renewBudgets(connection, currentDate);
       const debts = await listDebts(connection), debtPayments = await listDebtPayments(connection), debtAdditions = await listDebtAdditions(connection);
@@ -123,7 +135,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       catch (cause) { console.warn('Could not update Kuwenta widgets:', cause); }
       loadedDate = currentDate;
       if (active) {
-        const next = { trackerSetup, currentDate, debts, debtPayments, debtAdditions, homeVisualizations, displayName, budgets, needsCashSetup, lastEntryAccount, goals, accounts, account, transactions, month, summary };
+        const next = { paymentsDue, scheduledIncome, trackerSetup, currentDate, debts, debtPayments, debtAdditions, homeVisualizations, displayName, budgets, needsCashSetup, lastEntryAccount, goals, accounts, account, transactions, month, summary };
         loadedSnapshot.current = next; setSnapshot(next); setError(''); setCanRecover(false); recoveryAllowed = false;
       }
     }
@@ -152,6 +164,12 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       finally { locked = false; if (active) setBusy(false); }
     }
     actions.current = {
+      savePaymentPlan: (payment,creating) => write(db=>savePaymentDue(db,payment,creating),'Payment plan saved.'),
+      removePaymentPlan: id => write(db=>deletePaymentDue(db,id),'Payment plan deleted.'),
+      payPlannedPayment: (id,date,paid) => write(db=>processPaymentDue(db,id,date,paid),paid?'Payment recorded.':'Payment skipped.'),
+      saveIncomeSchedule: (schedule, creating) => write(db => saveScheduledIncome(db,schedule,creating),'Income schedule saved.'),
+      removeIncomeSchedule: id => write(db => deleteScheduledIncome(db,id),'Income schedule deleted.'),
+      receiveScheduledIncome: (id,date,received) => write(db => processScheduledIncome(db,id,date,received),received ? 'Income saved.' : 'Payday skipped.'),
       saveTrackerSetup: state => write(db => saveTrackerSetupRecord(db, state), undefined),
       saveHomeVisualizations: selected => write(async db => {
         await db.withExclusiveTransactionAsync(async transaction => {
@@ -199,7 +217,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
         // A validated, fully loaded snapshot avoids opening another SQLite transaction.
         const data = loadedSnapshot.current;
         if (!data) throw new Error('Please wait for records to finish loading.');
-        return serializeBackup(data.accounts, data.transactions, new Date().toISOString(), data.goals, data.budgets, data.debts, data.debtPayments, data.debtAdditions);
+        return serializeBackup(data.accounts, data.transactions, new Date().toISOString(), data.goals, data.budgets, data.debts, data.debtPayments, data.debtAdditions, data.scheduledIncome, data.paymentsDue);
       },
       saveAccount: (account, creating, balanceChange) => write(async db => {
         await (balanceChange && !creating ? saveAccountWithBalance(db, account, balanceChange) : saveAccountRecords(db, account, creating));
@@ -261,6 +279,12 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     saveBudget: (budget, creating, original) => actions.current?.saveBudget(budget, creating, original) ?? unavailable(),
     removeBudget: (month, category) => actions.current?.removeBudget(month, category) ?? unavailable(),
     copyBudgets: (month) => actions.current?.copyBudgets(month) ?? unavailable(),
+    savePaymentPlan: (payment,creating) => actions.current?.savePaymentPlan(payment,creating) ?? unavailable(),
+    removePaymentPlan: id => actions.current?.removePaymentPlan(id) ?? unavailable(),
+    payPlannedPayment: (id,date,paid) => actions.current?.payPlannedPayment(id,date,paid) ?? unavailable(),
+    saveIncomeSchedule: (schedule, creating) => actions.current?.saveIncomeSchedule(schedule,creating) ?? unavailable(),
+    removeIncomeSchedule: id => actions.current?.removeIncomeSchedule(id) ?? unavailable(),
+    receiveScheduledIncome: (id,date,received) => actions.current?.receiveScheduledIncome(id,date,received) ?? unavailable(),
     saveGoal: (goal, creating, newAccount) => actions.current?.saveGoal(goal, creating, newAccount) ?? unavailable(),
     removeAccount: (id) => actions.current?.removeAccount(id) ?? unavailable(),
     removeGoal: (id) => actions.current?.removeGoal(id) ?? unavailable(),

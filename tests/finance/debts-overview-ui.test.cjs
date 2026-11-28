@@ -23,6 +23,8 @@ function harness(hidden=false, additions=[]){
   if(name==='../debts/debts-overview')return{DebtsOverview:'Debts'};
   if(name==='../savings/savings-overview')return{SavingsOverview:'Savings'};
   if(name==='../budgets/budget-overview')return{BudgetOverview:'Budgets'};
+  if(name.endsWith('/scheduled-income-overview'))return{ScheduledIncomeOverview:'ScheduledIncome'};
+  if(name.endsWith('/payments-due-overview'))return{PaymentsDueOverview:'PaymentsDue'};
   throw new Error(name);
  }};
  function load(path){const target={...sandbox,exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,target);return target.exports;}

@@ -209,11 +209,11 @@ export default function HomeScreen() {
         </Pressable>
       </LinearGradient>
       <InsightsSheet visible={insightsOpen} insights={insights} onClose={() => setInsightsOpen(false)} />
-      {homeVisualizations.includes("balances") || (hasActivity &&
+      {(homeVisualizations.includes("balances") || homeVisualizations.includes("debts")) || (hasActivity &&
       homeVisualizations.some(
         (value) => value !== "budgets" && value !== "balances",
       )) ? (
-        <PeriodOverview now={now} visible={hasActivity ? homeVisualizations : homeVisualizations.filter(value => value === "balances")} />
+        <PeriodOverview now={now} visible={hasActivity ? homeVisualizations : homeVisualizations.filter(value => value === "balances" || value === "debts")} />
       ) : null}
       {homeVisualizations.includes("budgets") ? (
         <BudgetOverview
