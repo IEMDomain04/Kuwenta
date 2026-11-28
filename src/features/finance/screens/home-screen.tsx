@@ -5,7 +5,7 @@ import { useAmountVisibility } from '@/hooks/amount-visibility';
 import { ThemedText } from "@/components/themed-text";
 import { useTheme } from "@/hooks/use-theme";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
-import { Image } from "expo-image";
+import { KuweImage } from '../components/shared/kuwe-image';
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
@@ -26,13 +26,7 @@ import { exchangeLabel, exchangeSummary } from "../domain/exchanges";
 import { moneyInsightReaction, moneyInsights } from "../reporting/insights";
 import { useFinance } from "../provider";
 
-const mascotImages = {
-  friendly: require("../../../../assets/images/mascot/friendly.png"),
-  thinking: require("../../../../assets/images/mascot/thinking.png"),
-  celebrating: require("../../../../assets/images/mascot/celebrating.png"),
-  encouraging: require("../../../../assets/images/mascot/encouraging.png"),
-  concerned: require("../../../../assets/images/mascot/concerned.png"),
-};
+
 
 export default function HomeScreen() {
   const {
@@ -151,12 +145,7 @@ export default function HomeScreen() {
         end={{ x: 1, y: 1 }}
         style={styles.insight}
       >
-        <Image
-          source={amountsHidden ? require("../../../../assets/images/mascot/covering-eyes.png") : mascotImages[reaction]}
-          contentFit="contain"
-          accessible={false}
-          style={styles.mascot}
-        />
+        <KuweImage expression={amountsHidden ? 'covering-eyes' : reaction} style={styles.mascot} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="View money insights"
@@ -190,7 +179,7 @@ export default function HomeScreen() {
                 lineHeight: 17,
               }}
             >
-              Kuwenta
+              Kuwe
             </ThemedText>
             <Ionicons
               accessible={false}

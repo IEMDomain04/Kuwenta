@@ -3,7 +3,7 @@ import { NotificationSettingsPanel } from '../notification-settings';
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Image } from 'expo-image';
+import { KuweImage, type KuweExpression } from './kuwe-image';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
@@ -12,16 +12,7 @@ import { ActionButton } from './ui';
 import { parseMoney, formatMoney } from '../../domain/money';
 
 const titles = ['Welcome to Kuwenta', 'What should we call you?', 'See where your money goes', 'Make room for your plans', 'Your starting money', 'Keep your records on track', 'Make Home yours', 'You are ready!'];
-const mascots = [
-  require('../../../../../assets/images/mascot/friendly.png'),
-  require('../../../../../assets/images/mascot/friendly.png'),
-  require('../../../../../assets/images/mascot/thinking.png'),
-  require('../../../../../assets/images/mascot/encouraging.png'),
-  require('../../../../../assets/images/mascot/thinking.png'),
-  require('../../../../../assets/images/mascot/encouraging.png'),
-  require('../../../../../assets/images/mascot/friendly.png'),
-  require('../../../../../assets/images/mascot/celebrating.png'),
-];
+const mascots: KuweExpression[] = ['friendly','friendly','thinking','encouraging','thinking','encouraging','friendly','celebrating'];
 export function CashSetup({ busy, onComplete }: { busy: boolean; onComplete: (cents: number, name: string, accountName: string, balanceProvided: boolean) => Promise<void> }) {
   const theme = useTheme();
   const [step, setStep] = useState(0);
@@ -90,11 +81,11 @@ export function CashSetup({ busy, onComplete }: { busy: boolean; onComplete: (ce
         {step < 4 && !skipIntro ? <Pressable accessibilityRole="button" accessibilityLabel="Skip introduction and go to account setup" disabled={locked} onPress={() => { Keyboard.dismiss(); setInvalidField(undefined); setError(''); setSkipIntro(true); setStep(1); }} style={{ minHeight: 44, justifyContent: 'center' }}><ThemedText type="small" themeColor="textSecondary">Skip intro</ThemedText></Pressable> : null}
       </View>
       <ScrollView key={step} style={{ flex: 1 }} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: keyboardVisible ? 'flex-start' : 'center', padding: 24, gap: 16, maxWidth: 520, width: '100%', alignSelf: 'center' }}>
-        {!keyboardVisible ? <Image source={mascots[step]} contentFit="contain" accessible={false} style={{ width: '100%', height: step === 4 ? 120 : 190 }} /> : null}
+        {!keyboardVisible ? <KuweImage expression={mascots[step]} style={{ width: '100%', height: step === 4 ? 120 : 190 }} /> : null}
         <ThemedText accessibilityRole="header" style={{ textAlign: 'center', fontSize: 23, lineHeight: 30, fontWeight: '600' }}>{titles[step]}</ThemedText>
         {!invalidField && step !== 1 ? <FieldError message={error} /> : null}
         {step === 0 ? <>
-          <ThemedText type="small" style={{ textAlign: 'center' }}>Your everyday money, made clearer.</ThemedText>
+          <ThemedText type="small" style={{ textAlign: 'center' }}>Hi, I'm Kuwe, your money companion.</ThemedText>
           <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'center' }}>Track spending, manage accounts, and work toward your goals. No sign-up needed.</ThemedText>
         </> : null}
         {step === 1 ? <>

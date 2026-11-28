@@ -1,3 +1,4 @@
+import { KuweAppearanceProvider } from '@/hooks/kuwe-appearance';
 import { AmountVisibilityProvider } from '@/hooks/amount-visibility';
 import { ConfirmationProvider } from '@/features/finance/components/shared/confirmation';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
@@ -11,7 +12,7 @@ import { FinanceProvider } from '@/features/finance/provider';
 SplashScreen.preventAutoHideAsync();
 export const unstable_settings = { initialRouteName: '(tabs)' };
 export default function RootLayout() {
-  return <AppearanceProvider><AmountVisibilityProvider><AppContent /></AmountVisibilityProvider></AppearanceProvider>;
+  return <AppearanceProvider><KuweAppearanceProvider><AmountVisibilityProvider><AppContent /></AmountVisibilityProvider></KuweAppearanceProvider></AppearanceProvider>;
 }
 function AppContent() {
   const { scheme, ready } = useAppearance();
