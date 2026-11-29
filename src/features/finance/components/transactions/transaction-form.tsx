@@ -83,7 +83,7 @@ export function TransactionForm({ transferOnly = false, initialDraft, original, 
     try { transferPreview = previewTransfer(accounts, transactions, { type, accountId, destinationAccountId, category: 'Transfer', amount: parseMoney(amount.replace(/,/g, '')), transactionDate: date, transactionTime: time }, original); }
     catch (cause) { previewError = cause instanceof Error ? cause.message : 'Could not preview balances.'; }
   }
-  const inputStyle = { color: theme.text, borderColor: theme.controlBorder, borderWidth: 1, borderRadius: 12, padding: 12, fontSize: 12 };
+  const inputStyle = { backgroundColor: theme.backgroundInput, color: theme.text, borderColor: theme.controlBorder, borderWidth: 1, borderRadius: 12, padding: 12, fontSize: 12 };
   function chooseCategory(value: string) {
     setCategory(value); setCategoryOpen(false); setErrors({});
     const selectedKind = exchangeKind(value);

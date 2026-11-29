@@ -90,7 +90,7 @@ export default function GoalScreen() {
       } },
     ], { rows: [{ label: 'Goal', value: original.name }, { label: 'Target', value: formatMoney(original.targetAmount) }] });
   }
-  const inputStyle = { borderColor: theme.controlBorder, borderWidth: 1, borderRadius: 12, padding: 12, fontSize: 12, color: theme.text };
+  const inputStyle = { backgroundColor: theme.backgroundInput, borderColor: theme.controlBorder, borderWidth: 1, borderRadius: 12, padding: 12, fontSize: 12, color: theme.text };
   if (id && !original) return <FinanceScreen title="Goal unavailable" tabScreen={false}><ThemedText>This goal no longer exists.</ThemedText><ActionButton label="Back" onPress={leave} /></FinanceScreen>;
   return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
     <FinanceScreen title={original ? 'Edit savings goal' : 'Add savings goal'} tabScreen={false} headerAccessory={original ? <IconButton icon="trash-outline" destructive label="Delete goal" disabled={locked} onPress={remove} /> : undefined} headerLeading={<BackButton disabled={locked} onPress={() => { if (!pending.current) leave(); }} />}>

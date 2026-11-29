@@ -6,22 +6,22 @@ import { Platform } from 'react-native';
 
 // Neutral surfaces keep green focused on actions and financial indicators.
 const palette = {
-  text: '#17221B', background: '#F6F8F5', backgroundElement: '#FFFFFF',
-  backgroundSelected: '#DFEBDF', textSecondary: '#58665C',
+  text: '#17221B', background: '#E9EEE8', backgroundElement: '#F5F7F3', backgroundInput: '#F0F3EE',
+  backgroundSelected: '#D7E5D5', textSecondary: '#58665C',
   accent: '#477A50', accentPressed: '#365F3E', onAccent: '#FFFFFF',
   navy: '#314C60', secondary: '#456579', budget: '#466D70', navigationInactive: '#58665C',
-  income: '#416F49', expense: '#B74450', border: '#D7E0D6', controlBorder: '#7D8D80',
+  income: '#406E48', expense: '#B74450', border: '#D7E0D6', controlBorder: '#748476',
   incomeSurface: '#EDF3EC', incomeEnd: '#DFEBDF',
   expenseSurface: '#FAEFF0', expenseEnd: '#F1DDE0', balanceEnd: '#456579',
   warning: '#85601D', warningSurface: '#FAF3E3',
-  success: '#416F49', successSurface: '#EDF3EC',
+  success: '#406E48', successSurface: '#EDF3EC',
   info: '#456579', infoSurface: '#EEF3F6',
   error: '#B74450', errorSurface: '#FAEFF0',
   disabledBackground: '#EDF0EC', disabledText: '#58665C',
   overlay: '#17221B66',
 } as const;
 const darkPalette = {
-  text: '#EDF2ED', background: '#111713', backgroundElement: '#1C2620',
+  text: '#EDF2ED', background: '#111713', backgroundElement: '#1C2620', backgroundInput: '#1C2620',
   backgroundSelected: '#2B4032', textSecondary: '#B2BDB4',
   accent: '#9BC5A0', accentPressed: '#83AF89', onAccent: '#132217',
   navy: '#ADC0D2', secondary: '#A3BDCF', budget: '#A0C2BD', navigationInactive: '#B2BDB4',

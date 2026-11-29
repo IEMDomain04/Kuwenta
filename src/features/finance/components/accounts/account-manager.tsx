@@ -119,7 +119,7 @@ export function AccountManager({ accountId, onClose, initialPurpose = 'spending'
   if (savedAccount) previewBalance = calculateAccountSummary(savedAccount, transactions, month).balance;
   const previewText = dark ? '#082417' : '#FFFFFF';
   const previewColor = accountCardColor(editor ?? { purpose: initialPurpose }, dark);
-  const inputStyle = { color: theme.text, borderWidth: 1, borderColor: theme.controlBorder, borderRadius: 12, padding: 12, fontSize: 12 };
+  const inputStyle = { backgroundColor: theme.backgroundInput, color: theme.text, borderWidth: 1, borderColor: theme.controlBorder, borderRadius: 12, padding: 12, fontSize: 12 };
   return <View style={{ gap: 12 }}>
     <ThemedText type="smallBold" accessibilityRole="header">Accounts | PHP</ThemedText>
     {editor ? <View style={{ padding: 14, borderRadius: 18, backgroundColor: theme.backgroundElement, gap: 10 }}>

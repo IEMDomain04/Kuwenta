@@ -50,7 +50,7 @@ export default function DebtScreen() {
     return () => listener.remove();
   }, [locked]);
   const selectedAccount = finance.accounts.find(row => row.id === accountId);
-  const input = { padding: 12, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: theme.controlBorder, color: theme.text };
+  const input = { backgroundColor: theme.backgroundInput, padding: 12, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: theme.controlBorder, color: theme.text };
   function leave() { if (router.canGoBack()) router.back(); else router.replace('/'); }
   function clearErrors() { setErrors({}); }
   const correction = Boolean(debt && mode === 'correction');

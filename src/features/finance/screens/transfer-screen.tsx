@@ -162,7 +162,7 @@ export default function TransferScreen() {
       {isExternal ? <FieldError message={fieldErrors.name} /> : null}
     </View>;
   }
-  const input = { padding: 12, borderRadius: 12, borderWidth: 1, borderColor: theme.controlBorder, color: theme.text, fontSize: 12 };
+  const input = { backgroundColor: theme.backgroundInput, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: theme.controlBorder, color: theme.text, fontSize: 12 };
   return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
     <FinanceScreen title={editing ? "Edit external movement" : "Transfer"} tabScreen={false} headerAccessory={original ? <IconButton icon="trash-outline" destructive label="Delete movement" disabled={locked} onPress={remove} /> : undefined} headerLeading={<BackButton disabled={locked} onPress={() => { if (!pending.current) { if (router.canGoBack()) router.back(); else router.replace('/'); } }} />}>
       {editing && !original ? <ThemedText>{finance.busy || checkedId !== id ? 'Loading external movement...' : 'This external movement is no longer available.'}</ThemedText> : <View style={{ padding: 14, borderRadius: 18, backgroundColor: theme.backgroundElement, gap: 10 }}>

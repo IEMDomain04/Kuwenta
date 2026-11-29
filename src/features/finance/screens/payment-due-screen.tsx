@@ -71,7 +71,7 @@ export default function PaymentDueScreen() {
       {text:'Cancel',style:'cancel'},{text:'Delete',style:'destructive',onPress:()=>{pending.current=true;setWorking(true);void finance.removePaymentPlan(original.id).then(leave).catch(error).finally(()=>{pending.current=false;setWorking(false);});}},
     ],{rows:[{label:'Payment',value:original.name}]});
   }
-  const inputStyle={borderWidth:1,borderColor:theme.controlBorder,borderRadius:12,padding:12,minHeight:48,color:theme.text};
+  const inputStyle={ backgroundColor: theme.backgroundInput,borderWidth:1,borderColor:theme.controlBorder,borderRadius:12,padding:12,minHeight:48,color:theme.text};
   function selector(label:string,value:string,kind:'account'|'category'|'frequency'){
     return <View style={{gap:4}}><ThemedText type="smallBold">{label}</ThemedText><Pressable accessibilityRole="button" accessibilityLabel={label+', '+value} disabled={locked} onPress={()=>setPicker(kind)} style={{...inputStyle,flexDirection:'row',alignItems:'center',gap:8}}><ThemedText type="small" style={{flex:1}}>{value}</ThemedText><Ionicons name="chevron-down" size={16} color={theme.textSecondary}/></Pressable>{kind==='account'?<FieldError message={errors.account}/>:null}</View>;
   }

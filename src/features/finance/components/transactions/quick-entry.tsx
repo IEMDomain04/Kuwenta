@@ -32,7 +32,7 @@ export function QuickEntry({ disabled, accountId, onReview, onCancel }: { disabl
         <ThemedText type="small" numberOfLines={1} style={{ flexShrink: 1 }}>{account.name}</ThemedText>
       </Pressable>)}
     </ScrollView>
-    <View style={{ borderWidth: 1, borderColor: fieldErrors.phrase ? theme.error : theme.controlBorder, borderRadius: 12, overflow: 'hidden', backgroundColor: theme.backgroundElement }}>
+    <View style={{ borderWidth: 1, borderColor: fieldErrors.phrase ? theme.error : theme.controlBorder, borderRadius: 12, overflow: 'hidden', backgroundColor: theme.backgroundInput }}>
     <TextInput ref={input} selectionColor={theme.accent} cursorColor={theme.accent} selectionHandleColor={theme.accent} underlineColorAndroid="transparent" autoFocus accessibilityLabel="Quick transaction phrase" value={text} maxLength={250} onChangeText={(value) => { setText(value); setError(''); }} editable={!disabled} placeholder="Type a transaction" placeholderTextColor={theme.textSecondary} returnKeyType="done" onSubmitEditing={review}
       style={{ padding: 14, minHeight: 48, color: theme.text, fontSize: 12, borderWidth: 0, backgroundColor: 'transparent' }} />
     </View>

@@ -70,7 +70,7 @@ export function CashSetup({ busy, onComplete }: { busy: boolean; onComplete: (ce
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not finish setup. Your details are kept.'); }
     finally { pending.current = false; setSaving(false); }
   }
-  const inputStyle = { color: theme.text, backgroundColor: theme.backgroundElement, padding: 14, borderWidth: 1, borderColor: theme.controlBorder, borderRadius: 16, fontSize: 12 };
+  const inputStyle = { color: theme.text, backgroundColor: theme.backgroundInput, padding: 14, borderWidth: 1, borderColor: theme.controlBorder, borderRadius: 16, fontSize: 12 };
   return <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
 

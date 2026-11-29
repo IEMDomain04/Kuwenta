@@ -594,6 +594,7 @@ export default function BudgetsScreen() {
                 fontSize: 22,
                 padding: 12,
                 borderWidth: 1,
+                backgroundColor: theme.backgroundInput,
                 borderColor: fieldErrors.amount ? theme.error : theme.controlBorder,
                 borderRadius: 12,
               }}
