@@ -1,3 +1,4 @@
+import { NextIncomePreview, UpcomingPaymentsPreview } from '../components/home/scheduled-previews';
 import { InsightsSheet } from '../components/shared/insights-sheet';
 import { unavailableInsight, type FinancialInsight } from '../reporting/insight-details';
 import { AmountVisibilityButton } from '../components/shared/amount-visibility-button';
@@ -125,6 +126,7 @@ export default function HomeScreen() {
   const insightMessage = insights[0]?.message ?? message;
   // Expressions describe the displayed insight; they never change financial records.
   const reaction = moneyInsightReaction(insightMessage);
+  const reportingVisuals = homeVisualizations.filter(value => value !== "next-income" && value !== "upcoming-payments");
   return (
     <FinanceScreen
       title="Kuwenta"
@@ -198,12 +200,14 @@ export default function HomeScreen() {
         </Pressable>
       </LinearGradient>
       <InsightsSheet visible={insightsOpen} insights={insights} onClose={() => setInsightsOpen(false)} />
-      {(homeVisualizations.includes("balances") || homeVisualizations.includes("debts")) || (hasActivity &&
-      homeVisualizations.some(
+      {(reportingVisuals.includes("balances") || reportingVisuals.includes("debts")) || (hasActivity &&
+      reportingVisuals.some(
         (value) => value !== "budgets" && value !== "balances",
       )) ? (
-        <PeriodOverview now={now} visible={hasActivity ? homeVisualizations : homeVisualizations.filter(value => value === "balances" || value === "debts")} />
+        <PeriodOverview now={now} visible={hasActivity ? reportingVisuals : reportingVisuals.filter(value => value === "balances" || value === "debts")} />
       ) : null}
+      {homeVisualizations.includes("next-income") ? <NextIncomePreview today={insightDate} /> : null}
+      {homeVisualizations.includes("upcoming-payments") ? <UpcomingPaymentsPreview today={insightDate} /> : null}
       {homeVisualizations.includes("budgets") ? (
         <BudgetOverview
           compact

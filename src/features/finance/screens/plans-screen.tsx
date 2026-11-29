@@ -1,11 +1,16 @@
+import 'expo-sqlite/localStorage/install';
 import { PaymentsDueOverview } from '../components/payments/payments-due-overview';
 import { ScheduledIncomeOverview } from '../components/income/scheduled-income-overview';
 import { DebtsOverview } from '../components/debts/debts-overview';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { Ionicons } from '@react-native-vector-icons/ionicons';
+import { ThemedText } from '@/components/themed-text';
+import { useTheme } from '@/hooks/use-theme';
 import { useFinance } from '../provider';
 import { philippineDateTime } from '../domain/dates';
+import { PLANS_SECTIONS, PLANS_SECTION_KEY, plansSectionFromRoute, readPlansSection, type PlansSection } from '../domain/plans-sections';
 import { BudgetOverview } from '../components/budgets/budget-overview';
 import { SavingsOverview } from '../components/savings/savings-overview';
 import { FinanceScreen, AddTransactionButton } from '../components/shared/ui';
@@ -13,29 +18,44 @@ import { FinanceScreen, AddTransactionButton } from '../components/shared/ui';
 export default function PlansScreen() {
   const [draggingBudget, setDraggingBudget] = useState(false);
   const { busy } = useFinance();
+  const theme = useTheme();
   const params = useLocalSearchParams<{ section?: string }>();
   const scrollRef = useRef<ScrollView>(null);
-  const debtsY = useRef<number | null>(null);
-  const contentHeight = useRef(0);
-  const pendingDebts = useRef(params.section === 'debts');
-  function revealDebts() {
-    if (!pendingDebts.current || debtsY.current === null || contentHeight.current <= debtsY.current || !scrollRef.current) return;
-    scrollRef.current.scrollTo({ y: Math.max(0, debtsY.current - 12), animated: true });
-    pendingDebts.current = false;
-    router.setParams({ section: undefined });
+  const [selected, setSelected] = useState<PlansSection>(() => {
+    const linked = plansSectionFromRoute(params.section);
+    if (linked) return linked;
+    try { return readPlansSection(localStorage.getItem(PLANS_SECTION_KEY)); } catch { return 'budgets'; }
+  });
+  function select(section: PlansSection) {
+    setSelected(section);
+    setDraggingBudget(false);
+    try { localStorage.setItem(PLANS_SECTION_KEY,section); } catch { /* Still allow switching for this session. */ }
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
   }
   useEffect(() => {
-    pendingDebts.current = params.section === 'debts';
-    revealDebts();
+    const section = plansSectionFromRoute(params.section);
+    if (section) select(section);
+    if (typeof params.section === 'string') router.setParams({ section: undefined });
   }, [params.section]);
   const month = philippineDateTime().transactionDate.slice(0, 7);
-  return <FinanceScreen title="Plans" scrollRef={scrollRef} onContentSizeChange={(_, height) => { contentHeight.current = height; revealDebts(); }} scrollEnabled={!draggingBudget} floatingAction={<AddTransactionButton disabled={busy} />}>
-    <BudgetOverview reportingMonth={month} onDraggingChange={setDraggingBudget} />
-    <SavingsOverview reportingMonth={month} />
-    <ScheduledIncomeOverview />
-    <PaymentsDueOverview />
-    <View onLayout={event => { debtsY.current = event.nativeEvent.layout.y; revealDebts(); }}>
-      <DebtsOverview />
+  return <FinanceScreen title="Plans" scrollRef={scrollRef} scrollEnabled={!draggingBudget} floatingAction={<AddTransactionButton disabled={busy} />}>
+    <View style={{ gap: 4 }}>
+      <ThemedText type="smallBold" accessibilityRole="header">Choose a section</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">Select a tile to view its details below.</ThemedText>
     </View>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
+      {PLANS_SECTIONS.map(section => <Pressable key={section.id} accessibilityRole="button" accessibilityLabel={section.label} accessibilityHint="Shows this section in Plans" accessibilityState={{ selected: selected === section.id, disabled: busy || draggingBudget }} disabled={busy || draggingBudget} onPress={() => select(section.id)}
+        style={({pressed}) => ({ width: '48%', minHeight: 60, padding: 12, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: selected === section.id ? theme.backgroundSelected : theme.backgroundElement, opacity: pressed || busy ? 0.6 : 1 })}>
+        <Ionicons accessible={false} name={section.icon} size={18} color={theme.accentPressed} />
+        <ThemedText type="smallBold" style={{ flex: 1, minWidth: 0 }}>{section.label}</ThemedText>
+        {selected === section.id ? <Ionicons accessible={false} name="checkmark" size={16} color={theme.accentPressed} /> : null}
+      </Pressable>)}
+    </View>
+    <View accessible={false} style={{ height: 1, backgroundColor: theme.border, marginVertical: 4 }} />
+    {selected === 'budgets' ? <BudgetOverview reportingMonth={month} onDraggingChange={setDraggingBudget} /> : null}
+    {selected === 'savings' ? <SavingsOverview reportingMonth={month} /> : null}
+    {selected === 'income' ? <ScheduledIncomeOverview /> : null}
+    {selected === 'payments' ? <PaymentsDueOverview /> : null}
+    {selected === 'debts' ? <DebtsOverview /> : null}
   </FinanceScreen>;
 }

@@ -6,6 +6,8 @@ export const HOME_VISUALIZATIONS = [
   { id: "balances", label: "Where your money is", description: "See where your money is held across your accounts." },
   { id: "income-sources", label: "Income by source", description: "See where recorded income comes from and view its transactions." },
   { id: "categories", label: "Spending by category chart", description: "Explore spending by category and view its transactions." },
+  { id: "next-income", label: "Next income", description: "See the next expected income date and amount, including overdue income." },
+  { id: "upcoming-payments", label: "Upcoming payments", description: "See the next three unpaid bills, with overdue payments first." },
   { id: "debts", label: "Debt overview", description: "See money owed to you, money you owe, and repayment progress." },
   { id: "budgets", label: "Budget overview", description: "Track spending against your current budget limits." },
   { id: "daily-spending", label: "Daily spending bar chart", description: "Compare spending amounts by day." },

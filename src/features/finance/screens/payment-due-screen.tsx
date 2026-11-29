@@ -37,7 +37,7 @@ export default function PaymentDueScreen() {
   const pending=useRef(false), submission=useRef<string|undefined>(undefined);
   const locked=finance.busy||working;
   const active=finance.accounts.filter(row=>!row.archived);
-  function leave(){if(router.canGoBack())router.back();else router.replace('/(tabs)/plans');}
+  function leave(){if(router.canGoBack())router.back();else router.replace({pathname:'/(tabs)/plans',params:{section:'payments'}});}
   function error(cause:unknown){finance.showNotice(cause instanceof Error?cause.message:'Could not save. Your entries are still here.',true);}
   async function save(){
     if(pending.current||locked||rejected) return;

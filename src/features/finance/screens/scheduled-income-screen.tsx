@@ -37,7 +37,7 @@ export default function ScheduledIncomeScreen() {
   const locked=finance.busy||working;
   const active=finance.accounts.filter(row=>!row.archived);
   const nextDate=original && day===original.dayOfMonth ? original.nextDate : firstPayday(today.transactionDate,day);
-  function leave(){if(router.canGoBack())router.back();else router.replace('/(tabs)/plans');}
+  function leave(){if(router.canGoBack())router.back();else router.replace({pathname:'/(tabs)/plans',params:{section:'income'}});}
   function error(cause:unknown){finance.showNotice(cause instanceof Error?cause.message:'Could not save. Your entries are still here.',true);}
   async function save(){
     if(pending.current||locked||rejected) return;

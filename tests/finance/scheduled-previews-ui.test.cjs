@@ -1,0 +1,51 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const ts=require('typescript');
+const vm=require('node:vm');
+const source=ts.transpileModule(fs.readFileSync('src/features/finance/components/home/scheduled-previews.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
+function harness(hidden=false){
+ const finance={scheduledIncome:[{id:'salary',name:'Monthly salary',amount:1500000,nextDate:'2026-11-28',paused:false}],paymentsDue:[{id:'water',name:'Water',amount:25000,dueDate:'2026-11-28'},{id:'rent',name:'Rent',amount:200000,dueDate:'2026-11-30'},{id:'net',name:'Internet',amount:150000,dueDate:'2026-12-05'},{id:'extra',name:'Other',amount:50000,dueDate:'2026-12-20'}]};
+ const navigation=[];const jsx=(type,props)=>({type,props});
+ const sandbox={exports:{},require(name){
+  if(name==='react/jsx-runtime')return{jsx,jsxs:jsx};
+  if(name==='react-native')return{Pressable:'Button',View:'View'};
+  if(name==='expo-router')return{router:{push:value=>navigation.push(value)}};
+  if(name==='@react-native-vector-icons/ionicons')return{Ionicons:'Icon'};
+  if(name==='@/components/themed-text')return{ThemedText:'Text'};
+  if(name==='@/hooks/use-theme')return{useTheme:()=>({})};
+  if(name==='@/hooks/amount-visibility')return{useAmountVisibility:()=>({formatAmount:hidden?()=>'hidden':require('../../.expo/finance-tests/domain/money.js').formatMoney,conceal:value=>hidden?value.replace(/(?:\u20b1|PHP\s*)[\d,.]+/g,'hidden'):value})};
+  if(name==='../../provider')return{useFinance:()=>finance};
+  if(name==='../../domain/dates')return require('../../.expo/finance-tests/domain/dates.js');
+  if(name==='../../reporting/scheduled-previews')return require('../../.expo/finance-tests/reporting/scheduled-previews.js');
+  throw new Error(name);
+ }};
+ vm.runInNewContext(source,sandbox);
+ function render(component){const nodes=[];function walk(node){if(Array.isArray(node))return node.forEach(walk);if(!node?.props)return;nodes.push(node);walk(node.props.children);}walk(sandbox.exports[component]({today:'2026-11-29'}));return nodes;}
+ return{finance,navigation,render};
+}
+const texts=nodes=>JSON.stringify(nodes.filter(node=>node.type==='Text').map(node=>node.props.children));
+
+test('income preview shows overdue income, opens its Plans section and never records receipt',()=>{
+ const h=harness(),before=JSON.stringify(h.finance);const nodes=h.render('NextIncomePreview');
+ assert.match(texts(nodes),/Expected yesterday/);nodes.find(node=>node.props.accessibilityLabel==='View scheduled income').props.onPress();
+ assert.equal(h.navigation[0].params.section,'income');assert.equal(JSON.stringify(h.finance),before);
+});
+
+test('payment preview limits rows and opens payment review while View all selects the payments section',()=>{
+ const h=harness(),before=JSON.stringify(h.finance);const nodes=h.render('UpcomingPaymentsPreview');
+ const rows=nodes.filter(node=>node.props.accessibilityLabel?.startsWith('Review payment '));assert.equal(rows.length,3);assert.equal(rows[0].props.accessibilityLabel,'Review payment Water');
+ assert.match(texts(nodes),/Due tomorrow/);assert.match(texts(nodes),/Overdue by 1 day/);
+ rows[0].props.onPress();assert.equal(h.navigation[0].params.id,'water');assert.equal(h.navigation[0].params.pay,'1');
+ nodes.find(node=>node.props.accessibilityLabel==='View all payments due').props.onPress();assert.equal(h.navigation[1].params.section,'payments');assert.equal(JSON.stringify(h.finance),before);
+});
+
+test('Home schedule previews mask amounts in text and accessibility, and provide useful empty states',()=>{
+ const h=harness(true);
+ for(const component of ['NextIncomePreview','UpcomingPaymentsPreview']){
+  const nodes=h.render(component);assert.ok(!JSON.stringify(nodes).includes('\u20b1'));assert.ok(texts(nodes).includes('hidden'));
+ }
+ h.finance.scheduledIncome=[];h.finance.paymentsDue=[];
+ assert.match(texts(h.render('NextIncomePreview')),/No active income schedules/);
+ assert.match(texts(h.render('UpcomingPaymentsPreview')),/No unpaid payments/);
+});

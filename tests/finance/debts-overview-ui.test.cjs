@@ -44,9 +44,8 @@ test('debts are separated by direction with correct totals and settled records s
  all.find(node=>node.props.label==='Show settled debts').props.onPress();
  assert.ok(nodes(h.render()).some(node=>node.props.children==='Chris'));
 });
-test('Plans keeps debts below Savings and Goals and privacy masks each group total',()=>{
+test('debt groups keep amounts hidden when privacy is enabled',()=>{
  const h=harness(true);
- assert.deepEqual(Array.from(nodes(h.plans()).filter(node=>['Budgets','Savings','Debts'].includes(node.type)),node=>node.type),['Budgets','Savings','Debts']);
  const all=nodes(h.render());
  assert.ok(all.filter(node=>node.props.children==='hidden').length>=4);
  for(const node of all)if(typeof node.props.children==='string')assert.ok(!node.props.children.includes(String.fromCodePoint(8369)));

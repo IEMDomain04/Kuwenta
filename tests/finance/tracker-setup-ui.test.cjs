@@ -33,6 +33,7 @@ function harness(file, initial={}, params={}) {
     if(name.endsWith('/components/home/tracker-setup'))return{TrackerSetupChecklist:'TrackerSetupChecklist'};
     if(name.endsWith('/amount-visibility-button'))return{AmountVisibilityButton:'Visibility'};
     if(name.endsWith('/budget-overview'))return{BudgetOverview:'BudgetOverview'};
+    if(name.endsWith('/scheduled-previews'))return{NextIncomePreview:'NextIncomePreview',UpcomingPaymentsPreview:'UpcomingPaymentsPreview'};
     if(name.endsWith('/period-overview'))return{PeriodOverview:'PeriodOverview'};
     if(name.endsWith('/category-visual'))return{CategoryIcon:'CategoryIcon'};
     if(name.includes('/reporting/')||name.endsWith('/domain/dates')||name.endsWith('/domain/exchanges'))return require('../../.expo/finance-tests/'+name.replace(/^(?:\.\.?\/)+/,'')+'.js');
@@ -143,4 +144,10 @@ test('Home keeps exchange outcomes explicitly labelled on the right, including a
   assert.equal(summaries[0].props.style.textAlign,'right');
   assert.ok(!view.nodes.some(node=>Array.isArray(node.props.children)&&node.props.children[0]==='+'));
  }
+});
+
+test('Home schedule previews work before the first transaction and do not create an empty reporting dashboard',()=>{
+ const h=harness('screens/home-screen.tsx',{homeVisualizations:['next-income','upcoming-payments'],transactions:[]});
+ const all=h.render().nodes;
+ assert.ok(all.some(node=>node.type==='NextIncomePreview'));assert.ok(all.some(node=>node.type==='UpcomingPaymentsPreview'));assert.ok(!all.some(node=>node.type==='PeriodOverview'));
 });
