@@ -19,7 +19,7 @@ test('comparison detail uses matched dates and routes to the matching month and 
   moneyInsights([cash], [record({amount:12000}),record({id:'old',amount:10000,transactionDate:'2026-09-09'})], [], [], now, undefined, details);
   const comparison=details.find(item=>item.icon==='trending-up-outline');
   assert.match(comparison.title,/20 more spent/);
-  assert.deepEqual(comparison.figures.map(row=>row.label),['October 1-11, 2026','September 1-11, 2026']);
+  assert.deepEqual(comparison.figures.slice(0,2).map(row=>row.label),['October 1-11, 2026','September 1-11, 2026']);
   assert.deepEqual(comparison.action,{label:'Review expenses',pathname:'/(tabs)/transactions',month:'2026-10',params:{type:'EXPENSE'}});
 });
 

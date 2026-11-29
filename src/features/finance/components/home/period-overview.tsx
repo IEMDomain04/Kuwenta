@@ -5,7 +5,7 @@ import { SpendingDayDetails } from './spending-day-details';
 import { ThemedText } from "@/components/themed-text";
 import { useTheme } from "@/hooks/use-theme";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, View, useWindowDimensions } from "react-native";
 import { activityWeek, dashboardReport, dashboardSpending } from "../../reporting/dashboard";
 import { philippineDateTime } from "../../domain/dates";
@@ -32,9 +32,11 @@ import { DailySpendingChart } from "./daily-spending-chart";
 /** Owns the shared reporting period and daily selection for all Home visuals. */
 export function PeriodOverview({
   now,
+  onComparisonMonthChange,
   visible = DEFAULT_HOME_VISUALIZATIONS,
 }: {
   now: Date;
+  onComparisonMonthChange?: (month: string | undefined) => void;
   visible?: readonly HomeVisualization[];
 }) {
   const { transactions } = useFinance();
@@ -53,6 +55,9 @@ export function PeriodOverview({
   );
   const { period, month } = range;
   const monthly = period === "month";
+  useEffect(() => {
+    onComparisonMonthChange?.(monthly && month < today.slice(0, 7) ? month : undefined);
+  }, [monthly, month, today, onComparisonMonthChange]);
   const showBalances = visible.includes("balances");
   const showActivity = visible.includes("activity");
   const showSummary = visible.includes("summary");

@@ -1,12 +1,13 @@
+import { monthlyInsights } from './monthly-insights';
 import { insightDetailsCollector, type FinancialInsight } from './insight-details';
 import { budgetPeriodKey, budgetPeriodLabel } from '../domain/budget-periods';
 import { incomeCategory, type Account, type Budget, type Debt, type DebtAddition, type DebtPayment, type SavingsGoal, type Transaction } from '../domain/types';
 import { calculateCurrentMoney, calculateAccountSummary, calculateFinanceSummary, calculateGoalProgress } from '../domain/calculations';
 import { debtTotals } from '../domain/debts';
 import { budgetReport, OVERALL_BUDGET } from '../domain/budgets';
-import { adjacentMonth, spendingByCategory } from './reporting';
+import { spendingByCategory } from './reporting';
 import { formatMoney } from '../domain/money';
-import { philippineDateTime, readableReportingMonth } from '../domain/dates';
+import { philippineDateTime } from '../domain/dates';
 
 const money = (amount: number) => formatMoney(amount, true);
 type InsightDebts = { debts: readonly Debt[]; payments: readonly DebtPayment[]; additions: readonly DebtAddition[] };
@@ -32,7 +33,7 @@ function exactMoney(value: bigint): string {
 }
 
 /** Prioritized facts from recorded activity, never predictions or financial mutations. */
-export function moneyInsights(accounts: readonly Account[], transactions: readonly Transaction[], budgets: readonly Budget[], goals: readonly SavingsGoal[], now = new Date(), debtRecords: InsightDebts = noDebts, details?: FinancialInsight[]): string[] {
+export function moneyInsights(accounts: readonly Account[], transactions: readonly Transaction[], budgets: readonly Budget[], goals: readonly SavingsGoal[], now = new Date(), debtRecords: InsightDebts = noDebts, details?: FinancialInsight[], comparisonMonth?: string): string[] {
   const collector = insightDetailsCollector();
   const detail = collector.describe;
   const date = philippineDateTime(now).transactionDate;
@@ -64,25 +65,10 @@ export function moneyInsights(accounts: readonly Account[], transactions: readon
     if (result.achieved) progress.unshift(detail('Your ' + goal.name + ' goal reached its ' + money(goal.targetAmount) + ' target.', { title:goal.name + ' goal reached', summary:money(goal.targetAmount) + ' target reached.', icon:'flag-outline', meaning:'You have reached the amount you wanted to save. The money stays in its account until you choose to use it.', calculation:'We compare the savings balance linked to this goal with its target. Reaching the target does not move or spend that money.', figures:[{label:'Target',value:money(goal.targetAmount)},{label:'Saved',value:money(result.balance)}], action:{label:'View goals',pathname:'/(tabs)/plans',params:{section:'savings'}} }));
     else if (result.progress > 0) progress.push(detail('Your ' + goal.name + ' goal has ' + money(result.balance) + ' of its ' + money(goal.targetAmount) + ' target. ' + money(result.remaining) + ' remains.', { title:money(result.remaining) + ' more for ' + goal.name, summary:'Your progress toward this savings goal.', icon:'flag-outline', meaning:'This is the amount still needed to reach your goal.', calculation:'We subtract the savings balance linked to this goal from its target.', figures:[{label:'Target',value:money(goal.targetAmount)},{label:'Saved',value:money(result.balance)}], action:{label:'View goals',pathname:'/(tabs)/plans',params:{section:'savings'}} }));
   }
-  const previous = month === '1900-01' ? null : adjacentMonth(month, -1);
-  if (previous) {
-    const previousDays = new Date(Date.UTC(Number(previous.slice(0, 4)), Number(previous.slice(5)), 0)).getUTCDate();
-    const elapsed = Math.min(Number(date.slice(8)), previousDays);
-    const current = recorded.filter(row => row.type === 'EXPENSE' && row.transactionDate.slice(0, 7) === month && Number(row.transactionDate.slice(8)) <= elapsed);
-    const prior = recorded.filter(row => row.type === 'EXPENSE' && row.transactionDate.slice(0, 7) === previous && Number(row.transactionDate.slice(8)) <= elapsed);
-    if (current.length && prior.length) {
-      const currentSpent = calculateFinanceSummary(accounts, current, month).monthlyExpenses;
-      const previousSpent = calculateFinanceSummary(accounts, prior, previous).monthlyExpenses;
-      const difference = currentSpent - previousSpent;
-      if (difference !== 0) {
-        const range = (key: string) => readableReportingMonth(key).replace(' ' + key.slice(0, 4), ' 1-' + elapsed + ', ' + key.slice(0, 4));
-        const comparison = elapsed === Number(date.slice(8)) ? 'so far this month than by the same date last month.' : 'over the first ' + elapsed + ' days of this month than over the same days last month.';
-        const message = 'You spent ' + money(Math.abs(difference)) + (difference > 0 ? ' more ' : ' less ') + comparison
-          + '\n' + range(month) + ': ' + money(currentSpent)
-          + ' | ' + range(previous) + ': ' + money(previousSpent);
-        (difference > 0 ? observations : progress).push(detail(message, { title:money(Math.abs(difference)) + (difference > 0 ? ' more spent' : ' less spent'), summary:'Compared with the same number of days last month.', icon:difference > 0 ? 'trending-up-outline' : 'trending-down-outline', meaning:'This shows how your recorded spending changed between the dates above. Spending more or less does not by itself mean there is a problem.', calculation:'We compare recorded expenses over the same number of days in each month. Transfers and debt repayments are excluded. Fees recorded as expenses are included.', figures:[{label:range(month),value:money(currentSpent)},{label:range(previous),value:money(previousSpent)}], action:{label:'Review expenses',pathname:'/(tabs)/transactions',month,params:{type:'EXPENSE'}} }));
-      }
-    }
+  const comparisons = monthlyInsights(accounts, recorded, now, comparisonMonth);
+  for (const comparison of comparisons.filter(item => item.icon !== 'bulb-outline')) {
+    const target = comparison.action?.params?.type === 'EXPENSE' && comparison.icon === 'trending-down-outline' ? progress : observations;
+    target.push(detail(comparison.message, comparison));
   }
   const debt = debtsThroughDate(debtRecords, date);
   const outstanding = debtTotals(debt.debts, debt.payments, debt.additions);
@@ -103,6 +89,7 @@ export function moneyInsights(accounts: readonly Account[], transactions: readon
     observations.push(detail(top.category + ' made up ' + money(top.amount) + ' of your ' + money(summary.monthlyExpenses) + ' spending this month.' + (tied ? ' It is tied for your largest spending category.' : ''), { title:top.category + ': ' + money(top.amount), summary:tied ? 'Tied for your largest spending category this month.' : 'Your largest spending category this month.', icon:'bar-chart-outline', meaning:'This category accounts for the most recorded spending this month. You can review its transactions to see what it includes.', calculation:'We add recorded expenses in each category this month. Transfers and debt repayments are not counted as spending.', figures:[{label:top.category,value:money(top.amount)},{label:'All expenses',value:money(summary.monthlyExpenses)}], action:{label:'Review expenses',pathname:'/(tabs)/transactions',month,params:{type:'EXPENSE'}} }));
   }
   if (summary.monthlyExpenses > 0 && summary.monthlyIncome === 0) observations.push(detail('You recorded ' + money(summary.monthlyExpenses) + ' in spending this month. This can come from money you already had.', { title:money(summary.monthlyExpenses) + ' spent from existing money', summary:'No income recorded this month.', icon:'wallet-outline', calculation:'This month has recorded expenses but no income entries. Spending can come from starting balances or money received earlier; missing records can also affect this view.', figures:[{label:'Expenses',value:money(summary.monthlyExpenses)},{label:'Recorded income',value:money(summary.monthlyIncome)}], action:{label:'Review expenses',pathname:'/(tabs)/transactions',month,params:{type:'EXPENSE'}} }));
+  for (const comparison of comparisons.filter(item => item.icon === 'bulb-outline')) observations.push(detail(comparison.message, comparison));
   const insights = selectInsights([...warnings, ...progress, ...budgetDetails, ...observations]);
   if (!insights.length) insights.push(detail(!recorded.length && accounts.every(account => account.openingBalance === 0)
     ? 'Add your starting balances and transactions to see your money activity.'

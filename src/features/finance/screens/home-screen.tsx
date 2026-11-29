@@ -48,6 +48,7 @@ export default function HomeScreen() {
   const { fontScale } = useWindowDimensions();
   const [draggingBudget, setDraggingBudget] = useState(false);
   const [insightsOpen, setInsightsOpen] = useState(false);
+  const [comparisonMonth, setComparisonMonth] = useState<string | undefined>();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -117,12 +118,13 @@ export default function HomeScreen() {
         new Date(insightDate + "T00:00:00+08:00"),
         { debts, payments: debtPayments, additions: debtAdditions },
         details,
+        comparisonMonth,
       );
       return details;
     } catch {
       return [unavailableInsight];
     }
-  }, [accounts, transactions, budgets, goals, debts, debtPayments, debtAdditions, insightDate]);
+  }, [accounts, transactions, budgets, goals, debts, debtPayments, debtAdditions, insightDate, comparisonMonth]);
   const insightMessage = insights[0]?.message ?? message;
   // Expressions describe the displayed insight; they never change financial records.
   const reaction = moneyInsightReaction(insightMessage);
@@ -203,7 +205,7 @@ export default function HomeScreen() {
       reportingVisuals.some(
         (value) => value !== "budgets" && value !== "balances",
       )) ? (
-        <PeriodOverview now={now} visible={hasActivity ? reportingVisuals : reportingVisuals.filter(value => value === "balances" || value === "debts")} />
+        <PeriodOverview onComparisonMonthChange={setComparisonMonth} now={now} visible={hasActivity ? reportingVisuals : reportingVisuals.filter(value => value === "balances" || value === "debts")} />
       ) : null}
       {homeVisualizations.includes("next-income") ? <NextIncomePreview today={insightDate} /> : null}
       {homeVisualizations.includes("upcoming-payments") ? <UpcomingPaymentsPreview today={insightDate} /> : null}

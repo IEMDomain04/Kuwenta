@@ -6,11 +6,11 @@ const vm = require('node:vm');
 const sources = Object.fromEntries(['period-overview', 'spending-activity', 'income-expense-summary', 'daily-spending-sheet', 'daily-spending-chart','spending-day-details','income-sources'].map(name => [name, ts.transpileModule(fs.readFileSync('src/features/finance/components/home/' + name + '.tsx', 'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText]));
 const source = sources['period-overview'];
 function render(visible, transactions = [], now = new Date('2026-11-03T04:00:00Z'), options = {}) {
-  let reportCalls=0, activityCalls=0, cursor=0; const hooks=[],navigation=[];let activeHooks=hooks;const detailHooks=new Map();
+  let reportCalls=0, activityCalls=0, cursor=0; const hooks=[],navigation=[],effects=[];let activeHooks=hooks;const detailHooks=new Map();
   const jsx=(type,props,key)=>({type,props:{...props,...(key===undefined?{}:{testKey:key})}});
   const sandbox={exports:{},require(name){
     if(name==='@/hooks/amount-visibility')return{useAmountVisibility:()=>({hidden:!!options.hidden,formatAmount:options.hidden?()=>'hidden':require('../../.expo/finance-tests/domain/money.js').formatMoney,conceal:text=>options.hidden?text.replace(/(?:\u20b1|PHP\s*)[\d,.]+/g,'hidden'):text})};
-    if(name==='react')return{useRef:initial=>{const slots=activeHooks,index=cursor++;if(!(index in slots))slots[index]={current:initial};return slots[index];},useState:initial=>{const slots=activeHooks,index=cursor++;if(!(index in slots))slots[index]=initial;return[slots[index],value=>slots[index]=typeof value==='function'?value(slots[index]):value];},useMemo:factory=>factory()};
+    if(name==='react')return{useEffect:(callback,deps)=>{const i=cursor++;const old=hooks[i];if(!old||deps.some((value,index)=>value!==old[index])){hooks[i]=deps;effects.push(callback);}},useRef:initial=>{const slots=activeHooks,index=cursor++;if(!(index in slots))slots[index]={current:initial};return slots[index];},useState:initial=>{const slots=activeHooks,index=cursor++;if(!(index in slots))slots[index]=initial;return[slots[index],value=>slots[index]=typeof value==='function'?value(slots[index]):value];},useMemo:factory=>factory()};
     if(name==='react/jsx-runtime')return{jsx,jsxs:jsx};
     if(name==='react-native')return{PanResponder:{create:handlers=>({panHandlers:handlers})},View:'View',Pressable:'Button',Modal:'Modal',ScrollView:'ScrollView',useWindowDimensions:()=>({fontScale:options.fontScale??1,width:options.width??390,height:800})};
     if(name==='react-native-svg')return{__esModule:true,default:'Svg',Line:'Line'};
@@ -39,11 +39,11 @@ function render(visible, transactions = [], now = new Date('2026-11-03T04:00:00Z
   }};
   vm.runInNewContext(source,sandbox);
   function snapshot(nextVisible=visible){visible=nextVisible;cursor=0;
-  const tree=sandbox.exports.PeriodOverview({now,visible});
+  const tree=sandbox.exports.PeriodOverview({now,visible,onComparisonMonthChange:options.onComparisonMonthChange});
   const nodes=[],seen=new Set();function walk(node){if(Array.isArray(node))return node.forEach(walk);if(!node?.props)return;if(typeof node.type==='function'){
     if(node.type.name==='SpendingDayDetails'){const key=node.props.testKey;seen.add(key);const oldCursor=cursor,oldSlots=activeHooks;activeHooks=detailHooks.get(key)??[];detailHooks.set(key,activeHooks);cursor=0;walk(node.type(node.props));cursor=oldCursor;activeHooks=oldSlots;return;}
     return walk(node.type(node.props));
-  }nodes.push(node);walk(node.props.children);}walk(tree);for(const key of detailHooks.keys())if(!seen.has(key))detailHooks.delete(key);
+  }nodes.push(node);walk(node.props.children);}walk(tree);effects.splice(0).forEach(callback=>callback());for(const key of detailHooks.keys())if(!seen.has(key))detailHooks.delete(key);
   return{tree,nodes,reportCalls,activityCalls,navigation,rerender:snapshot};
   } return snapshot();
 }
@@ -407,4 +407,18 @@ test('monthly summary scrubbing switches weekly totals and keeps amounts hidden'
  const chart=h.nodes.find(node=>node.props.testID==='income-expense-mirrored-chart');chart.props.ref.current={measureInWindow:callback=>callback(20)};chart.props.onLayout({nativeEvent:{layout:{width:150}}});
  chart.props.onPanResponderGrant({nativeEvent:{pageX:25}});chart.props.onPanResponderMove(null,{moveX:90});h=h.rerender();
  const detail=h.nodes.find(node=>node.props.accessibilityLiveRegion==='polite');assert.ok(detail);assert.ok(JSON.stringify(detail.props.children).includes('hidden'));assert.ok(!JSON.stringify(h.nodes).includes('123.45'));
+});
+
+
+test('Home month selection updates comparison insights and resets them for weekly views',()=>{
+ const months=[];
+ let h=render(['summary'],[],new Date('2026-11-15T04:00:00Z'),{onComparisonMonthChange:month=>months.push(month)});
+ assert.equal(months.at(-1),undefined);
+ h.nodes.find(node=>node.type==='SelectionSheet').props.onSelect('last-month');h=h.rerender();
+ assert.equal(months.at(-1),'2026-10');
+ h.nodes.find(node=>node.type==='SelectionSheet').props.onSelect('custom');h=h.rerender();
+ h.nodes.find(node=>node.type==='MonthPicker').props.onChange('2026-08');h=h.rerender();
+ assert.equal(months.at(-1),'2026-08');
+ h.nodes.find(node=>node.type==='SelectionSheet').props.onSelect('week');h=h.rerender();
+ assert.equal(months.at(-1),undefined);
 });
