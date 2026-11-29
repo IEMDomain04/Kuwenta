@@ -50,7 +50,7 @@ export default function DebtScreen() {
     return () => listener.remove();
   }, [locked]);
   const selectedAccount = finance.accounts.find(row => row.id === accountId);
-  const input = { padding: 12, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: theme.border, color: theme.text };
+  const input = { padding: 12, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: theme.controlBorder, color: theme.text };
   function leave() { if (router.canGoBack()) router.back(); else router.replace('/'); }
   function clearErrors() { setErrors({}); }
   const correction = Boolean(debt && mode === 'correction');
@@ -155,7 +155,7 @@ export default function DebtScreen() {
         {(!progress?.settled || mode !== 'repayment') ? <View style={{padding:14,borderRadius:16,backgroundColor:theme.backgroundElement,gap:10}}>
           {!debt || mode==='addition' ? <>
             {!debt ? <><View style={{flexDirection:'row',gap:8}}><ActionButton compact selected={kind==='owe'} label="I owe" disabled={locked} onPress={()=>setKind('owe')} /><ActionButton compact selected={kind==='owed'} label="Owed to me" disabled={locked} onPress={()=>setKind('owed')} /></View>
-            <TextInput accessibilityLabel="Person name" value={name} onChangeText={value=>{setName(value);clearErrors();}} editable={!locked} placeholder="Person's name" placeholderTextColor={theme.textSecondary} selectionColor={theme.accent} cursorColor={theme.accent} underlineColorAndroid="transparent" style={[input,{borderColor:errors.name ? theme.error : theme.border}]} />
+            <TextInput accessibilityLabel="Person name" value={name} onChangeText={value=>{setName(value);clearErrors();}} editable={!locked} placeholder="Person's name" placeholderTextColor={theme.textSecondary} selectionColor={theme.accent} cursorColor={theme.accent} underlineColorAndroid="transparent" style={[input,{borderColor:errors.name ? theme.error : theme.controlBorder}]} />
             <FieldError message={errors.name} /></> : <ThemedText type="smallBold">Add borrowed amount</ThemedText>}
             <ThemedText type="small">When did this happen?</ThemedText>
             <Pressable accessibilityRole="button" accessibilityLabel="When did this happen?" disabled={locked} onPress={()=>setEntryOpen(true)} style={[input,{flexDirection:'row',alignItems:'center',gap:8}]}>
@@ -166,9 +166,9 @@ export default function DebtScreen() {
 
           </> : <ThemedText type="smallBold">{correction ? 'Correct the original entry' : debt.kind==='owe' ? 'Record money repaid' : 'Record money received back'}</ThemedText>}
           <ThemedText type="small">{correction ? "Original amount (PHP)" : borrowing && existing ? "Amount still owed (PHP)" : "Amount (PHP)"}</ThemedText>
-          <MoneyField accessibilityLabel={correction ? 'Original amount' : debt && mode==='addition' ? 'Additional borrowed amount' : debt ? 'Repayment amount' : 'Debt amount'} value={amount} editable={!locked} onValueChange={value=>{setAmount(value);clearErrors();}} onRejected={()=>setErrors({amount:'Use digits and up to two decimal places.'})} style={[input,{borderColor:errors.amount ? theme.error : theme.border}]} />
+          <MoneyField accessibilityLabel={correction ? 'Original amount' : debt && mode==='addition' ? 'Additional borrowed amount' : debt ? 'Repayment amount' : 'Debt amount'} value={amount} editable={!locked} onValueChange={value=>{setAmount(value);clearErrors();}} onRejected={()=>setErrors({amount:'Use digits and up to two decimal places.'})} style={[input,{borderColor:errors.amount ? theme.error : theme.controlBorder}]} />
           <FieldError message={errors.amount} />
-          {movesMoney && !correction ? <><Pressable accessibilityRole="button" accessibilityLabel="Debt account" disabled={locked} onPress={()=>setPicker(true)} style={[input,{flexDirection:'row',alignItems:'center',gap:8,borderColor:errors.account ? theme.error : theme.border}]}>
+          {movesMoney && !correction ? <><Pressable accessibilityRole="button" accessibilityLabel="Debt account" disabled={locked} onPress={()=>setPicker(true)} style={[input,{flexDirection:'row',alignItems:'center',gap:8,borderColor:errors.account ? theme.error : theme.controlBorder}]}>
             {selectedAccount ? <AccountIcon account={selectedAccount} color={theme.textSecondary} /> : null}<ThemedText type="small">{selectedAccount?.name ?? ((borrowing ? (debt?.kind ?? kind) === 'owe' : debt?.kind === 'owed') ? 'Received into' : 'Paid from')}</ThemedText>
           </Pressable><FieldError message={errors.account} /></> : null}
           {!correction ? <><TransactionDateTime dateError={errors.date} timeError={errors.time} date={dateTime.transactionDate} time={dateTime.transactionTime} disabled={locked} onDateChange={transactionDate=>{setDateTime({...dateTime,transactionDate});clearErrors();}} onTimeChange={transactionTime=>{setDateTime({...dateTime,transactionTime});clearErrors();}} />

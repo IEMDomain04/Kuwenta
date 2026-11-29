@@ -50,7 +50,7 @@ export function SpendingActivity({
   const hasExpenses = days.some((day) => day.expenses > 0);
   const spendingColors = dark
     ? [theme.background, "#14532D", "#15803D", "#22C55E", "#86EFAC"]
-    : [theme.background, "#DCFCE7", "#86EFAC", "#16A34A", "#14532D"];
+    : [theme.background, "#E5EEE3", "#BED5BB", "#83AC80", "#477A50"];
   function spendingLevel(amount: number) {
     return amount === 0
       ? 0

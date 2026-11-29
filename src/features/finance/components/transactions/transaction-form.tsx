@@ -83,7 +83,7 @@ export function TransactionForm({ transferOnly = false, initialDraft, original, 
     try { transferPreview = previewTransfer(accounts, transactions, { type, accountId, destinationAccountId, category: 'Transfer', amount: parseMoney(amount.replace(/,/g, '')), transactionDate: date, transactionTime: time }, original); }
     catch (cause) { previewError = cause instanceof Error ? cause.message : 'Could not preview balances.'; }
   }
-  const inputStyle = { color: theme.text, borderColor: theme.border, borderWidth: 1, borderRadius: 12, padding: 12, fontSize: 12 };
+  const inputStyle = { color: theme.text, borderColor: theme.controlBorder, borderWidth: 1, borderRadius: 12, padding: 12, fontSize: 12 };
   function chooseCategory(value: string) {
     setCategory(value); setCategoryOpen(false); setErrors({});
     const selectedKind = exchangeKind(value);
@@ -156,7 +156,7 @@ export function TransactionForm({ transferOnly = false, initialDraft, original, 
     {type === 'TRANSFER' ? <>
       <ThemedText type="smallBold">{type === "TRANSFER" ? "From account" : "Account"}</ThemedText>
     <Pressable accessibilityRole="button" accessibilityLabel={(isExchange ? 'Paid from, ' : 'Choose account, ') + (selectedAccount?.name ?? 'No active account')} accessibilityState={{ disabled }} disabled={disabled}
-      onPress={() => { Keyboard.dismiss(); setChoosingDestination(false); setAccountOpen(true); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, minHeight: 48, borderWidth: 1, borderColor: errors.account ? theme.error : theme.border, borderRadius: 12 }}>
+      onPress={() => { Keyboard.dismiss(); setChoosingDestination(false); setAccountOpen(true); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, minHeight: 48, borderWidth: 1, borderColor: errors.account ? theme.error : theme.controlBorder, borderRadius: 12 }}>
       {selectedAccount ? <AccountIcon account={selectedAccount} color={theme.textSecondary} /> : <Ionicons name="wallet-outline" size={20} color={theme.textSecondary} />}
       <ThemedText type="small" numberOfLines={1} style={{ flex: 1 }}>{selectedAccount?.name ?? 'Choose an account'} | PHP{selectedAccount?.archived ? ' | Archived' : ''}</ThemedText>
       <Ionicons name="chevron-down" size={16} color={theme.textSecondary} />
@@ -166,7 +166,7 @@ export function TransactionForm({ transferOnly = false, initialDraft, original, 
     {!accounts.some((account) => !account.archived) && <ThemedText accessibilityRole="alert">Add or unarchive an account in Settings to record transactions.</ThemedText>}
     {type === 'TRANSFER' && <>
       <ThemedText type="smallBold">To account</ThemedText>
-      <Pressable accessibilityRole="button" accessibilityLabel="Choose destination account" disabled={disabled} onPress={() => { Keyboard.dismiss(); setChoosingDestination(true); setAccountOpen(true); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, minHeight: 48, borderWidth: 1, borderColor: errors.destination ? theme.error : theme.border, borderRadius: 12 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Choose destination account" disabled={disabled} onPress={() => { Keyboard.dismiss(); setChoosingDestination(true); setAccountOpen(true); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, minHeight: 48, borderWidth: 1, borderColor: errors.destination ? theme.error : theme.controlBorder, borderRadius: 12 }}>
         {accounts.find(account => account.id === destinationAccountId) ? <AccountIcon account={accounts.find(account => account.id === destinationAccountId)!} color={theme.textSecondary} /> : <Ionicons name="wallet-outline" size={20} color={theme.textSecondary} />}<ThemedText type="small" numberOfLines={1} style={{ flex: 1 }}>{accounts.find((account) => account.id === destinationAccountId)?.name ?? 'Choose destination account'}</ThemedText><Ionicons name="chevron-down" size={16} color={theme.textSecondary} />
       </Pressable>
       <FieldError message={errors.destination} />
@@ -206,7 +206,7 @@ export function TransactionForm({ transferOnly = false, initialDraft, original, 
     {type !== 'TRANSFER' ? <>
       <ThemedText type="smallBold">{isExchange ? 'Paid from' : 'Account'}</ThemedText>
     <Pressable accessibilityRole="button" accessibilityLabel={(isExchange ? 'Paid from, ' : 'Choose account, ') + (selectedAccount?.name ?? 'No active account')} accessibilityState={{ disabled }} disabled={disabled}
-      onPress={() => { Keyboard.dismiss(); setChoosingDestination(false); setAccountOpen(true); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, minHeight: 48, borderWidth: 1, borderColor: errors.account ? theme.error : theme.border, borderRadius: 12 }}>
+      onPress={() => { Keyboard.dismiss(); setChoosingDestination(false); setAccountOpen(true); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, minHeight: 48, borderWidth: 1, borderColor: errors.account ? theme.error : theme.controlBorder, borderRadius: 12 }}>
       {selectedAccount ? <AccountIcon account={selectedAccount} color={theme.textSecondary} /> : <Ionicons name="wallet-outline" size={20} color={theme.textSecondary} />}
       <ThemedText type="small" numberOfLines={1} style={{ flex: 1 }}>{selectedAccount?.name ?? 'Choose an account'} | PHP{selectedAccount?.archived ? ' | Archived' : ''}</ThemedText>
       <Ionicons name="chevron-down" size={16} color={theme.textSecondary} />
@@ -218,16 +218,16 @@ export function TransactionForm({ transferOnly = false, initialDraft, original, 
     {isExchange ? <>
       {usesFee ? <>
         <ThemedText type="smallBold">Fee (PHP)</ThemedText>
-        <View style={{...inputStyle,flexDirection:'row',alignItems:'center',gap:8,borderColor:errors.fee?theme.error:theme.border}}><PesoIcon color={theme.text}/><MoneyField accessibilityLabel="Fee in pesos" value={fee} editable={!disabled} onValueChange={value=>{setFee(value);setErrors(current=>({...current,fee:undefined}));}} onRejected={()=>setErrors(current=>({...current,fee:'Use digits and up to two decimal places.'}))} placeholder="0" placeholderTextColor={theme.textSecondary} style={{flex:1,color:theme.text,fontSize:22}}/></View>
+        <View style={{...inputStyle,flexDirection:'row',alignItems:'center',gap:8,borderColor:errors.fee?theme.error:theme.controlBorder}}><PesoIcon color={theme.text}/><MoneyField accessibilityLabel="Fee in pesos" value={fee} editable={!disabled} onValueChange={value=>{setFee(value);setErrors(current=>({...current,fee:undefined}));}} onRejected={()=>setErrors(current=>({...current,fee:'Use digits and up to two decimal places.'}))} placeholder="0" placeholderTextColor={theme.textSecondary} style={{flex:1,color:theme.text,fontSize:22}}/></View>
         <FieldError message={errors.fee}/>
         {difference !== undefined ? <ThemedText type="smallBold">Amount received: {formatMoney(parseMoney(amount.replace(/,/g,'')) + difference)}</ThemedText> : null}
       </> : <>
       <ThemedText type="smallBold">Amount received (PHP)</ThemedText>
-      <View style={{...inputStyle,flexDirection:'row',alignItems:'center',gap:8,borderColor:errors.received?theme.error:theme.border}}><PesoIcon color={theme.text}/><MoneyField accessibilityLabel="Amount received in pesos" value={received} editable={!disabled} onValueChange={value=>{setReceived(value);setErrors(current=>({...current,received:undefined}));}} onRejected={()=>setErrors(current=>({...current,received:'Use digits and up to two decimal places.'}))} placeholder="0" placeholderTextColor={theme.textSecondary} style={{flex:1,color:theme.text,fontSize:22}}/></View>
+      <View style={{...inputStyle,flexDirection:'row',alignItems:'center',gap:8,borderColor:errors.received?theme.error:theme.controlBorder}}><PesoIcon color={theme.text}/><MoneyField accessibilityLabel="Amount received in pesos" value={received} editable={!disabled} onValueChange={value=>{setReceived(value);setErrors(current=>({...current,received:undefined}));}} onRejected={()=>setErrors(current=>({...current,received:'Use digits and up to two decimal places.'}))} placeholder="0" placeholderTextColor={theme.textSecondary} style={{flex:1,color:theme.text,fontSize:22}}/></View>
       <FieldError message={errors.received}/>
       </>}
       <ThemedText type="smallBold">Received into</ThemedText>
-      <Pressable accessibilityRole="button" accessibilityLabel="Received into" disabled={disabled} onPress={()=>{Keyboard.dismiss();setChoosingDestination(true);setAccountOpen(true);}} style={{...inputStyle,minHeight:48,flexDirection:'row',alignItems:'center',gap:8,borderColor:errors.destination?theme.error:theme.border}}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Received into" disabled={disabled} onPress={()=>{Keyboard.dismiss();setChoosingDestination(true);setAccountOpen(true);}} style={{...inputStyle,minHeight:48,flexDirection:'row',alignItems:'center',gap:8,borderColor:errors.destination?theme.error:theme.controlBorder}}>
         {selectedDestination ? <AccountIcon account={selectedDestination} color={theme.textSecondary}/> : null}<ThemedText type="small" style={{flex:1}}>{selectedDestination?.name ?? 'Choose receiving account'}</ThemedText><Ionicons name="chevron-down" size={16} color={theme.textSecondary}/>
       </Pressable>
       <FieldError message={errors.destination}/>
@@ -288,7 +288,7 @@ export function TransactionForm({ transferOnly = false, initialDraft, original, 
                 <ThemedText type="smallBold" themeColor="textSecondary">{section.title}</ThemedText>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                   {section.values.map(value => <Pressable key={value} accessibilityRole="button" accessibilityLabel={value} accessibilityHint={editingFavorites ? 'Pin or unpin this category' : undefined} accessibilityState={{ selected: editingFavorites ? pinned.includes(value) : value === category, disabled }} disabled={disabled}
-                    onPress={() => editingFavorites ? toggleFavorite(value) : chooseCategory(value)} style={({ pressed }) => ({ width: '31%', minHeight: 80, padding: 8, borderRadius: 12, borderWidth: 1.5, borderColor: (editingFavorites ? pinned.includes(value) : value === category) ? theme.accent : theme.border, backgroundColor: (editingFavorites ? pinned.includes(value) : value === category) ? theme.backgroundSelected : theme.backgroundElement, alignItems: 'center', justifyContent: 'center', gap: 5, opacity: pressed || disabled ? 0.5 : 1 })}>
+                    onPress={() => editingFavorites ? toggleFavorite(value) : chooseCategory(value)} style={({ pressed }) => ({ width: '31%', minHeight: 80, padding: 8, borderRadius: 12, borderWidth: 1.5, borderColor: (editingFavorites ? pinned.includes(value) : value === category) ? theme.accent : theme.controlBorder, backgroundColor: (editingFavorites ? pinned.includes(value) : value === category) ? theme.backgroundSelected : theme.backgroundElement, alignItems: 'center', justifyContent: 'center', gap: 5, opacity: pressed || disabled ? 0.5 : 1 })}>
                     <CategoryIcon category={value} income={type === 'INCOME'} />
                     <ThemedText type="small" numberOfLines={1} ellipsizeMode="tail" style={{ width: '100%', fontSize: 12, lineHeight: 17, textAlign: 'center' }}>{value}</ThemedText>
                     {pinned.includes(value) ? <Ionicons name="star" size={14} color={theme.accent} /> : value === category && !editingFavorites ? <Ionicons name="checkmark-circle" size={14} color={theme.accent} /> : null}

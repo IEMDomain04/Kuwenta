@@ -90,19 +90,19 @@ export default function GoalScreen() {
       } },
     ], { rows: [{ label: 'Goal', value: original.name }, { label: 'Target', value: formatMoney(original.targetAmount) }] });
   }
-  const inputStyle = { borderColor: theme.border, borderWidth: 1, borderRadius: 12, padding: 12, fontSize: 12, color: theme.text };
+  const inputStyle = { borderColor: theme.controlBorder, borderWidth: 1, borderRadius: 12, padding: 12, fontSize: 12, color: theme.text };
   if (id && !original) return <FinanceScreen title="Goal unavailable" tabScreen={false}><ThemedText>This goal no longer exists.</ThemedText><ActionButton label="Back" onPress={leave} /></FinanceScreen>;
   return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
     <FinanceScreen title={original ? 'Edit savings goal' : 'Add savings goal'} tabScreen={false} headerAccessory={original ? <IconButton icon="trash-outline" destructive label="Delete goal" disabled={locked} onPress={remove} /> : undefined} headerLeading={<BackButton disabled={locked} onPress={() => { if (!pending.current) leave(); }} />}>
       <ThemedText type="smallBold">Goal name</ThemedText>
-      <TextInput ref={nameInput} selectionColor={theme.accent} cursorColor={theme.accent} selectionHandleColor={theme.accent} underlineColorAndroid="transparent" accessibilityLabel="Goal name" value={name} onChangeText={value => { setName(value); setFieldErrors({}); }} editable={!locked} placeholder="Emergency fund" placeholderTextColor={theme.textSecondary} style={[inputStyle, { borderColor: fieldErrors.name ? theme.error : theme.border }]} />
+      <TextInput ref={nameInput} selectionColor={theme.accent} cursorColor={theme.accent} selectionHandleColor={theme.accent} underlineColorAndroid="transparent" accessibilityLabel="Goal name" value={name} onChangeText={value => { setName(value); setFieldErrors({}); }} editable={!locked} placeholder="Emergency fund" placeholderTextColor={theme.textSecondary} style={[inputStyle, { borderColor: fieldErrors.name ? theme.error : theme.controlBorder }]} />
       <FieldError message={fieldErrors.name} />
       <ThemedText type="smallBold">Target amount</ThemedText>
-      <MoneyField ref={amountInput} accessibilityLabel="Goal target amount in pesos" value={amount} editable={!locked} placeholder="0" placeholderTextColor={theme.textSecondary} style={[inputStyle, { borderColor: fieldErrors.amount ? theme.error : theme.border }]}
+      <MoneyField ref={amountInput} accessibilityLabel="Goal target amount in pesos" value={amount} editable={!locked} placeholder="0" placeholderTextColor={theme.textSecondary} style={[inputStyle, { borderColor: fieldErrors.amount ? theme.error : theme.controlBorder }]}
         onValueChange={(value) => { setAmount(value); setFieldErrors({}); setRejected(false); setError(''); }} onRejected={() => { setRejected(true); setFieldErrors({ amount: 'Use digits and up to two decimal places.' }); setError('Use digits and up to two decimal places.'); }} />
       <FieldError message={fieldErrors.amount} />
       <ThemedText type="smallBold">Dedicated savings account</ThemedText>
-      <Pressable accessibilityRole="button" accessibilityLabel="Choose dedicated savings account" disabled={locked} onPress={() => { Keyboard.dismiss(); setAccountOpen(true); }} style={{ minHeight: 48, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: fieldErrors.account ? theme.error : theme.border, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Choose dedicated savings account" disabled={locked} onPress={() => { Keyboard.dismiss(); setAccountOpen(true); }} style={{ minHeight: 48, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: fieldErrors.account ? theme.error : theme.controlBorder, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Ionicons name="wallet-outline" size={20} color={theme.accent} />
         <ThemedText type="small" numberOfLines={1} style={{ flex: 1 }}>{createAccount ? 'New savings account' : finance.accounts.find((account) => account.id === accountId)?.name ?? 'Choose a savings account'}</ThemedText>
         <Ionicons name="chevron-down" size={16} color={theme.textSecondary} />

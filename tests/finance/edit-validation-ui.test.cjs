@@ -12,7 +12,7 @@ function harness(file, { params = {}, accounts = [cash], transactions = [], goal
   finance.refresh = async () => { refreshed.push(true); refreshRecords?.(finance); };
   const state = initial => { const index = cursor++; if (!(index in hooks)) hooks[index] = typeof initial === 'function' ? initial() : initial; return [hooks[index], value => { hooks[index] = typeof value === 'function' ? value(hooks[index]) : value; }]; };
   const jsx = (type, props) => ({ type, props });
-  const theme = { text: '#0A1129', border: '#73877A', accent: '#06633E', error: '#B4233C' };
+  const theme = { text: '#0A1129', border: '#D7E0D6', controlBorder: '#7D8D80', accent: '#06633E', error: '#B4233C' };
   const sandbox = { Error, localStorage: { getItem:key=>favoriteStore.get(key)??null, setItem:(key,value)=>favoriteStore.set(key,value) }, exports: {}, require(name) {
     name = name.replace(/^(?:\.\.\/)+/, '../');
     if(name==='expo-sqlite/localStorage/install')return{};
@@ -73,7 +73,7 @@ test('routine account edits save directly, while a blank name is highlighted and
   assert.equal(h.render().input('Account name').props.style[1].borderColor, h.theme.error);
   assert.ok(h.render().nodes.some(node => node.type === 'FieldError' && node.props.message === 'Enter an account name.'));
   h.render().input('Account name').props.onChangeText('My cash');
-  assert.equal(h.render().input('Account name').props.style[1].borderColor, h.theme.border);
+  assert.equal(h.render().input('Account name').props.style[1].borderColor, h.theme.controlBorder);
   h.render().button('Save changes').props.onPress(); await settle();
   assert.equal(h.saved.length, 1); assert.equal(h.saved[0][0].name, 'My cash'); assert.equal(h.prompts.length, 0);
 });

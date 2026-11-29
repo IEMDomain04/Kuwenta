@@ -548,7 +548,7 @@ export default function BudgetsScreen() {
                 padding: 12,
                 borderRadius: 12,
                 borderWidth: 1,
-                borderColor: theme.border,
+                borderColor: theme.controlBorder,
                 flexDirection: "row",
                 alignItems: "center",
                 gap: 8,
@@ -594,7 +594,7 @@ export default function BudgetsScreen() {
                 fontSize: 22,
                 padding: 12,
                 borderWidth: 1,
-                borderColor: fieldErrors.amount ? theme.error : theme.border,
+                borderColor: fieldErrors.amount ? theme.error : theme.controlBorder,
                 borderRadius: 12,
               }}
             />

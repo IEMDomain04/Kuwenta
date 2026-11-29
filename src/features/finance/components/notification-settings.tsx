@@ -23,11 +23,11 @@ export function NotificationSettingsPanel({ onboarding = false, onChanged }: { o
     <ThemedText type="small" themeColor="textSecondary">{onboarding ? 'Get reminders to track your money and stay aware of your budgets.' : 'Optional tracking reminders and budget alerts, even outside the app. Amounts stay hidden.'}</ThemedText>
     {onboarding ? <ActionButton primary label={settings.enabled ? 'Notifications enabled' : 'Enable notifications'} disabled={saving || settings.enabled} onPress={() => { void save({ ...settings, enabled: true }); }} /> : <View style={row}>
       <ThemedText type="small" style={{ flex: 1 }}>Allow notifications</ThemedText>
-      <Switch accessibilityLabel="Allow notifications" value={settings.enabled} disabled={saving} trackColor={{ false: theme.border, true: theme.accent }} thumbColor={theme.backgroundElement} onValueChange={enabled => { void save({ ...settings, enabled }); }} />
+      <Switch accessibilityLabel="Allow notifications" value={settings.enabled} disabled={saving} trackColor={{ false: theme.controlBorder, true: theme.accent }} thumbColor={theme.backgroundElement} onValueChange={enabled => { void save({ ...settings, enabled }); }} />
     </View>}
     {settings.enabled && !onboarding ? <>
       {([['daily', 'Tracking reminders'], ['budgets', 'Budget alerts']] as const).map(([field, label]) => <View key={field} style={row}>
-        <ThemedText type="small" style={{ flex: 1 }}>{label}</ThemedText><Switch accessibilityLabel={label} value={settings[field]} disabled={saving} trackColor={{ false: theme.border, true: theme.accent }} thumbColor={theme.backgroundElement} onValueChange={value => { void save({ ...settings, [field]: value }); }} />
+        <ThemedText type="small" style={{ flex: 1 }}>{label}</ThemedText><Switch accessibilityLabel={label} value={settings[field]} disabled={saving} trackColor={{ false: theme.controlBorder, true: theme.accent }} thumbColor={theme.backgroundElement} onValueChange={value => { void save({ ...settings, [field]: value }); }} />
       </View>)}
     </> : null}
     {error ? <><ThemedText type="small" themeColor="error" accessibilityRole="alert">{error}</ThemedText><ActionButton compact label="Open phone settings" onPress={() => { void Linking.openSettings(); }} /></> : null}

@@ -119,7 +119,7 @@ export function AccountManager({ accountId, onClose, initialPurpose = 'spending'
   if (savedAccount) previewBalance = calculateAccountSummary(savedAccount, transactions, month).balance;
   const previewText = dark ? '#082417' : '#FFFFFF';
   const previewColor = accountCardColor(editor ?? { purpose: initialPurpose }, dark);
-  const inputStyle = { color: theme.text, borderWidth: 1, borderColor: theme.border, borderRadius: 12, padding: 12, fontSize: 12 };
+  const inputStyle = { color: theme.text, borderWidth: 1, borderColor: theme.controlBorder, borderRadius: 12, padding: 12, fontSize: 12 };
   return <View style={{ gap: 12 }}>
     <ThemedText type="smallBold" accessibilityRole="header">Accounts | PHP</ThemedText>
     {editor ? <View style={{ padding: 14, borderRadius: 18, backgroundColor: theme.backgroundElement, gap: 10 }}>
@@ -139,22 +139,22 @@ export function AccountManager({ accountId, onClose, initialPurpose = 'spending'
         </View>
       </View>
       <ThemedText type="small">Card color</ThemedText>
-      <Pressable accessibilityRole="button" accessibilityLabel="Select card color" accessibilityState={{ disabled: locked, expanded: appearanceOpen === 'color' }} disabled={locked} onPress={() => { Keyboard.dismiss(); setAppearanceOpen('color'); }} style={{ minHeight: 48, paddingHorizontal: 12, borderWidth: 1, borderColor: theme.border, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Select card color" accessibilityState={{ disabled: locked, expanded: appearanceOpen === 'color' }} disabled={locked} onPress={() => { Keyboard.dismiss(); setAppearanceOpen('color'); }} style={{ minHeight: 48, paddingHorizontal: 12, borderWidth: 1, borderColor: theme.controlBorder, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: previewColor }} />
         <ThemedText type="small" numberOfLines={1} style={{ flex: 1 }}>{ACCOUNT_CARD_COLORS[editor.color ?? (editor.purpose === 'savings' ? 'green' : 'blue')].label}</ThemedText>
         <Ionicons name="chevron-down" size={16} color={theme.textSecondary} />
       </Pressable>
       <ThemedText type="small">Account icon</ThemedText>
-      <Pressable accessibilityRole="button" accessibilityLabel="Select account icon" accessibilityState={{ disabled: locked, expanded: appearanceOpen === 'icon' }} disabled={locked} onPress={() => { Keyboard.dismiss(); setAppearanceOpen('icon'); }} style={{ minHeight: 48, paddingHorizontal: 12, borderWidth: 1, borderColor: theme.border, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Select account icon" accessibilityState={{ disabled: locked, expanded: appearanceOpen === 'icon' }} disabled={locked} onPress={() => { Keyboard.dismiss(); setAppearanceOpen('icon'); }} style={{ minHeight: 48, paddingHorizontal: 12, borderWidth: 1, borderColor: theme.controlBorder, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <AccountIcon account={editor} color={theme.accent} />
         <ThemedText type="small" numberOfLines={1} style={{ flex: 1 }}>{editor.icon ? ACCOUNT_ICONS[editor.icon] : editor.purpose === 'savings' ? 'Savings' : 'Wallet'}</ThemedText>
         <Ionicons name="chevron-down" size={16} color={theme.textSecondary} />
       </Pressable>
       <ThemedText type="small">Account name</ThemedText>
-      <TextInput ref={nameInput} selectionColor={theme.accent} cursorColor={theme.accent} selectionHandleColor={theme.accent} underlineColorAndroid="transparent" accessibilityLabel="Account name" value={editor.name} onChangeText={(name) => { setEditor({ ...editor, name }); setFieldErrors({}); }} editable={!locked} placeholder="Bank, GCash, Savings..." placeholderTextColor={theme.textSecondary} style={[inputStyle, { borderColor: fieldErrors.name ? theme.error : theme.border }]} />
+      <TextInput ref={nameInput} selectionColor={theme.accent} cursorColor={theme.accent} selectionHandleColor={theme.accent} underlineColorAndroid="transparent" accessibilityLabel="Account name" value={editor.name} onChangeText={(name) => { setEditor({ ...editor, name }); setFieldErrors({}); }} editable={!locked} placeholder="Bank, GCash, Savings..." placeholderTextColor={theme.textSecondary} style={[inputStyle, { borderColor: fieldErrors.name ? theme.error : theme.controlBorder }]} />
       <FieldError message={fieldErrors.name} />
       <ThemedText type="small">Purpose</ThemedText>
-      <Pressable accessibilityRole="button" accessibilityLabel="Select account purpose" accessibilityState={{ disabled: locked, expanded: purposeOpen }} disabled={locked} onPress={() => { Keyboard.dismiss(); setPurposeOpen(true); }} style={{ minHeight: 48, paddingHorizontal: 12, borderWidth: 1, borderColor: theme.border, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Select account purpose" accessibilityState={{ disabled: locked, expanded: purposeOpen }} disabled={locked} onPress={() => { Keyboard.dismiss(); setPurposeOpen(true); }} style={{ minHeight: 48, paddingHorizontal: 12, borderWidth: 1, borderColor: theme.controlBorder, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Ionicons name={editor.purpose === 'savings' ? 'shield-checkmark-outline' : 'wallet-outline'} size={18} color={theme.accent} />
         <ThemedText type="small" numberOfLines={1} style={{ flex: 1 }}>{editor.purpose === 'spending' ? 'Spending' : 'Savings'}</ThemedText>
         <Ionicons name="chevron-down" size={16} color={theme.textSecondary} />
@@ -162,14 +162,14 @@ export function AccountManager({ accountId, onClose, initialPurpose = 'spending'
       {editor.id && !correctOpening ? <>
         <ThemedText type="small">Current balance</ThemedText>
         <MoneyField ref={amountInput} signed accessibilityLabel="Account current balance in pesos" value={currentBalance} onValueChange={value => { setCurrentBalance(value); setFieldErrors({}); setRejected(false); }}
-          onRejected={() => { setRejected(true); setFieldErrors({ amount: 'Use digits and up to two decimal places.' }); }} editable={!locked} placeholder="0" placeholderTextColor={theme.textSecondary} style={[inputStyle, { borderColor: fieldErrors.amount ? theme.error : theme.border }]} />
+          onRejected={() => { setRejected(true); setFieldErrors({ amount: 'Use digits and up to two decimal places.' }); }} editable={!locked} placeholder="0" placeholderTextColor={theme.textSecondary} style={[inputStyle, { borderColor: fieldErrors.amount ? theme.error : theme.controlBorder }]} />
         <FieldError message={fieldErrors.amount} />
       </> : null}
       {(!editor.id || correctOpening) ? <ThemedText type="small">{editor.id ? 'Correct original opening balance' : 'Starting balance'}</ThemedText> : null}
       {editor.id && correctOpening ? <ThemedText type="small" themeColor="textSecondary">This changes your historical starting balance. Current balance corrections are recorded separately from the starting balance.</ThemedText> : null}
       {(!editor.id || correctOpening) && <>
       <MoneyField ref={amountInput} signed accessibilityLabel="Account opening balance in pesos" value={opening} onValueChange={(value) => { setOpening(value); setFieldErrors({}); setRejected(false); setError(''); }}
-        onRejected={() => { setRejected(true); setFieldErrors({ amount: 'Use digits, up to two decimal places, and an optional minus sign.' }); setError('Use digits, up to two decimal places, and an optional minus sign.'); }} editable={!locked} placeholder="0" placeholderTextColor={theme.textSecondary} style={[inputStyle, { borderColor: fieldErrors.amount ? theme.error : theme.border }]} />
+        onRejected={() => { setRejected(true); setFieldErrors({ amount: 'Use digits, up to two decimal places, and an optional minus sign.' }); setError('Use digits, up to two decimal places, and an optional minus sign.'); }} editable={!locked} placeholder="0" placeholderTextColor={theme.textSecondary} style={[inputStyle, { borderColor: fieldErrors.amount ? theme.error : theme.controlBorder }]} />
       <FieldError message={fieldErrors.amount} />
       <ThemedText type="small" themeColor="textSecondary">A starting balance adjustment, separate from income.</ThemedText>
       </>}
@@ -218,7 +218,7 @@ export function AccountManager({ accountId, onClose, initialPurpose = 'spending'
               {(['spending', 'savings'] as const).map((purpose) => <Pressable key={purpose} accessibilityRole="button" accessibilityState={{ selected: editor?.purpose === purpose, disabled: locked }} disabled={locked} onPress={() => {
                 if (editor && editor.purpose !== purpose) setEditor({ ...editor, purpose, includedInAvailable: purpose === 'spending' });
                 setPurposeOpen(false);
-              }} style={{ minHeight: 64, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: editor?.purpose === purpose ? theme.accent : theme.border, backgroundColor: editor?.purpose === purpose ? theme.incomeSurface : theme.backgroundElement, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              }} style={{ minHeight: 64, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: editor?.purpose === purpose ? theme.accent : theme.controlBorder, backgroundColor: editor?.purpose === purpose ? theme.incomeSurface : theme.backgroundElement, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Ionicons name={purpose === 'spending' ? 'wallet-outline' : 'shield-checkmark-outline'} size={22} color={theme.accent} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <ThemedText type="smallBold" numberOfLines={1} style={{ fontSize: 12, lineHeight: 17 }}>{purpose === 'spending' ? 'Spending' : 'Savings'}</ThemedText>

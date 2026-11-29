@@ -70,7 +70,7 @@ export function CashSetup({ busy, onComplete }: { busy: boolean; onComplete: (ce
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not finish setup. Your details are kept.'); }
     finally { pending.current = false; setSaving(false); }
   }
-  const inputStyle = { color: theme.text, backgroundColor: theme.backgroundElement, padding: 14, borderWidth: 1, borderColor: theme.border, borderRadius: 16, fontSize: 12 };
+  const inputStyle = { color: theme.text, backgroundColor: theme.backgroundElement, padding: 14, borderWidth: 1, borderColor: theme.controlBorder, borderRadius: 16, fontSize: 12 };
   return <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
 
@@ -90,7 +90,7 @@ export function CashSetup({ busy, onComplete }: { busy: boolean; onComplete: (ce
         </> : null}
         {step === 1 ? <>
           <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'center' }}>Choose the name you want to see in your Home greeting.</ThemedText>
-          <TextInput ref={nameInput} selectionColor={theme.accent} cursorColor={theme.accent} selectionHandleColor={theme.accent} underlineColorAndroid="transparent" accessibilityLabel="Your name" value={name} maxLength={50} editable={!locked} onChangeText={(value) => { setName(value); setInvalidField(undefined); setError(''); }} placeholder="Your name" placeholderTextColor={theme.textSecondary} autoCapitalize="words" returnKeyType="next" onSubmitEditing={next} style={[inputStyle, { borderColor: invalidField === 'name' ? theme.error : theme.border }]} />
+          <TextInput ref={nameInput} selectionColor={theme.accent} cursorColor={theme.accent} selectionHandleColor={theme.accent} underlineColorAndroid="transparent" accessibilityLabel="Your name" value={name} maxLength={50} editable={!locked} onChangeText={(value) => { setName(value); setInvalidField(undefined); setError(''); }} placeholder="Your name" placeholderTextColor={theme.textSecondary} autoCapitalize="words" returnKeyType="next" onSubmitEditing={next} style={[inputStyle, { borderColor: invalidField === 'name' ? theme.error : theme.controlBorder }]} />
         </> : null}
         {step === 1 ? <FieldError message={error} /> : null}
         {step === 2 ? <>
@@ -111,10 +111,10 @@ export function CashSetup({ busy, onComplete }: { busy: boolean; onComplete: (ce
         {step === 4 ? <>
           <ThemedText type="smallBold">Currency: Philippine Peso (PHP)</ThemedText>
           <ThemedText type="smallBold">First account name</ThemedText>
-          <TextInput ref={accountInput} selectionColor={theme.accent} cursorColor={theme.accent} selectionHandleColor={theme.accent} underlineColorAndroid="transparent" accessibilityLabel="First account name" value={accountName} maxLength={50} editable={!locked} onChangeText={(value) => { setAccountName(value); setInvalidField(undefined); setError(''); }} placeholder="Cash" placeholderTextColor={theme.textSecondary} autoCapitalize="words" style={[inputStyle, { borderColor: invalidField === 'account' ? theme.error : theme.border }]} />
+          <TextInput ref={accountInput} selectionColor={theme.accent} cursorColor={theme.accent} selectionHandleColor={theme.accent} underlineColorAndroid="transparent" accessibilityLabel="First account name" value={accountName} maxLength={50} editable={!locked} onChangeText={(value) => { setAccountName(value); setInvalidField(undefined); setError(''); }} placeholder="Cash" placeholderTextColor={theme.textSecondary} autoCapitalize="words" style={[inputStyle, { borderColor: invalidField === 'account' ? theme.error : theme.controlBorder }]} />
           <FieldError message={invalidField === 'account' ? error : undefined} />
           <ThemedText type="smallBold">Starting balance</ThemedText>
-          <MoneyField ref={amountInput} accessibilityLabel="Starting balance in pesos" value={amount} editable={!locked} placeholder="0" placeholderTextColor={theme.textSecondary} style={{ ...inputStyle, borderColor: invalidField === 'amount' ? theme.error : theme.border, fontSize: 22 }}
+          <MoneyField ref={amountInput} accessibilityLabel="Starting balance in pesos" value={amount} editable={!locked} placeholder="0" placeholderTextColor={theme.textSecondary} style={{ ...inputStyle, borderColor: invalidField === 'amount' ? theme.error : theme.controlBorder, fontSize: 22 }}
             onValueChange={(value) => { setAmount(value); setRejected(false); setInvalidField(undefined); setError(''); }} onRejected={() => { setRejected(true); setInvalidField('amount'); setError('Use digits and up to two decimal places.'); }} />
           <FieldError message={invalidField === 'amount' ? error : undefined} />
           <ThemedText type="small" themeColor="textSecondary">Your current money, not income. Leave blank to start with zero.</ThemedText>

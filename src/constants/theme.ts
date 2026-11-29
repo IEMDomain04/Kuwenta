@@ -4,27 +4,28 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
+// Neutral surfaces keep green focused on actions and financial indicators.
 const palette = {
-  text: '#0A1129', background: '#F3F8F5', backgroundElement: '#FFFFFF',
-  backgroundSelected: '#DDF3E5', textSecondary: '#3F5148',
-  accent: '#06633E', accentPressed: '#044C30', onAccent: '#FFFFFF',
-  navy: '#00205C', secondary: '#033F77', budget: '#0B6575', navigationInactive: '#4F6358',
-  income: '#087443', expense: '#B4233C', border: '#73877A',
-  incomeSurface: '#DDF3E5', incomeEnd: '#D2EBDD',
-  expenseSurface: '#FDECEF', expenseEnd: '#F6D9DF', balanceEnd: '#033F77',
-  warning: '#855006', warningSurface: '#FFF4D6',
-  success: '#087443', successSurface: '#E5F5EB',
-  info: '#033F77', infoSurface: '#EAF2FB',
-  error: '#B4233C', errorSurface: '#FDECEF',
-  disabledBackground: '#E8EFEB', disabledText: '#4F6358',
-  overlay: '#0A112966',
+  text: '#17221B', background: '#F6F8F5', backgroundElement: '#FFFFFF',
+  backgroundSelected: '#DFEBDF', textSecondary: '#58665C',
+  accent: '#477A50', accentPressed: '#365F3E', onAccent: '#FFFFFF',
+  navy: '#314C60', secondary: '#456579', budget: '#466D70', navigationInactive: '#58665C',
+  income: '#416F49', expense: '#B74450', border: '#D7E0D6', controlBorder: '#7D8D80',
+  incomeSurface: '#EDF3EC', incomeEnd: '#DFEBDF',
+  expenseSurface: '#FAEFF0', expenseEnd: '#F1DDE0', balanceEnd: '#456579',
+  warning: '#85601D', warningSurface: '#FAF3E3',
+  success: '#416F49', successSurface: '#EDF3EC',
+  info: '#456579', infoSurface: '#EEF3F6',
+  error: '#B74450', errorSurface: '#FAEFF0',
+  disabledBackground: '#EDF0EC', disabledText: '#58665C',
+  overlay: '#17221B66',
 } as const;
 const darkPalette = {
   text: '#F1F7F3', background: '#0C1711', backgroundElement: '#192A21',
   backgroundSelected: '#264937', textSecondary: '#B8CDC0',
   accent: '#74DCA6', accentPressed: '#54C88D', onAccent: '#082417',
   navy: '#ADC9FF', secondary: '#92BDFA', budget: '#7FD3E1', navigationInactive: '#ADC4B5',
-  income: '#74DCA6', expense: '#FF91A1', border: '#728E7D',
+  income: '#74DCA6', expense: '#FF91A1', border: '#728E7D', controlBorder: '#728E7D',
   incomeSurface: '#203F2E', incomeEnd: '#294C37',
   expenseSurface: '#42252E', expenseEnd: '#502D37', balanceEnd: '#25415C',
   warning: '#F4CF7C', warningSurface: '#3C311D',
