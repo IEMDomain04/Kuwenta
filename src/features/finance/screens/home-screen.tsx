@@ -129,7 +129,6 @@ export default function HomeScreen() {
   const reportingVisuals = homeVisualizations.filter(value => value !== "next-income" && value !== "upcoming-payments");
   return (
     <FinanceScreen
-      title="Kuwenta"
       scrollEnabled={!draggingBudget}
       floatingAction={<AddTransactionButton disabled={busy} />}
     >
@@ -138,7 +137,7 @@ export default function HomeScreen() {
           {dateLabel}
         </ThemedText>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><ThemedText accessibilityRole="header" style={[styles.heading, { flex: 1 }]}>
-          {dashboardGreeting(displayName ?? "", now)}
+          {dashboardGreeting("", now).slice(0, -1)}{displayName?.trim() ? <>{", "}<ThemedText style={[styles.heading, { fontWeight: "700", color: theme.income }]}>{displayName.trim()}</ThemedText></> : null}!
         </ThemedText><AmountVisibilityButton /></View>
       </View>
       <LinearGradient
@@ -394,7 +393,7 @@ export default function HomeScreen() {
   );
 }
 const styles = StyleSheet.create({
-  greeting: { gap: 4, paddingTop: 6, paddingBottom: 12 },
+  greeting: { gap: 0, paddingBottom: 4 },
   heading: { fontSize: 22, lineHeight: 30, fontWeight: "600" },
   insight: {
     flexDirection: "row",
