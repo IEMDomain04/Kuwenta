@@ -23,16 +23,17 @@ test('comparison detail uses matched dates and routes to the matching month and 
   assert.deepEqual(comparison.action,{label:'Review expenses',pathname:'/(tabs)/transactions',month:'2026-10',params:{type:'EXPENSE'}});
 });
 
-test('savings detail keeps both movement directions separate from income and growth', () => {
+test('account transfer detail explains movement and preserves exact balances', () => {
   const saving={...cash,id:'save',name:'Savings',purpose:'savings',openingBalance:0,includedInAvailable:false};
-  const details=[];
-  moneyInsights([cash,saving], [record({id:'in',type:'TRANSFER',category:'Transfer',destinationAccountId:'save',amount:50000,sourcePurpose:'spending',destinationPurpose:'savings'}),record({id:'out',accountId:'save',type:'TRANSFER',category:'Transfer',destinationAccountId:'cash',amount:10000,sourcePurpose:'savings',destinationPurpose:'spending'})], [], [], now, undefined, details);
-  const savings=details.find(item=>item.icon==='swap-horizontal-outline');
-  assert.deepEqual(savings.figures.map(row=>row.value),['\u20b1500','\u20b1100','\u20b1400']);
-  assert.match(savings.calculation,/not income or investment growth/);
+  const rows=[record({id:'in',type:'TRANSFER',category:'Transfer',destinationAccountId:'save',amount:50000}),record({id:'out',accountId:'save',type:'TRANSFER',category:'Transfer',destinationAccountId:'cash',amount:10000})];
+  const result=accountInsights([cash,saving], rows, [], now);
+  const transfer=result.insightDetails.find(item=>item.icon==='swap-horizontal-outline');
+  assert.equal(transfer.figures[0].value,'\u20b1500');
+  assert.match(transfer.meaning,/stayed within your accounts/);
+  assert.equal(result.balances.find(row=>row.account.id==='save').balance,40000);
 });
 
-test('account summaries and fallback insights always have explicit detail data', () => {
+test('account insights have explicit details and no generic fallback', () => {
   for(const accounts of [[cash],[{...cash,openingBalance:0}],[{...cash,openingBalance:-100}]]) {
     const result=accountInsights(accounts,[],[],now);
     assert.deepEqual(result.insightDetails.map(item=>item.message),result.insights);

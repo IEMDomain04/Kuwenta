@@ -8,13 +8,13 @@ const noActivity = ['Record your income or expenses to see your money activity.'
 const noBalances = ['Add your starting balances and transactions to see your money activity.'];
 const saving = { ...cash, id: 'save', name: 'Savings', openingBalance: 0, purpose: 'savings', includedInAvailable: false };
 
-test('empty activity avoids spending feedback and shows a concise available-money summary', () => {
+test('empty activity keeps Home guidance and hides generic Accounts feedback', () => {
   assert.deepEqual(moneyInsights([cash], [], [], [], now), noActivity);
   const result = accountInsights([cash], [], [], now);
   assert.equal(result.totalMoney, 100000);
   assert.equal(result.availableMoney, 100000);
-  assert.equal(result.insights.length, 1);
-  assert.match(result.insights[0], /available for spending/);
+  assert.deepEqual(result.insights, []);
+  assert.deepEqual(result.insightDetails, []);
 });
 test('budget warnings precede observations and use the current month only', () => {
   const rows = [record(), record({ id: 'older', amount: 9000, transactionDate: '2026-09-09' })];
@@ -47,7 +47,8 @@ test('transfers are not income or expenses and savings goals retain exact progre
   const goal = { id: 'goal', name: 'Emergency', accountId: 'save', targetAmount: 100000, createdAt: record().createdAt, updatedAt: record().updatedAt };
   const result = moneyInsights([cash, saving], [transfer], [], [goal], now);
   assert.match(result[0], /goal has.*500.*1,000.*500 remains/);
-  assert.match(result[1], /500 moved into savings/);
+  assert.ok(result.every(text => !/moved into savings/.test(text)));
+  assert.match(accountInsights([cash, saving], [transfer], [], now).insights[0], /500 moved from Cash to Savings/);
   assert.ok(result.every(text => !text.includes('expense category')));
   assert.ok(moneyInsights([cash, saving], [transfer], [], [{ ...goal, targetAmount: 50000 }], now).some(text => /goal reached its.*target/.test(text)));
 });
@@ -89,20 +90,22 @@ test('account balance breakdown includes archived and excluded accounts consiste
   assert.equal(result.availableMoney, 120000);
   assert.equal(result.balances.length, 3);
   assert.ok(result.insights.some(text => /Old wallet is archived.*200.*remains in your total/.test(text)));
-  assert.ok(result.insights.some(text => /400 is in savings accounts.*available for spending/.test(text)));
+  assert.ok(result.insights.every(text => !/is in savings accounts/.test(text)));
 });
-test('negative balances are the first account insight and savings concentration gets useful feedback', () => {
+test('negative balances stay in Accounts without generic savings summaries', () => {
   const accounts = [{ ...cash, openingBalance: -10000 }, { ...saving, openingBalance: 100000 }];
   const result = accountInsights(accounts, [], [], now);
   assert.match(result.insights[0], /Cash shows -.*100/);
-  assert.ok(result.insights.some(text => /in savings accounts.*available for spending/.test(text)));
+  assert.ok(result.insights.every(text => !/in savings accounts/.test(text)));
   const concentrated = accountInsights([{ ...cash, openingBalance: 5000 }, { ...saving, openingBalance: 100000 }], [], [], now);
-  assert.ok(concentrated.insights.some(text => /in savings accounts.*50.*available/.test(text)));
+  assert.deepEqual(concentrated.insights, []);
+  assert.equal(concentrated.availableMoney, 5000);
 });
-test('account spending feedback names the account and excludes past or future activity', () => {
+test('ordinary spending appears on Home without repeating in Accounts', () => {
   const result = accountInsights([cash], [record({ amount: 30000 })], [], now);
-  assert.ok(result.insights.some(text => /spent.*300 from Cash this month/.test(text)));
-  assert.ok(accountInsights([cash], [record({ amount: 20000 })], [], now).insights.some(text => /spent.*200 from Cash/.test(text)));
+  assert.deepEqual(result.insights, []);
+  assert.ok(moneyInsights([cash], [record({ amount: 30000 })], [], [], now).some(text => /300/.test(text)));
+  assert.deepEqual(accountInsights([cash], [record({ amount: 20000 })], [], now).insights, []);
   for(const date of ['2026-08-01','2026-10-12']) assert.ok(accountInsights([cash], [record({transactionDate:date})], [], now).insights.every(text => !/You spent .* from /.test(text)));
 });
 
@@ -121,13 +124,14 @@ test('tied categories are identified honestly and future expenses do not trigger
 });
 
 
-test('account feedback includes savings and actual spending while preserving centavos', () => {
+test('account totals preserve centavos without repeating balance summaries as insights', () => {
   const result = accountInsights([cash, { ...saving, openingBalance: 200050 }], [record({ amount: 12025 })], [], now);
-  assert.match(result.insights[0], /spent.*120.25 from Cash/);
-  assert.ok(result.insights.some(text => /2,000.50 is in savings accounts.*879.75 is available/.test(text)));
+  assert.deepEqual(result.insights, []);
+  assert.equal(result.availableMoney, 87975);
+  assert.equal(result.totalMoney, 288025);
 });
 
-test('account spending summary excludes transfers, corrections, external funds and future expenses', () => {
+test('Accounts explains transfers and corrections while keeping totals intact', () => {
   const rows = [
     record({ amount: 10050 }),
     record({ id: 'old', amount: 5000, transactionDate: '2026-09-01' }),
@@ -138,11 +142,13 @@ test('account spending summary excludes transfers, corrections, external funds a
   ];
   const accounts = [cash, { ...saving, purpose: 'spending', includedInAvailable: true }];
   const result = accountInsights(accounts, rows, [], now);
-  assert.ok(result.insights.some(text => /spent.*100.50 from Cash this month/.test(text)));
+  assert.ok(result.insights.some(text => /20 moved from Cash to Savings/.test(text)));
+  assert.ok(result.insights.some(text => /balance adjustment increased Cash/.test(text)));
+  assert.ok(result.insights.every(text => !/You spent/.test(text)));
   assert.equal(result.availableMoney,89950);
   assert.ok(result.insights.every(text => !/spent.*110.50 from|spent.*150.50 from/.test(text)));
   const empty = accountInsights([{ ...cash, openingBalance: 0 }], [], [], now);
-  assert.deepEqual(empty.insights, noBalances);
+  assert.deepEqual(empty.insights, []);
 });
 
 
@@ -167,7 +173,7 @@ test('clear funding problems remain concerned while budget reminders stay calm',
  assert.equal(moneyInsightReaction(first([cash], [record()], budget(10000))), 'concerned');
  assert.equal(moneyInsightReaction(first([cash], [record()], budget(12000))), 'thinking');
  assert.equal(moneyInsightReaction(first([cash], [record()], budget(15000))), 'thinking');
- const negative = first([{ ...cash, openingBalance: 1000 }], [record()], []);
+ const negative = accountInsights([{ ...cash, openingBalance: 1000 }], [record()], [], now).insights[0];
  assert.match(negative, /Cash shows -/);
  assert.equal(moneyInsightReaction(negative), 'concerned');
  const gap = first([{ ...cash, openingBalance: 15000 }], [record()], budget(20000));
@@ -185,7 +191,7 @@ test('within-budget spending, saving and goals produce supportive expressions', 
  const goal = { id: 'goal', name: 'Laptop', accountId: 'save', targetAmount: 10000, createdAt: into.createdAt, updatedAt: into.updatedAt };
  const messages = moneyInsights([cash, saving], [into], [], [goal], now);
  assert.equal(moneyInsightReaction(messages[0]), 'celebrating');
- assert.equal(moneyInsightReaction(messages.find(text => /moved into savings/.test(text))), 'encouraging');
+ assert.ok(messages.every(text => !/moved into savings/.test(text)));
  const funded = moneyInsights([cash, saving], [into], [], [{ ...goal, targetAmount: 20000 }], now);
  assert.equal(moneyInsightReaction(funded.find(text => /goal has.*100.*200/.test(text))), 'encouraging');
 });
@@ -197,9 +203,9 @@ test('higher spending and savings withdrawals are observations, not sad reaction
  assert.match(higher.split('\n')[0], /more so far this month than by the same date last month/);
  assert.equal(moneyInsightReaction(higher), 'thinking');
  const out = record({ type: 'TRANSFER', category: 'Transfer', accountId: 'save', destinationAccountId: 'cash', amount: 10000, sourcePurpose: 'savings', destinationPurpose: 'spending' });
- const withdrawal = moneyInsights([cash, { ...saving, openingBalance: 20000 }], [out], [], [], now)[0];
- assert.match(withdrawal, /moved out of savings/);
- assert.equal(moneyInsightReaction(withdrawal), 'thinking');
+ const withdrawal = accountInsights([cash, { ...saving, openingBalance: 20000 }], [out], [], now).insights[0];
+ assert.match(withdrawal, /100 moved from Savings to Cash/);
+ assert.ok(!moneyInsights([cash, { ...saving, openingBalance: 20000 }], [out], [], [], now).some(text => /moved out/.test(text)));
 });
 
 const debtEntry = (overrides={}) => ({id:'loan',name:'Ana',kind:'owed',amount:50000,accountId:'cash',transactionDate:'2026-10-01',transactionTime:'10:00:00',createdAt:'2026-10-01T02:00:00.000Z',updatedAt:'2026-10-01T02:00:00.000Z',...overrides});
@@ -216,7 +222,7 @@ test('Home debt insights include later borrowing, partial repayments and both di
  assert.ok(messages.every(text=>!/expense category|largest income source/.test(text)));
  assert.equal(JSON.stringify(context),before);
  const result=accountInsights([cash],movements,[],now,context);
- assert.match(result.insights[0],/lent.*650.*received.*200 back.*450 is still owed/);
+ assert.deepEqual(result.insights, []);
  assert.equal(result.totalMoney,55000);
 });
 
@@ -248,7 +254,10 @@ test('Home and Accounts keep one main insight plus at most four others with warn
  const rows=[record({category:'Meals'}),record({id:'fare',category:'Transport',amount:5000}),record({id:'income',type:'INCOME',category:'Freelance',amount:1000})];
  const budgets=[{month:'2026-10',category:'Meals',limitAmount:10000},{month:'2026-10',category:'Transport',limitAmount:5000}];
  const home=moneyInsights(accounts,rows,budgets,[],now), account=accountInsights(accounts,rows,budgets,now);
- for(const messages of [home,account.insights]){assert.ok(messages.length<=5);assert.equal(new Set(messages).size,messages.length);assert.match(messages[0],/shows -/);}
+ for(const messages of [home,account.insights]){assert.ok(messages.length<=5);assert.equal(new Set(messages).size,messages.length);}
+ assert.match(home[0], /more than your Meals budget/);
+ assert.match(account.insights[0], /shows -/);
+ assert.ok(home.every(text => !account.insights.includes(text)));
 });
 
 test('overlapping daily weekly and overall budgets stay separate, with exceeded limits before near limits',()=>{
@@ -270,12 +279,13 @@ test('student feedback is neutral and future goals do not trigger a premature ce
  assert.deepEqual(moneyInsights([cash,saving],[future],[],[goal],now),noActivity);
 });
 
-test('account feedback identifies excluded funds, archived money and the largest holding without advice to spend',()=>{
+test('Accounts highlights archived money without generic balance definitions',()=>{
  const accounts=[{...cash,openingBalance:0},{...saving,openingBalance:600000},{...cash,id:'old',name:'Old bank',openingBalance:200000,includedInAvailable:false,archived:true}];
  const result=accountInsights(accounts,[],[],now);
- assert.match(result.insights[0],/excluded from Available Money.*Edit account/);
+ assert.match(result.insights[0],/Old bank is archived/);
  assert.ok(result.insights.some(text=>/Old bank is archived.*2,000.*remains in your total/.test(text)));
- assert.ok(result.insights.some(text=>/Savings holds.*6,000.*8,000/.test(text)));
+ assert.ok(result.insights.every(text=>!/excluded from Available Money|Savings holds/.test(text)));
+ assert.equal(result.totalMoney,800000);assert.equal(result.availableMoney,0);
  assert.ok(result.insights.every(text=>!/too much|go spend|afford|get a job/.test(text)));
 });
 
@@ -292,20 +302,22 @@ test('clear budget wording covers daily weekly monthly and overall limits withou
  assert.match(weekly[0],/120 left for Meals this week/);
 });
 
-test('savings feedback shows both directions rather than only their net difference',()=>{
+test('savings transfers stay in Accounts with each direction separate',()=>{
  const into=record({id:'into',type:'TRANSFER',category:'Transfer',destinationAccountId:'save',amount:50000,sourcePurpose:'spending',destinationPurpose:'savings'});
  const out=record({id:'out',type:'TRANSFER',category:'Transfer',accountId:'save',destinationAccountId:'cash',amount:20000,sourcePurpose:'savings',destinationPurpose:'spending'});
- const result=moneyInsights([cash,saving],[into,out],[],[],now);
- assert.match(result[0],/500 moved into savings and.*200 moved out this month/);
- assert.ok(result.every(text=>!text.includes('net')));assert.equal(moneyInsightReaction(result[0]),'thinking');
+ const result=accountInsights([cash,saving],[into,out],[],now);
+ assert.match(result.insights[0],/500 moved from Cash to Savings/);
+ assert.equal(result.balances.find(row=>row.account.id==='save').balance,30000);
+ assert.ok(moneyInsights([cash,saving],[into,out],[],[],now).every(text=>!text.includes('moved')));
 });
 
-test('account insights explain borrowed money and repayments without counting either as income or spending',()=>{
+test('debt feedback stays on Home while account totals include real repayments',()=>{
  const {debtMovement}=require('../../.expo/finance-tests/domain/debts.js');
  const debt=debtEntry({kind:'owe'}), context={debts:[debt],payments:[paymentEntry],additions:[]};
  const movements=[debtMovement(debt),debtMovement(debt,paymentEntry)];
  const result=accountInsights([cash],movements,[],now,context);
- assert.match(result.insights[0],/received.*500 in borrowed money and repaid.*200 this month.*300 remains to repay/);
+ assert.deepEqual(result.insights,[]);
+ assert.ok(moneyInsights([cash],movements,[],[],now,context).some(text=>/300 left to repay/.test(text)));
  assert.equal(result.totalMoney,130000);assert.ok(result.insights.every(text=>!/^You spent|income source/.test(text)));
 });
 

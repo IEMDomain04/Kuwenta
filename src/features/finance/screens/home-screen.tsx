@@ -199,7 +199,7 @@ export default function HomeScreen() {
           </ThemedText>
         </Pressable>
       </LinearGradient>
-      <InsightsSheet visible={insightsOpen} insights={insights} onClose={() => setInsightsOpen(false)} />
+      <InsightsSheet visible={insightsOpen} title="Money insights" insights={insights} onClose={() => setInsightsOpen(false)} />
       {(reportingVisuals.includes("balances") || reportingVisuals.includes("debts")) || (hasActivity &&
       reportingVisuals.some(
         (value) => value !== "budgets" && value !== "balances",

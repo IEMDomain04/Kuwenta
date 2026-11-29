@@ -54,7 +54,7 @@ export default function AccountsScreen() {
         <Ionicons name="bulb-outline" size={18} color={theme.accent} /><ThemedText type="smallBold" style={{ flex: 1 }}>Account insight</ThemedText>
         <Ionicons name="chevron-forward" size={14} color={theme.textSecondary} />
       </View>
-      <ThemedText type="small">{conceal(money.insightDetails[0].title)}</ThemedText>
+      <ThemedText type="small">{conceal(money.insights[0])}</ThemedText>
     </Pressable> : null}
     <InsightsSheet visible={details === 'insights'} insights={money?.insightDetails ?? []} title="Account insights" onClose={() => setDetails(null)} />
     <Modal visible={details === 'money'} transparent animationType="fade" onRequestClose={() => setDetails(null)}>
