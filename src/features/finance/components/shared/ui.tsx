@@ -9,7 +9,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth } from '@/constants/theme';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatMoney } from '../../domain/money';
 import type { Transaction } from '../../domain/types';
@@ -27,8 +27,8 @@ export function FinanceScreen({ title, children, scroll = true, scrollEnabled = 
 export function ActionButton({ label, onPress, disabled = false, selected, primary = false, compact = false, soft = false, bordered = false, icon }: { bordered?: boolean; icon?: ComponentProps<typeof Ionicons>['name']; label: string; onPress: () => void; disabled?: boolean; selected?: boolean; primary?: boolean; compact?: boolean; soft?: boolean }) {
   const theme = useTheme();
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled, selected }} disabled={disabled} onPress={onPress}
-    style={({ pressed }) => [styles.button, { backgroundColor: disabled ? theme.disabledBackground : primary ? pressed ? theme.accentPressed : theme.accent : selected ? theme.backgroundSelected : soft ? theme.incomeSurface : theme.background, borderWidth: bordered ? 1 : 0, borderColor: theme.controlBorder }, compact && { minHeight: 44, paddingVertical: 8, paddingHorizontal: 12 }, pressed && !primary && { opacity: 0.7 }]}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, maxWidth: '100%' }}>
+    style={({ pressed }) => [styles.button, { backgroundColor: disabled ? theme.disabledBackground : primary ? pressed ? theme.accentPressed : theme.accent : selected ? theme.backgroundSelected : soft ? theme.incomeSurface : theme.background, borderWidth: bordered ? 1 : 0, borderColor: theme.controlBorder }, compact && { minHeight: 48, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three }, pressed && !primary && { opacity: 0.7 }]}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two, maxWidth: '100%' }}>
       {(selected || icon) ? <Ionicons accessible={false} name={selected ? 'checkmark' : icon!} size={16} color={disabled ? theme.disabledText : primary ? theme.onAccent : theme.text} /> : null}
       <ThemedText type="smallBold" numberOfLines={1} ellipsizeMode="tail" style={{ flexShrink: 1, textAlign: 'center', color: disabled ? theme.disabledText : primary ? theme.onAccent : theme.text }}>{label}</ThemedText>
     </View>
@@ -37,7 +37,7 @@ export function ActionButton({ label, onPress, disabled = false, selected, prima
 export function IconButton({ icon, label, onPress, disabled = false, destructive = false }: { icon: 'pencil-outline' | 'trash-outline'; label: string; onPress: () => void; disabled?: boolean; destructive?: boolean }) {
   const theme = useTheme();
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
-    style={({ pressed }) => ({ width: 44, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: destructive ? theme.errorSurface : theme.infoSurface, opacity: disabled || pressed ? 0.5 : 1 })}>
+    style={({ pressed }) => ({ width: 48, minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: destructive ? theme.errorSurface : theme.infoSurface, opacity: disabled || pressed ? 0.5 : 1 })}>
     <Ionicons name={icon} size={19} color={destructive ? theme.error : theme.secondary} />
   </Pressable>;
 }
@@ -47,7 +47,7 @@ export function TransactionRow({ transaction, accountName, destinationName, disa
   return <ThemedView type="backgroundElement" style={{ flexDirection: 'row', alignItems: 'center', paddingRight: 4 }}>
     <Pressable accessibilityRole="button" accessibilityLabel={(transaction.type === 'ADJUSTMENT' ? 'View account for ' : 'Edit ') + transaction.category + ', ' + formatMoney(transaction.amount) + ', ' + formatTransactionDateTime(transaction.transactionDate, transaction.transactionTime)}
       accessibilityState={{ disabled }} disabled={disabled} onPress={onEdit}
-      style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingHorizontal: 12, paddingVertical: 10, opacity: pressed || disabled ? 0.5 : 1 })}>
+      style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, opacity: pressed || disabled ? 0.5 : 1 })}>
       <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
         <CategoryIcon category={transaction.exchange ? exchangeLabel(transaction.exchange.kind) : transaction.category} income={income} compact />
         <View style={{ flex: 1, minWidth: 90, gap: 1 }}>
@@ -74,17 +74,17 @@ export function TransactionRow({ transaction, accountName, destinationName, disa
 }
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { padding: 16, paddingBottom: 16, gap: 12, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
+  content: { padding: Spacing.three, paddingBottom: Spacing.three, gap: Spacing.three, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
   fill: { flex: 1 },
   button: { padding: 16, minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  card: { padding: 16, borderRadius: 12, gap: 6 },
+  card: { padding: Spacing.three, borderRadius: 12, gap: Spacing.two },
 });
 
 export function BackButton({ onPress, disabled = false }: { onPress?: () => void; disabled?: boolean }) {
   const theme = useTheme();
   return <Pressable accessibilityRole="button" accessibilityLabel="Back" disabled={disabled} accessibilityState={{ disabled }}
     onPress={onPress ?? (() => { if (router.canGoBack()) router.back(); else router.replace('/'); })}
-    style={{ width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+    style={{ width: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
     <Ionicons name="arrow-back" size={24} color={theme.text} />
   </Pressable>;
 }
@@ -103,13 +103,13 @@ export function AddTransactionButton({ disabled }: { disabled: boolean }) {
     <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
       <View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'flex-end', padding: 16, paddingBottom: insets.bottom + 80, backgroundColor: theme.overlay }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close actions" onPress={() => setOpen(false)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-        <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 300, padding: 10, borderRadius: 20, backgroundColor: theme.backgroundElement }}>
+        <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 300, padding: Spacing.two, borderRadius: 20, backgroundColor: theme.backgroundElement }}>
           {items.map((item) => <Pressable key={item.type} accessibilityRole="button" disabled={disabled} onPress={() => {
             setOpen(false);
             if (item.type === 'QUICK') router.push({ pathname: '/transaction', params: { quick: '1' } });
             else if (item.type === 'TRANSFER') router.push('/transfer');
             else router.push({ pathname: '/transaction', params: { type: item.type } });
-          }} style={{ minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10 }}>
+          }} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.two }}>
             <Ionicons name={item.icon} size={20} color={item.type === 'INCOME' ? theme.income : item.type === 'EXPENSE' ? theme.expense : item.type === 'TRANSFER' ? theme.info : theme.accent} />
             <View style={{ flex: 1 }}><ThemedText type="smallBold">{item.label}</ThemedText><ThemedText type="small" themeColor="textSecondary">{item.description}</ThemedText></View>
           </Pressable>)}

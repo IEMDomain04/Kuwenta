@@ -13,6 +13,7 @@ function harness(hidden=false){
   if(name==='expo-router')return{router:{push:value=>navigation.push(value)}};
   if(name==='@react-native-vector-icons/ionicons')return{Ionicons:'Icon'};
   if(name==='@/components/themed-text')return{ThemedText:'Text'};
+  if(name==='@/constants/theme')return{Spacing:{one:4,two:8,three:16}};
   if(name==='@/hooks/use-theme')return{useTheme:()=>({})};
   if(name==='@/hooks/amount-visibility')return{useAmountVisibility:()=>({formatAmount:hidden?()=>'hidden':require('../../.expo/finance-tests/domain/money.js').formatMoney,conceal:value=>hidden?value.replace(/(?:\u20b1|PHP\s*)[\d,.]+/g,'hidden'):value})};
   if(name==='../../provider')return{useFinance:()=>finance};
@@ -46,6 +47,6 @@ test('Home schedule previews mask amounts in text and accessibility, and provide
   const nodes=h.render(component);assert.ok(!JSON.stringify(nodes).includes('\u20b1'));assert.ok(texts(nodes).includes('hidden'));
  }
  h.finance.scheduledIncome=[];h.finance.paymentsDue=[];
- assert.match(texts(h.render('NextIncomePreview')),/No active income schedules/);
+ assert.match(texts(h.render('NextIncomePreview')),/No income scheduled/);
  assert.match(texts(h.render('UpcomingPaymentsPreview')),/No unpaid payments/);
 });

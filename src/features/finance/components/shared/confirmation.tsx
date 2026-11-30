@@ -51,16 +51,16 @@ export function ConfirmationProvider({ children }: { children: ReactNode }) {
   return <Context.Provider value={confirmation}>
     {children}
     <Modal visible={Boolean(request)} transparent animationType="fade" onRequestClose={() => choose(cancel)}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: theme.overlay, justifyContent: 'center', alignItems: 'center', padding: 20 }}>
-        {request ? <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 420, maxHeight: '85%', backgroundColor: theme.backgroundElement, borderRadius: 24, borderWidth: 1, borderColor: theme.border, padding: 20, gap: 16 }}>
-          <ScrollView contentContainerStyle={{ gap: 14 }} showsVerticalScrollIndicator={false}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: theme.overlay, justifyContent: 'center', alignItems: 'center', padding: 16 }}>
+        {request ? <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 420, maxHeight: '85%', backgroundColor: theme.backgroundElement, borderRadius: 24, borderWidth: 1, borderColor: theme.border, padding: 16, gap: 16 }}>
+          <ScrollView contentContainerStyle={{ gap: 16 }} showsVerticalScrollIndicator={false}>
             <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: destructive ? theme.errorSurface : theme.backgroundSelected, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name={request.options.icon ?? (destructive ? 'trash-outline' : 'checkmark-circle-outline')} size={22} color={destructive ? theme.error : theme.accent} />
             </View>
             <ThemedText type="smallBold" accessibilityRole="header" style={{ fontSize: 18, lineHeight: 24 }}>{request.title}</ThemedText>
             {request.message ? <ThemedText type="small" themeColor="textSecondary">{request.message}</ThemedText> : null}
-            {request.options.rows?.length || request.options.change ? <View style={{ padding: 12, borderRadius: 14, backgroundColor: theme.background, gap: 10 }}>
-              {request.options.rows?.map((row, index) => <View key={index} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+            {request.options.rows?.length || request.options.change ? <View style={{ padding: 16, borderRadius: 14, backgroundColor: theme.background, gap: 8 }}>
+              {request.options.rows?.map((row, index) => <View key={index} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 16 }}>
                 <ThemedText type="small" themeColor="textSecondary" style={{ flex: 1 }}>{row.label}</ThemedText>
                 <ThemedText type="smallBold" style={{ flex: 2, textAlign: 'right' }}>{row.value}</ThemedText>
               </View>)}
@@ -74,8 +74,8 @@ export function ConfirmationProvider({ children }: { children: ReactNode }) {
               </View> : null}
             </View> : null}
           </ScrollView>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            {[cancel, action].map((button, index) => button ? <Pressable key={index} accessibilityRole="button" accessibilityLabel={button.text} onPress={() => choose(button)} style={({ pressed }) => ({ flex: 1, minHeight: 48, borderRadius: 14, padding: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: index === 0 ? theme.backgroundSelected : destructive ? theme.error : theme.accentPressed, opacity: pressed ? 0.7 : 1 })}>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {[cancel, action].map((button, index) => button ? <Pressable key={index} accessibilityRole="button" accessibilityLabel={button.text} onPress={() => choose(button)} style={({ pressed }) => ({ flex: 1, minHeight: 48, borderRadius: 14, padding: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: index === 0 ? theme.backgroundSelected : destructive ? theme.error : theme.accentPressed, opacity: pressed ? 0.7 : 1 })}>
               <ThemedText type="smallBold" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ textAlign: 'center', color: index === 0 ? theme.text : theme.onAccent }}>{button.text}</ThemedText>
             </Pressable> : null)}
           </View>
