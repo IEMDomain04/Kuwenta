@@ -40,3 +40,22 @@ export const unavailableInsight: FinancialInsight = {
   icon: 'bulb-outline', calculation: 'An insight could not be calculated from the current records.',
   action: { label: 'Review accounts', pathname: '/(tabs)/accounts' },
 };
+
+
+/** Color follows the subject, not whether a trend points up or down. */
+export function insightAccent(insight: FinancialInsight): 'income' | 'expense' | 'expectedIncome' | 'paymentsDue' | 'transfer' | 'savings' | 'budget' | 'error' | 'accentPressed' | 'textSecondary' {
+  if (insight.icon === 'alert-circle-outline') return 'error';
+  const action = insight.action;
+  const section = action?.params?.section;
+  if (section === 'income') return 'expectedIncome';
+  if (section === 'payments') return 'paymentsDue';
+  if (section === 'savings' || action?.pathname === '/goals' || insight.icon === 'flag-outline') return 'savings';
+  if (action?.pathname === '/budgets' || section === 'budgets' || insight.icon === 'pie-chart-outline') return 'budget';
+  if (action?.params?.type === 'INCOME') return 'income';
+  if (action?.params?.type === 'EXPENSE') return 'expense';
+  if (action?.params?.type === 'TRANSFER' || insight.icon === 'swap-horizontal-outline') return 'transfer';
+  if (insight.icon === 'cash-outline') return 'income';
+  if (insight.icon === 'receipt-outline') return 'expense';
+  if (insight.icon === 'people-outline') return 'accentPressed';
+  return 'textSecondary';
+}

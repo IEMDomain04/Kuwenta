@@ -105,14 +105,14 @@ export function DailySpendingChart({
                       width: "70%",
                       height: !future && day.expenses > 0 ? day.expenses / Math.max(1, maximum) * BAR_HEIGHT : 2,
                       borderRadius: 0,
-                      backgroundColor: active ? theme.text : (!future && day.expenses > 0 ? theme.accent : theme.border),
+                      backgroundColor: active ? theme.text : (!future && day.expenses > 0 ? theme.expense : theme.border),
                     }}
                   />
                 </View>
-                <ThemedText type="small" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ fontSize: 10, lineHeight: 16, color: day.isToday ? theme.accent : theme.textSecondary }}>
+                <ThemedText type="small" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ fontSize: 10, lineHeight: 16, color: day.isToday ? theme.expense : theme.textSecondary }}>
                   {monthly ? Number(day.date.slice(8)) : WEEKDAYS[new Date(day.date + "T12:00:00Z").getUTCDay()]}
                 </ThemedText>
-                <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: day.isToday ? theme.accent : "transparent" }} />
+                <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: day.isToday ? theme.expense : "transparent" }} />
               </Pressable>
             );
           })}

@@ -73,9 +73,9 @@ export function SpendingTrend({ days, period, transactions = [], now = new Date(
           }} style={{ height: 132 }}>
             <Svg width="100%" height={132} viewBox="0 0 300 120" preserveAspectRatio="none" pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants">
               {[10, 60, 110].map(y => <Line key={y} x1={8} x2={292} y1={y} y2={y} stroke={theme.border} strokeWidth={1} strokeDasharray={y === 110 ? undefined : '3,4'} />)}
-              <Polyline points={elapsed.map((day, index) => { const p = point(index, day.expenses); return p.x + ',' + p.y; }).join(' ')} fill="none" stroke={theme.accent} strokeWidth={2.5} />
+              <Polyline points={elapsed.map((day, index) => { const p = point(index, day.expenses); return p.x + ',' + p.y; }).join(' ')} fill="none" stroke={theme.expense} strokeWidth={2.5} />
               {selected ? <Line x1={point(days.indexOf(selected), 0).x} x2={point(days.indexOf(selected), 0).x} y1={10} y2={110} stroke={theme.textSecondary} strokeWidth={1} strokeDasharray="3,4" /> : null}
-              {elapsed.map((day, index) => { const p = point(index, day.expenses); return <Circle key={day.date} cx={p.x} cy={p.y} r={selected?.date === day.date ? 5 : 3} fill={theme.accent} stroke={theme.backgroundElement} strokeWidth={selected?.date === day.date ? 2 : 0} />; })}
+              {elapsed.map((day, index) => { const p = point(index, day.expenses); return <Circle key={day.date} cx={p.x} cy={p.y} r={selected?.date === day.date ? 5 : 3} fill={theme.expense} stroke={theme.backgroundElement} strokeWidth={selected?.date === day.date ? 2 : 0} />; })}
             </Svg>
           </Pressable>
           </View>

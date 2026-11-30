@@ -49,8 +49,8 @@ export function SpendingActivity({
   const calendarHeight = Math.ceil((!standalone ? 124 : 6 * Math.max(28, Math.min(40, (width - 66) / 7)) + 15) * Math.max(1, fontScale / 1.15));
   const hasExpenses = days.some((day) => day.expenses > 0);
   const spendingColors = dark
-    ? [theme.background, "#294231", "#3D6146", "#789F7C", "#AED3B1"]
-    : [theme.background, "#E5EEE3", "#BED5BB", "#83AC80", "#477A50"];
+    ? [theme.background, "#422C32", "#70414D", "#C88F9B", "#F0BAC3"]
+    : [theme.background, "#F3E5E7", "#E1BCC3", "#C98C98", "#B74450"];
   function spendingLevel(amount: number) {
     return amount === 0
       ? 0
@@ -189,7 +189,7 @@ export function SpendingActivity({
                             ? spendingColors[level]
                             : "transparent",
                           borderWidth: day ? 1 : 0,
-                          borderColor: day?.date === selectedDate ? theme.text : day?.isToday ? theme.accent : theme.border,
+                          borderColor: day?.date === selectedDate ? theme.text : day?.isToday ? theme.expense : theme.border,
                           opacity: day && day.date > today ? 0.5 : 1,
                         }}
                       >
@@ -271,7 +271,7 @@ export function SpendingActivity({
                       fontSize: 9,
                       lineHeight: 13,
                       color: day.isToday
-                        ? theme.accent
+                        ? theme.expense
                         : theme.textSecondary,
                       fontWeight: day.isToday ? "700" : "400",
                     }}

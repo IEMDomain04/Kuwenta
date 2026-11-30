@@ -14,7 +14,7 @@ function harness(hidden=false){
   if(name==='@react-native-vector-icons/ionicons')return{Ionicons:'Icon'};
   if(name==='@/components/themed-text')return{ThemedText:'Text'};
   if(name==='@/constants/theme')return{Spacing:{one:4,two:8,three:16}};
-  if(name==='@/hooks/use-theme')return{useTheme:()=>({})};
+  if(name==='@/hooks/use-theme')return{useTheme:()=>({expectedIncome:'blue',paymentsDue:'amber',error:'rose'})};
   if(name==='@/hooks/amount-visibility')return{useAmountVisibility:()=>({formatAmount:hidden?()=>'hidden':require('../../.expo/finance-tests/domain/money.js').formatMoney,conceal:value=>hidden?value.replace(/(?:\u20b1|PHP\s*)[\d,.]+/g,'hidden'):value})};
   if(name==='../../provider')return{useFinance:()=>finance};
   if(name==='../../domain/dates')return require('../../.expo/finance-tests/domain/dates.js');
@@ -49,4 +49,18 @@ test('Home schedule previews mask amounts in text and accessibility, and provide
  h.finance.scheduledIncome=[];h.finance.paymentsDue=[];
  assert.match(texts(h.render('NextIncomePreview')),/No income scheduled/);
  assert.match(texts(h.render('UpcomingPaymentsPreview')),/No unpaid payments/);
+});
+
+
+test('expected income stays blue while payments use amber with red reserved for overdue status',()=>{
+ const h=harness();
+ const income=h.render('NextIncomePreview');
+ assert.equal(income.find(node=>node.type==='Icon'&&node.props.name==='cash-outline').props.color,'blue');
+ assert.ok(income.some(node=>node.type==='Text'&&node.props.style?.fontSize===24&&node.props.style.color==='blue'));
+ const payments=h.render('UpcomingPaymentsPreview');
+ assert.equal(payments.find(node=>node.type==='Icon'&&node.props.name==='calendar-outline').props.color,'amber');
+ const overdue=payments.find(node=>node.type==='Text'&&typeof node.props.children==='string'&&node.props.children.startsWith('Overdue'));
+ assert.equal(overdue.props.style.color,'rose');
+ const upcoming=payments.find(node=>node.type==='Text'&&node.props.children==='Due tomorrow');
+ assert.equal(upcoming.props.style.color,'amber');
 });

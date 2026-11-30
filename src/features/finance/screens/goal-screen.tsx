@@ -98,7 +98,7 @@ export default function GoalScreen() {
       <TextInput ref={nameInput} selectionColor={theme.accent} cursorColor={theme.accent} selectionHandleColor={theme.accent} underlineColorAndroid="transparent" accessibilityLabel="Goal name" value={name} onChangeText={value => { setName(value); setFieldErrors({}); }} editable={!locked} placeholder="Emergency fund" placeholderTextColor={theme.textSecondary} style={[inputStyle, { borderColor: fieldErrors.name ? theme.error : theme.controlBorder }]} />
       <FieldError message={fieldErrors.name} />
       <ThemedText type="smallBold">Target amount</ThemedText>
-      <MoneyField ref={amountInput} accessibilityLabel="Goal target amount in pesos" value={amount} editable={!locked} placeholder="0" placeholderTextColor={theme.textSecondary} style={[inputStyle, { borderColor: fieldErrors.amount ? theme.error : theme.controlBorder }]}
+      <MoneyField ref={amountInput} accessibilityLabel="Goal target amount in pesos" value={amount} editable={!locked} placeholder="0" placeholderTextColor={theme.textSecondary} style={[inputStyle, { borderColor: fieldErrors.amount ? theme.error : theme.controlBorder, color: theme.savings }]}
         onValueChange={(value) => { setAmount(value); setFieldErrors({}); setRejected(false); setError(''); }} onRejected={() => { setRejected(true); setFieldErrors({ amount: 'Use digits and up to two decimal places.' }); setError('Use digits and up to two decimal places.'); }} />
       <FieldError message={fieldErrors.amount} />
       <ThemedText type="smallBold">Dedicated savings account</ThemedText>

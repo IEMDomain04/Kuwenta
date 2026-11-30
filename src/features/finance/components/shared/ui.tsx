@@ -110,7 +110,7 @@ export function AddTransactionButton({ disabled }: { disabled: boolean }) {
             else if (item.type === 'TRANSFER') router.push('/transfer');
             else router.push({ pathname: '/transaction', params: { type: item.type } });
           }} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.two }}>
-            <Ionicons name={item.icon} size={20} color={item.type === 'INCOME' ? theme.income : item.type === 'EXPENSE' ? theme.expense : item.type === 'TRANSFER' ? theme.info : theme.accent} />
+            <Ionicons name={item.icon} size={20} color={item.type === 'INCOME' ? theme.income : item.type === 'EXPENSE' ? theme.expense : item.type === 'TRANSFER' ? theme.transfer : theme.accent} />
             <View style={{ flex: 1 }}><ThemedText type="smallBold">{item.label}</ThemedText><ThemedText type="small" themeColor="textSecondary">{item.description}</ThemedText></View>
           </Pressable>)}
         </View>

@@ -52,3 +52,16 @@ test('all outstanding debt insight actions target the Debts section', () => {
  assert.ok(owed);
  assert.deepEqual(owed.action,{label:'View debts',pathname:'/(tabs)/plans',params:{section:'debts'}});
 });
+
+
+test('insight accents follow structured subjects and distinguish expected money from received income',()=>{
+ const {insightAccent}=require('../../.expo/finance-tests/reporting/insight-details.js');
+ const item={message:'Same text',title:'Same text',summary:'Same text',calculation:'Same text',icon:'trending-up-outline'};
+ for(const [params,color] of [[{type:'INCOME'},'income'],[{type:'EXPENSE'},'expense'],[{type:'TRANSFER'},'transfer'],[{section:'income'},'expectedIncome'],[{section:'payments'},'paymentsDue'],[{section:'savings'},'savings']]) {
+  assert.equal(insightAccent({...item,action:{label:'Review',pathname:'/(tabs)/plans',params}}),color);
+ }
+ assert.equal(insightAccent({...item,icon:'flag-outline'}),'savings');
+ assert.equal(insightAccent({...item,action:{label:'View budget',pathname:'/budgets'}}),'budget');
+ assert.equal(insightAccent({...item,icon:'alert-circle-outline',action:{label:'Review',pathname:'/(tabs)/transactions',params:{type:'INCOME'}}}),'error');
+ assert.equal(insightAccent({...item,icon:'archive-outline'}),'textSecondary');
+});

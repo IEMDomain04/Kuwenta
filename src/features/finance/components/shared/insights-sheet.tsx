@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 import { useAmountVisibility } from '@/hooks/amount-visibility';
-import type { FinancialInsight } from '../../reporting/insight-details';
+import { insightAccent, type FinancialInsight } from '../../reporting/insight-details';
 import { useFinance } from '../../provider';
 
 export function InsightsSheet({ visible, insights, onClose, title = 'Your money, at a glance' }: {
@@ -19,6 +19,7 @@ export function InsightsSheet({ visible, insights, onClose, title = 'Your money,
   const [selected, setSelected] = useState<string | null>(null);
   const [calculationFor, setCalculationFor] = useState<string | null>(null);
   const insight = insights.find(item => item.message === selected);
+  const accent = insight ? theme[insightAccent(insight)] : theme.text;
   useEffect(() => { if (!visible) { setSelected(null); setCalculationFor(null); } }, [visible]);
   function close() { setSelected(null); setCalculationFor(null); onClose(); }
   const calculationOpen = !!insight && calculationFor === insight.message;
@@ -44,13 +45,13 @@ export function InsightsSheet({ visible, insights, onClose, title = 'Your money,
           <ScrollView key={insight?.message ?? 'list'} style={{ maxHeight: height * 0.62 }} contentContainerStyle={{ gap: 16, paddingBottom: 16 }}>
             {insight ? <>
               <View testID="insight-icon-row" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Ionicons accessible={false} name={insight.icon} size={24} color={theme.accent} />
+                <Ionicons accessible={false} name={insight.icon} size={24} color={accent} />
                 <Pressable accessibilityRole="button" accessibilityLabel="How this is calculated" accessibilityState={{ expanded: calculationOpen }} onPress={() => setCalculationFor(insight.message)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-                  <Ionicons accessible={false} name="help-circle-outline" size={18} color={theme.accent} />
+                  <Ionicons accessible={false} name="help-circle-outline" size={18} color={theme.textSecondary} />
                 </Pressable>
               </View>
               <View style={{ gap: 4 }}>
-                <ThemedText type="smallBold" style={{ fontSize: 18, lineHeight: 26 }}>{conceal(insight.title)}</ThemedText>
+                <ThemedText type="smallBold" style={{ fontSize: 18, lineHeight: 26, color: accent }}>{conceal(insight.title)}</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">{conceal(insight.summary)}</ThemedText>
               </View>
               {insight.figures?.length ? <View testID="insight-figures" style={{ gap: 8, paddingVertical: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: theme.border }}>
@@ -63,13 +64,13 @@ export function InsightsSheet({ visible, insights, onClose, title = 'Your money,
                 <ThemedText type="smallBold">What this means</ThemedText>
                 <ThemedText type="small">{conceal(insight.meaning ?? insight.message)}</ThemedText>
               </View>
-              {insight.action ? <Pressable accessibilityRole="button" onPress={review} style={{ width: '100%', minHeight: 48, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'space-between', padding: 16, borderRadius: 12, backgroundColor: theme.backgroundSelected }}>
-                <ThemedText type="smallBold" themeColor="accent" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ flex: 1, minWidth: 0, fontSize: 13 }}>{insight.action.label}</ThemedText><Ionicons accessible={false} name="arrow-forward" size={18} color={theme.accent} />
+              {insight.action ? <Pressable accessibilityRole="button" onPress={review} style={{ width: '100%', minHeight: 48, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'space-between', padding: 16, borderRadius: 12, backgroundColor: theme.background }}>
+                <ThemedText type="smallBold" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ flex: 1, minWidth: 0, fontSize: 13, color: accent }}>{insight.action.label}</ThemedText><Ionicons accessible={false} name="arrow-forward" size={18} color={accent} />
               </Pressable> : null}
-            </> : insights.slice(0, 5).map((item, index) => <Pressable key={item.message} accessibilityRole="button" accessibilityHint="Opens the supporting figures and explanation" onPress={() => { setCalculationFor(null); setSelected(item.message); }} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: index === 0 ? 16 : 4, paddingVertical: index === 0 ? 16 : 8, borderRadius: index === 0 ? 16 : 0, backgroundColor: index === 0 ? theme.backgroundSelected : undefined, opacity: pressed ? 0.7 : 1 })}>
-              <Ionicons accessible={false} name={item.icon} size={index === 0 ? 22 : 18} color={theme.accent} style={{ marginTop: 2 }} />
+            </> : insights.slice(0, 5).map((item, index) => <Pressable key={item.message} accessibilityRole="button" accessibilityHint="Opens the supporting figures and explanation" onPress={() => { setCalculationFor(null); setSelected(item.message); }} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: index === 0 ? 16 : 4, paddingVertical: index === 0 ? 16 : 8, borderRadius: index === 0 ? 16 : 0, backgroundColor: index === 0 ? theme.background : undefined, opacity: pressed ? 0.7 : 1 })}>
+              <Ionicons accessible={false} name={item.icon} size={index === 0 ? 22 : 18} color={theme[insightAccent(item)]} style={{ marginTop: 2 }} />
               <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-                <ThemedText type="smallBold" style={index === 0 ? { fontSize: 16, lineHeight: 23 } : undefined}>{conceal(item.title)}</ThemedText>
+                <ThemedText type="smallBold" style={{ ...(index === 0 ? { fontSize: 16, lineHeight: 24 } : {}), color: theme[insightAccent(item)] }}>{conceal(item.title)}</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">{conceal(item.summary)}</ThemedText>
               </View>
               <Ionicons accessible={false} name="chevron-forward" size={16} color={theme.textSecondary} style={{ marginTop: 3 }} />

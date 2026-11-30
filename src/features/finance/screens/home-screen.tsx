@@ -1,6 +1,6 @@
 import { NextIncomePreview, UpcomingPaymentsPreview } from '../components/home/scheduled-previews';
 import { InsightsSheet } from '../components/shared/insights-sheet';
-import { unavailableInsight, type FinancialInsight } from '../reporting/insight-details';
+import { insightAccent, unavailableInsight, type FinancialInsight } from '../reporting/insight-details';
 import { AmountVisibilityButton } from '../components/shared/amount-visibility-button';
 import { useAmountVisibility } from '@/hooks/amount-visibility';
 import { ThemedText } from "@/components/themed-text";
@@ -184,6 +184,7 @@ export default function HomeScreen() {
             >
               Kuwe
             </ThemedText>
+            <Ionicons accessible={false} name={insights[0]?.icon ?? 'bulb-outline'} size={16} color={theme[insightAccent(insights[0] ?? unavailableInsight)]} />
             <Ionicons
               accessible={false}
               name="chevron-forward"

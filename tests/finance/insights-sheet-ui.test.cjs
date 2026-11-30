@@ -15,8 +15,9 @@ function harness(hidden=false,dark=false) {
   if(name==='@react-native-vector-icons/ionicons')return{Ionicons:'Icon'};
   if(name==='expo-router')return{router:{push:route=>navigation.push(route)}};
   if(name==='@/components/themed-text')return{ThemedText:'Text'};
-  if(name==='@/hooks/use-theme')return{useTheme:()=>({text:dark?'white':'black',backgroundElement:dark?'black':'white',backgroundSelected:'green'})};
+  if(name==='@/hooks/use-theme')return{useTheme:()=>({text:dark?'white':'black',backgroundElement:dark?'black':'white',backgroundSelected:'green',income:'income-green',expense:'expense-rose',savings:'savings-purple',transfer:'transfer-teal',budget:'budget-rose',error:'error-red'})};
   if(name==='@/hooks/amount-visibility')return{useAmountVisibility:()=>({conceal:value=>hidden?value.replace(/\u20b1[\d,.]+/g,'hidden'):value})};
+  if(name.endsWith('/reporting/insight-details'))return require('../../.expo/finance-tests/reporting/insight-details.js');
   if(name==='../../provider')return{useFinance:()=>({setMonth:month=>months.push(month)})};
   throw new Error(name);
  }};
@@ -90,4 +91,16 @@ test('calculation drawer closes on Android back before leaving the insight',()=>
  assert.equal(h.closed,0);
  nodes.find(node=>node.type==='Modal').props.onRequestClose();nodes=h.render();
  assert.ok(!text(nodes).includes(example.figures[0].value));assert.equal(h.closed,0);
+});
+
+
+test('spending and income trends keep their subject color in the list and details in both themes',()=>{
+ for(const dark of [false,true]) for(const [type,color] of [['EXPENSE','expense-rose'],['INCOME','income-green']]) {
+  const item={...example,action:{...example.action,params:{type}}};
+  const h=harness(false,dark);let nodes=h.render({insights:[item]});
+  assert.equal(nodes.find(node=>node.type==='Icon'&&node.props.name===item.icon).props.color,color);
+  open(nodes);nodes=h.render();
+  assert.equal(nodes.find(node=>node.type==='Text'&&node.props.children===item.title).props.style.color,color);
+  assert.equal(nodes.find(node=>node.type==='Icon'&&node.props.name==='arrow-forward').props.color,color);
+ }
 });

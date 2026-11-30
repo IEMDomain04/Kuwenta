@@ -1,3 +1,4 @@
+import { insightAccent } from '../reporting/insight-details';
 import { InsightsSheet } from '../components/shared/insights-sheet';
 import { useAmountVisibility } from '@/hooks/amount-visibility';
 import { useMemo, useState } from 'react';
@@ -51,7 +52,7 @@ export default function AccountsScreen() {
     </LinearGradient>
     {money && money.insights.length > 0 ? <Pressable accessibilityRole="button" accessibilityLabel="View account insights" accessibilityHint="Opens relevant account feedback" onPress={() => setDetails('insights')} style={({ pressed }) => ({ padding: 14, borderRadius: 18, backgroundColor: theme.backgroundElement, gap: 6, opacity: pressed ? 0.7 : 1 })}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <Ionicons name="bulb-outline" size={18} color={theme.accent} /><ThemedText type="smallBold" style={{ flex: 1 }}>Account insight</ThemedText>
+        <Ionicons name={money.insightDetails[0].icon} size={18} color={theme[insightAccent(money.insightDetails[0])]} /><ThemedText type="smallBold" style={{ flex: 1 }}>Account insight</ThemedText>
         <Ionicons name="chevron-forward" size={14} color={theme.textSecondary} />
       </View>
       <ThemedText type="small">{conceal(money.insights[0])}</ThemedText>
