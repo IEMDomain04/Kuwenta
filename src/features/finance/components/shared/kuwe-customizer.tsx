@@ -39,7 +39,7 @@ export function KuweCustomizer({ visible, onClose, onSaved }: { visible: boolean
             </Pressable>)}</View>
             <FieldError message={error}/>
             <ActionButton primary label="Save" onPress={save}/>
-            <View style={{flexDirection:'row',gap:8}}><View style={{flex:1}}><ActionButton compact label="Restore original" onPress={()=>{setDraft('blue');setError('');}}/></View><View style={{flex:1}}><ActionButton compact label="Cancel" onPress={onClose}/></View></View>
+            <View style={{flexDirection:'row',gap:8}}><View style={{flex:1}}><ActionButton compact bordered label="Restore original" onPress={()=>{setDraft('blue');setError('');}}/></View><View style={{flex:1}}><ActionButton compact secondary label="Cancel" onPress={onClose}/></View></View>
           </ScrollView>
         </View>
       </SafeAreaView>

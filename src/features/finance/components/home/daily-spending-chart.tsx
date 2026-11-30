@@ -51,7 +51,7 @@ export function DailySpendingChart({
   const chartWidth = monthly ? contentWidth : plotWidth;
 
   return (
-    <View testID="daily-spending-chart" style={{ padding: 14, gap: 10, borderRadius: 20, backgroundColor: theme.backgroundElement }}>
+    <View testID="daily-spending-chart" style={{ padding: 16, gap: 8, borderRadius: 20, backgroundColor: theme.backgroundElement }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <ThemedText type="smallBold" accessibilityRole="header" style={{ flex: 1 }}>Daily spending</ThemedText>
         {monthly ? (

@@ -34,7 +34,7 @@ export function BudgetOverview({ compact = false, reportingMonth, onDraggingChan
     router.push({ pathname: '/budgets', params: { ...(period === 'all' && !add ? {} : { scope: month }), ...(category ? { category } : {}), ...(add ? { add: '1' } : {}) } });
   }
   return (
-    <View style={{ padding: 14, borderRadius: 18, backgroundColor: theme.backgroundElement, gap: 10 }}>
+    <View style={{ padding: 16, borderRadius: 18, backgroundColor: theme.backgroundElement, gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Ionicons name="pie-chart-outline" size={16} color={theme.budget} />
         <ThemedText type="smallBold" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ color: theme.budget, fontSize: 12, lineHeight: 18, flexShrink: 1 }}>{compact ? period === 'all' ? 'Budgets' : period === 'monthly' ? 'Monthly budgets' : period === 'weekly' ? 'Weekly budgets' : 'Daily budgets' : 'Budgets'}</ThemedText>

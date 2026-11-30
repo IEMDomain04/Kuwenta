@@ -119,7 +119,7 @@ export default function GoalScreen() {
       {date ? <Pressable accessibilityRole="button" accessibilityLabel="Clear target date" disabled={locked} onPress={() => setDate('')} style={{ minHeight: 44, justifyContent: 'center' }}><ThemedText type="small" themeColor="accent">Clear date</ThemedText></Pressable> : null}
 
       <ActionButton primary label={working ? 'Saving...' : original ? 'Save changes' : 'Save goal'} disabled={locked || rejected} onPress={review} />
-      <ActionButton label="Cancel" disabled={locked} onPress={() => { if (!pending.current) leave(); }} />
+      <ActionButton secondary label="Cancel" disabled={locked} onPress={() => { if (!pending.current) leave(); }} />
     </FinanceScreen>
   </KeyboardAvoidingView>;
 }

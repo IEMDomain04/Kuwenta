@@ -56,7 +56,7 @@ export function HomeMonthPicker({ disabled = false, compact = false, fullWidth =
                 })}
               </View></ScrollView>}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              <ActionButton compact label="Cancel" onPress={() => setOpen(false)} />
+              <ActionButton compact secondary label="Cancel" onPress={() => setOpen(false)} />
             </View>
           </View>
         </SafeAreaView>

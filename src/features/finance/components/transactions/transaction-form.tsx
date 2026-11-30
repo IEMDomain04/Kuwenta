@@ -243,7 +243,7 @@ export function TransactionForm({ transferOnly = false, initialDraft, original, 
         <ThemedText type="smallBold" style={{ color: disabled ? theme.disabledText : theme.onAccent }}>{disabled ? 'Please wait...' : original ? 'Save changes' : type === 'TRANSFER' ? 'Save transfer' : 'Save'}</ThemedText>
       </View>
     </Pressable>
-    <ActionButton compact label="Cancel" disabled={disabled} onPress={onCancel} />
+    <ActionButton compact secondary label="Cancel" disabled={disabled} onPress={onCancel} />
     </View>
     <Modal visible={accountOpen} transparent animationType="fade" onRequestClose={() => setAccountOpen(false)}>
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: theme.overlay }}>

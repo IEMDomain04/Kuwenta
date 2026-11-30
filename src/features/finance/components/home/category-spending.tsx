@@ -43,7 +43,7 @@ export function CategorySpending({ transactions, start, end, period, label }: { 
     if (rows.findIndex(row => row.category === category) >= 5) setExpanded(true);
   }
   function share(amount: number) { return amountsHidden ? HIDDEN_AMOUNT : (amount / total * 100).toFixed(1) + '%'; }
-  return <View style={{ padding: 14, borderRadius: 20, backgroundColor: theme.backgroundElement, gap: 12 }}>
+  return <View style={{ padding: 16, borderRadius: 20, backgroundColor: theme.backgroundElement, gap: 8 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <ThemedText type="smallBold" style={{ flex: 1 }}>Top spending categories</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">{label ?? (period === 'day' ? 'Today' : period === 'week' ? 'This week' : 'This month')}</ThemedText>

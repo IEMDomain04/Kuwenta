@@ -9,7 +9,7 @@ import { useFinance } from '../../provider';
 import { readableTransactionDate } from '../../domain/dates';
 import { nextScheduledIncome, incomeTiming, upcomingPayments, paymentTiming } from '../../reporting/scheduled-previews';
 
-const card = { padding: Spacing.three, borderRadius: 20, gap: Spacing.three };
+const card = { padding: Spacing.three, borderRadius: 20, gap: Spacing.two };
 const heading = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: Spacing.two };
 
 export function NextIncomePreview({ today }: { today: string }) {
@@ -17,26 +17,35 @@ export function NextIncomePreview({ today }: { today: string }) {
   const theme = useTheme();
   const { formatAmount, conceal } = useAmountVisibility();
   const income = nextScheduledIncome(scheduledIncome);
-  return <Pressable testID="next-income-preview" accessibilityRole="button" accessibilityLabel="View scheduled income"
-    onPress={() => router.push({ pathname: '/(tabs)/plans', params: { section: 'income' } })}
-    style={({ pressed }) => ({ ...card, backgroundColor: theme.backgroundElement, opacity: pressed ? 0.7 : 1 })}>
+  return <View testID="next-income-preview" style={{ ...card, paddingTop: Spacing.two, backgroundColor: theme.backgroundElement }}>
     <View style={heading}>
       <Ionicons accessible={false} name="cash-outline" size={18} color={theme.expectedIncome} />
       <ThemedText type="smallBold" style={{ flex: 1 }}>Expected income</ThemedText>
-      <Ionicons accessible={false} name="chevron-forward" size={16} color={theme.textSecondary} />
+      <Pressable accessibilityRole="button" accessibilityLabel="View all scheduled income"
+        onPress={() => router.push({ pathname: '/(tabs)/plans', params: { section: 'income' } })}
+        style={{ minHeight: 48, minWidth: 64, paddingHorizontal: Spacing.two, justifyContent: 'center', alignItems: 'center' }}>
+        <ThemedText type="smallBold" themeColor="expectedIncome">View all</ThemedText>
+      </Pressable>
     </View>
     {income ? <>
-      <View style={{ gap: Spacing.one }}>
-        <ThemedText type="smallBold" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 24, lineHeight: 32, fontVariant: ['tabular-nums'], color: theme.expectedIncome }}>{formatAmount(income.amount)}</ThemedText>
-        <ThemedText style={{ fontSize: 14, lineHeight: 20 }}>{conceal(income.name)}</ThemedText>
-      </View>
-      <View style={{ gap: Spacing.one }}>
-        <ThemedText type="smallBold" themeColor="expectedIncome">{incomeTiming(income.nextDate, today)}</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">{readableTransactionDate(income.nextDate)}</ThemedText>
-      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={conceal('View income ' + income.name)} accessibilityHint="Opens this income schedule"
+        onPress={() => router.push({ pathname: '/scheduled-income', params: { id: income.id } })}
+        style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Spacing.two, opacity: pressed ? 0.7 : 1 })}>
+        <View style={{ flex: 1, minWidth: 120, gap: Spacing.one }}>
+          <ThemedText type="smallBold" style={{ fontSize: 14, lineHeight: 20 }}>{conceal(income.name)}</ThemedText>
+          <ThemedText type="small" themeColor="expectedIncome">{incomeTiming(income.nextDate, today)}</ThemedText>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'center', marginLeft: 'auto', gap: Spacing.two, maxWidth: '100%' }}>
+          <View style={{ flexShrink: 1, minWidth: 0, alignItems: 'flex-end', gap: Spacing.one }}>
+            <ThemedText type="smallBold" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 24, lineHeight: 32, fontVariant: ['tabular-nums'], color: theme.expectedIncome }}>{formatAmount(income.amount)}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'right' }}>{readableTransactionDate(income.nextDate)}</ThemedText>
+          </View>
+          <Ionicons accessible={false} name="chevron-forward" size={14} color={theme.textSecondary} />
+        </View>
+      </Pressable>
       <ThemedText type="small" themeColor="textSecondary">Not added to your balance yet.</ThemedText>
     </> : <ThemedText type="small" themeColor="textSecondary">No income scheduled. Add one in Plans.</ThemedText>}
-  </Pressable>;
+  </View>;
 }
 
 export function UpcomingPaymentsPreview({ today }: { today: string }) {
@@ -44,7 +53,7 @@ export function UpcomingPaymentsPreview({ today }: { today: string }) {
   const theme = useTheme();
   const { formatAmount, conceal } = useAmountVisibility();
   const payments = upcomingPayments(paymentsDue);
-  return <View testID="upcoming-payments-preview" style={{ ...card, backgroundColor: theme.backgroundElement }}>
+  return <View testID="upcoming-payments-preview" style={{ ...card, paddingTop: Spacing.two, backgroundColor: theme.backgroundElement }}>
     <View style={heading}>
       <Ionicons accessible={false} name="calendar-outline" size={18} color={theme.paymentsDue} />
       <ThemedText type="smallBold" style={{ flex: 1 }}>Payments due</ThemedText>
@@ -58,15 +67,17 @@ export function UpcomingPaymentsPreview({ today }: { today: string }) {
       {payments.map((payment, index) => <Pressable key={payment.id} accessibilityRole="button"
         accessibilityLabel={conceal('Review payment ' + payment.name)} accessibilityHint="Review the amount, date, and account before confirming payment"
         onPress={() => router.push({ pathname: '/payment-due', params: { id: payment.id, pay: '1' } })}
-        style={({ pressed }) => ({ minHeight: 64, paddingVertical: Spacing.two, gap: Spacing.two, borderTopWidth: index ? 1 : 0, borderTopColor: theme.border, opacity: pressed ? 0.7 : 1 })}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', flexWrap: 'wrap', gap: Spacing.two }}>
+        style={({ pressed }) => ({ minHeight: 48, paddingTop: index ? Spacing.two : 0, paddingBottom: Spacing.two, gap: Spacing.two, borderTopWidth: index ? 1 : 0, borderTopColor: theme.border, opacity: pressed ? 0.7 : 1 })}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Spacing.two }}>
           <View style={{ flex: 1, minWidth: 120, gap: Spacing.one }}>
             <ThemedText type="smallBold" style={{ fontSize: 14, lineHeight: 20 }}>{conceal(payment.name)}</ThemedText>
             <ThemedText type="small" style={{ color: payment.dueDate < today ? theme.error : theme.paymentsDue }}>{paymentTiming(payment.dueDate, today)}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">{readableTransactionDate(payment.dueDate)}</ThemedText>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two, maxWidth: '100%' }}>
-            <ThemedText type="smallBold" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 18, lineHeight: 24, flexShrink: 1, fontVariant: ['tabular-nums'], color: payment.dueDate < today ? theme.error : theme.paymentsDue }}>{formatAmount(payment.amount)}</ThemedText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'center', marginLeft: 'auto', gap: Spacing.two, maxWidth: '100%' }}>
+            <View style={{ flexShrink: 1, minWidth: 0, alignItems: 'flex-end', gap: Spacing.one }}>
+              <ThemedText type="smallBold" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 18, lineHeight: 24, fontVariant: ['tabular-nums'], color: payment.dueDate < today ? theme.error : theme.paymentsDue }}>{formatAmount(payment.amount)}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'right' }}>{readableTransactionDate(payment.dueDate)}</ThemedText>
+            </View>
             <Ionicons accessible={false} name="chevron-forward" size={14} color={theme.textSecondary} />
           </View>
         </View>

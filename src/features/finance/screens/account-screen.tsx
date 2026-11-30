@@ -100,7 +100,7 @@ export default function AccountScreen() {
             <View style={{ padding: 12, borderRadius: 18, backgroundColor: theme.backgroundElement, gap: 8 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
                 <ThemedText type="smallBold">Account transactions</ThemedText>
-                <ActionButton compact label="See all" disabled={locked} onPress={() => router.push({ pathname: '/transactions', params: { accountId: account.id } })} />
+                <ActionButton compact link label="See all" disabled={locked} onPress={() => router.push({ pathname: '/transactions', params: { accountId: account.id } })} />
               </View>
               {history.some((row) => row.type !== 'EXTERNAL') ? history.filter((row) => row.type !== 'EXTERNAL' && !row.exchangeParentId).slice(0, 5).map((row) => <TransactionRow key={row.id} transaction={row} showDate accountName={finance.accounts.find((item) => item.id === row.accountId)?.name ?? 'Unknown account'} destinationName={finance.accounts.find((item) => item.id === row.destinationAccountId)?.name} disabled={locked || (row.type === 'ADJUSTMENT' || row.type === 'EXTERNAL')} onEdit={() => router.push({ pathname: '/transaction', params: { id: row.id } })} />) : <ThemedText type="small" themeColor="textSecondary">No transactions for this account yet.</ThemedText>}
             </View>

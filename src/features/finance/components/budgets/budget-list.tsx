@@ -4,6 +4,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { ThemedText } from '@/components/themed-text';
 import type { budgetReport } from '../../domain/budgets';
 
+const BUDGET_GAP = 8;
+
 type Row = ReturnType<typeof budgetReport>['rows'][number];
 function MovingBudget({ y, active, order, children }: { y: number; active: boolean; order: string; children: ReactNode }) {
   const [position] = useState(() => new Animated.Value(0));
@@ -72,9 +74,9 @@ export function BudgetList({ rows, disabled, onReorder, onDraggingChange, render
   useEffect(() => () => { dragRef.current = null; gesture.current++; onDraggingChange?.(false); }, [onDraggingChange]);
   const projectedTops: Record<string, number> = {};
   let top = bounds.current[order[0]]?.top ?? 0;
-  for (const id of preview ?? order) { projectedTops[id] = top; top += (bounds.current[id]?.height ?? 0) + 12; }
-  return <View style={{ gap: 12 }}>
-    <View {...pan.panHandlers} onTouchEnd={() => finish.current(true)} onTouchCancel={() => finish.current(false)} style={{ gap: 12 }}>
+  for (const id of preview ?? order) { projectedTops[id] = top; top += (bounds.current[id]?.height ?? 0) + BUDGET_GAP; }
+  return <View style={{ gap: BUDGET_GAP }}>
+    <View {...pan.panHandlers} onTouchEnd={() => finish.current(true)} onTouchCancel={() => finish.current(false)} style={{ gap: BUDGET_GAP }}>
       {rows.map(row => {
         const active = drag?.id === row.category;
         const hold: NonNullable<React.ComponentProps<typeof Pressable>['onLongPress']> = event => {

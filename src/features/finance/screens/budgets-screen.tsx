@@ -624,7 +624,7 @@ export default function BudgetsScreen() {
               onPress={save}
             />
             <ActionButton
-              label="Cancel"
+              secondary label="Cancel"
               disabled={locked}
               onPress={() => {
                 if (!pending.current) {

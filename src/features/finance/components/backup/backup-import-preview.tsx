@@ -148,10 +148,10 @@ export function BackupImportPreview({ disabled = false, busy = false, onRestore:
         secureTextEntry autoCapitalize="none" autoCorrect={false} maxLength={128} editable={!locked}
         style={{ color: theme.text, borderColor: fieldErrors.password ? theme.error : theme.textSecondary, borderWidth: 1, borderRadius: 12, padding: 16, fontSize: 14 }} />
       <FieldError message={fieldErrors.password} />
-      <ActionButton label="Unlock and preview" disabled={locked} onPress={() => { void unlock(); }} />
+      <ActionButton primary label="Unlock and preview" disabled={locked} onPress={() => { void unlock(); }} />
     </> : null}
-    {preview ? <ActionButton label="Review backup" disabled={locked} onPress={openPreview} /> : null}
-    {selected || preview || working ? <ActionButton label={working ? 'Cancel preview' : 'Close preview'} disabled={restoring} onPress={clear} /> : null}
+    {preview ? <ActionButton primary label="Review backup" disabled={locked} onPress={openPreview} /> : null}
+    {selected || preview || working ? <ActionButton secondary label={working ? 'Cancel preview' : 'Close preview'} disabled={restoring} onPress={clear} /> : null}
     {message ? <ThemedText type="small" accessibilityLiveRegion="polite">{message}</ThemedText> : null}
   </>;
 }

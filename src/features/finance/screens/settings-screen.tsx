@@ -48,7 +48,7 @@ export default function SettingsScreen() {
     catch (cause) { showNotice(cause instanceof Error ? cause.message : 'Could not save Home visualizations.', true); }
     finally { visualizationPending.current = false; }
   }
-  const section = { padding: 14, borderRadius: 18, backgroundColor: theme.backgroundElement, gap: 8 };
+  const section = { padding: 16, borderRadius: 18, backgroundColor: theme.backgroundElement, gap: 8 };
   const pending = useRef(false);
   const [resetting, setResetting] = useState(false);
   function setError(message: string) { if (message) showNotice(message, true); }
@@ -99,7 +99,7 @@ export default function SettingsScreen() {
         const checked = homeVisualizations.includes(option.id);
         return <Pressable key={option.id} accessibilityRole="checkbox" accessibilityLabel={option.label} accessibilityHint={option.description} accessibilityState={{ checked, disabled: busy }} disabled={busy}
           onPress={() => { void saveVisualizations(checked ? homeVisualizations.filter(value => value !== option.id) : [...homeVisualizations, option.id]); }}
-          style={{ minHeight: 48, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10, opacity: busy ? 0.5 : 1 }}>
+          style={{ minHeight: 48, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: busy ? 0.5 : 1 }}>
           <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={20} color={checked ? theme.accent : theme.textSecondary} />
           <View style={{ flex: 1, gap: 2, paddingVertical: 8 }}><ThemedText type="smallBold">{option.label}</ThemedText><ThemedText type="small" themeColor="textSecondary">{option.description}</ThemedText></View>
         </Pressable>;
@@ -110,12 +110,12 @@ export default function SettingsScreen() {
     <Modal visible={nameOpen} transparent animationType="fade" onRequestClose={() => { if (!namePending.current) setNameOpen(false); }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: theme.overlay, justifyContent: 'center', padding: 24 }}>
         <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={{ flexShrink: 1, width: '100%', maxWidth: 420, alignSelf: 'center' }} contentContainerStyle={{ paddingVertical: 12 }}>
-        <View accessibilityViewIsModal style={{ backgroundColor: theme.backgroundElement, borderRadius: 20, padding: 20, gap: 12, width: '100%', maxWidth: 420, alignSelf: 'center' }}>
+        <View accessibilityViewIsModal style={{ backgroundColor: theme.backgroundElement, borderRadius: 20, padding: 20, gap: 8, width: '100%', maxWidth: 420, alignSelf: 'center' }}>
           <ThemedText type="smallBold" accessibilityRole="header">Your name</ThemedText>
           {nameError ? <ThemedText type="small" accessibilityRole="alert" themeColor="error">{nameError}</ThemedText> : null}
-          <TextInput ref={nameInput} selectionColor={theme.accent} cursorColor={theme.accent} selectionHandleColor={theme.accent} underlineColorAndroid="transparent" accessibilityLabel="Your name" value={name} maxLength={50} editable={!savingName && !busy} onChangeText={(value) => { setName(value); setNameError(''); }} autoCapitalize="words" placeholder="Your name" placeholderTextColor={theme.textSecondary} style={{ backgroundColor: theme.backgroundInput, color: theme.text, fontSize: 12, borderWidth: 1, borderColor: nameError ? theme.error : theme.controlBorder, borderRadius: 12, padding: 14 }} />
+          <TextInput ref={nameInput} selectionColor={theme.accent} cursorColor={theme.accent} selectionHandleColor={theme.accent} underlineColorAndroid="transparent" accessibilityLabel="Your name" value={name} maxLength={50} editable={!savingName && !busy} onChangeText={(value) => { setName(value); setNameError(''); }} autoCapitalize="words" placeholder="Your name" placeholderTextColor={theme.textSecondary} style={{ backgroundColor: theme.backgroundInput, color: theme.text, fontSize: 12, borderWidth: 1, borderColor: nameError ? theme.error : theme.controlBorder, borderRadius: 12, padding: 16 }} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <View style={{ flex: 1 }}><ActionButton label="Cancel" disabled={savingName || busy} onPress={() => setNameOpen(false)} /></View>
+            <View style={{ flex: 1 }}><ActionButton secondary label="Cancel" disabled={savingName || busy} onPress={() => setNameOpen(false)} /></View>
             <View style={{ flex: 1 }}><ActionButton primary label={savingName ? 'Saving...' : 'Save'} disabled={savingName || busy} onPress={() => { void saveName(); }} /></View>
           </View>
         </View>
@@ -134,7 +134,7 @@ export default function SettingsScreen() {
     </View><View style={section}>
     <ThemedText type="smallBold" accessibilityRole="header">Reset App</ThemedText>
     <ThemedText type="small" themeColor="textSecondary">Permanently clear Kuwenta records on this device and restart with Cash at zero. Export a backup above before resetting. There is no Undo.</ThemedText>
-    <ActionButton label={resetting ? 'Resetting...' : 'Reset all data'} disabled={busy || resetting} onPress={confirmReset} />
+    <ActionButton destructive icon="trash-outline" label={resetting ? 'Resetting...' : 'Reset all data'} disabled={busy || resetting} onPress={confirmReset} />
 
     </View>
     <ThemedText type="smallBold" accessibilityRole="header">About Kuwenta</ThemedText>

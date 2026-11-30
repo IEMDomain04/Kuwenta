@@ -64,8 +64,8 @@ export function InsightsSheet({ visible, insights, onClose, title = 'Your money,
                 <ThemedText type="smallBold">What this means</ThemedText>
                 <ThemedText type="small">{conceal(insight.meaning ?? insight.message)}</ThemedText>
               </View>
-              {insight.action ? <Pressable accessibilityRole="button" onPress={review} style={{ width: '100%', minHeight: 48, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'space-between', padding: 16, borderRadius: 12, backgroundColor: theme.background }}>
-                <ThemedText type="smallBold" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ flex: 1, minWidth: 0, fontSize: 13, color: accent }}>{insight.action.label}</ThemedText><Ionicons accessible={false} name="arrow-forward" size={18} color={accent} />
+              {insight.action ? <Pressable accessibilityRole="button" onPress={review} style={{ width: '100%', minHeight: 48, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'space-between', padding: 16, borderRadius: 12, backgroundColor: theme.secondaryBackground }}>
+                <ThemedText type="smallBold" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ flex: 1, minWidth: 0, fontSize: 13, color: theme.text }}>{insight.action.label}</ThemedText><Ionicons accessible={false} name="arrow-forward" size={18} color={accent} />
               </Pressable> : null}
             </> : insights.slice(0, 5).map((item, index) => <Pressable key={item.message} accessibilityRole="button" accessibilityHint="Opens the supporting figures and explanation" onPress={() => { setCalculationFor(null); setSelected(item.message); }} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: index === 0 ? 16 : 4, paddingVertical: index === 0 ? 16 : 8, borderRadius: index === 0 ? 16 : 0, backgroundColor: index === 0 ? theme.background : undefined, opacity: pressed ? 0.7 : 1 })}>
               <Ionicons accessible={false} name={item.icon} size={index === 0 ? 22 : 18} color={theme[insightAccent(item)]} style={{ marginTop: 2 }} />

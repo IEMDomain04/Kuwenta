@@ -54,7 +54,7 @@ export function SpendingTrend({ days, period, transactions = [], now = new Date(
   const dateLabel = (date?: string) => date ? new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(date + 'T12:00:00Z')) : '';
   const point = (index: number, amount: number) => ({ x: 8 + index / Math.max(1, days.length - 1) * 284, y: 110 - amount / Math.max(1, maximum) * 100 });
   function choose(date: string) { setSelectedDate(value => value === date ? '' : date); }
-  return <View style={{ backgroundColor: theme.backgroundElement, borderRadius: 20, padding: 14, gap: 10 }}>
+  return <View style={{ backgroundColor: theme.backgroundElement, borderRadius: 20, padding: 16, gap: 8 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <ThemedText type="smallBold" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ flex: 1 }}>Spending trend</ThemedText>
       <ThemedText type="small" numberOfLines={1} themeColor="textSecondary" style={{ fontSize: 10, lineHeight: 14, flexShrink: 1, textAlign: 'right' }}>{periodLabel}</ThemedText>
@@ -114,7 +114,7 @@ export function IncomeExpenseChart({ income, expenses }: { income: number; expen
   const theme = useTheme();
   const { formatAmount: formatMoney } = useAmountVisibility();
   const maximum = Math.max(1, income, expenses);
-  return <View style={{ backgroundColor: theme.backgroundElement, borderRadius: 20, padding: 14, gap: 12 }}>
+  return <View style={{ backgroundColor: theme.backgroundElement, borderRadius: 20, padding: 16, gap: 8 }}>
     <ThemedText type="smallBold" accessibilityRole="header">Income vs. expenses</ThemedText>
     {[{ label: 'Income', amount: income, color: theme.income }, { label: 'Expenses', amount: expenses, color: theme.expense }].map(row => <View key={row.label} style={{ gap: 6 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}><ThemedText type="small">{row.label}</ThemedText><ThemedText type="smallBold">{formatMoney(row.amount, true)}</ThemedText></View>

@@ -75,8 +75,10 @@ export function ConfirmationProvider({ children }: { children: ReactNode }) {
             </View> : null}
           </ScrollView>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            {[cancel, action].map((button, index) => button ? <Pressable key={index} accessibilityRole="button" accessibilityLabel={button.text} onPress={() => choose(button)} style={({ pressed }) => ({ flex: 1, minHeight: 48, borderRadius: 14, padding: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: index === 0 ? theme.backgroundSelected : destructive ? theme.error : theme.accentPressed, opacity: pressed ? 0.7 : 1 })}>
-              <ThemedText type="smallBold" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ textAlign: 'center', color: index === 0 ? theme.text : theme.onAccent }}>{button.text}</ThemedText>
+            {[cancel, action].map((button, index) => button ? <Pressable key={index} accessibilityRole="button" accessibilityLabel={button.text} onPress={() => choose(button)} style={({ pressed }) => ({ flex: 1, minHeight: 48, paddingVertical: 4, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+              <View style={{ alignSelf: 'stretch', minHeight: 40, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: index === 0 ? theme.secondaryBackground : destructive ? theme.error : theme.accentPressed }}>
+                <ThemedText type="smallBold" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ textAlign: 'center', color: index === 0 ? theme.text : theme.onAccent }}>{button.text}</ThemedText>
+              </View>
             </Pressable> : null)}
           </View>
         </View> : null}

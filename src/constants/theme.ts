@@ -19,6 +19,7 @@ const palette = {
   success: '#406E48', successSurface: '#EDF3EC',
   info: '#456579', infoSurface: '#EEF3F6',
   error: '#B74450', errorSurface: '#FAEFF0',
+  secondaryBackground: '#DDE3DC',
   disabledBackground: '#EDF0EC', disabledText: '#58665C',
   overlay: '#17221B66',
 } as const;
@@ -36,6 +37,7 @@ const darkPalette = {
   success: '#9BC5A0', successSurface: '#25382B',
   info: '#A3BDCF', infoSurface: '#27343F',
   error: '#ECA0A8', errorSurface: '#38292E',
+  secondaryBackground: '#334038',
   disabledBackground: '#29342D', disabledText: '#A4B1A7', overlay: '#00000099',
 } as const;
 export const Colors = { light: palette, dark: darkPalette } as const;

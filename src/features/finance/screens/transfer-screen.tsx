@@ -187,7 +187,7 @@ export default function TransferScreen() {
       {after !== undefined && after < 0 ? <ThemedText type="small" accessibilityRole="alert" themeColor="warning">Warning: this account will have a negative balance.</ThemedText> : null}
 
       <ActionButton primary label={saving ? 'Saving...' : editing ? 'Save changes' : 'Save transfer'} disabled={formLocked || rejected} onPress={save} />
-      <ActionButton label="Cancel" disabled={locked} onPress={() => { if (!pending.current) { if (router.canGoBack()) router.back(); else router.replace('/'); } }} />
+      <ActionButton secondary label="Cancel" disabled={locked} onPress={() => { if (!pending.current) { if (router.canGoBack()) router.back(); else router.replace('/'); } }} />
       </View>}
       <SelectionSheet visible={Boolean(picker) && (!editing || Boolean(original))} title={picker === 'from' ? 'From' : 'To'} selected={external === (picker === 'from' ? 'increase' : 'decrease') ? 'external' : picker === 'from' ? accountId : destinationId} disabled={formLocked} options={[...finance.accounts.filter((row) => !row.archived).map((row) => ({ value: row.id, label: row.name, leading: <AccountIcon account={row} color={theme.textSecondary} /> })), { value: 'external', label: picker === 'from' ? 'External source' : 'External destination' }]} onClose={() => setPicker(null)} onSelect={(value) => {
         setFieldErrors({}); setError('');

@@ -33,7 +33,7 @@ export default function AccountsScreen() {
         <Ionicons name="add" size={16} color={theme.accent} /><ThemedText type="smallBold" themeColor="accent">Add account</ThemedText>
       </Pressable>} floatingAction={<AddTransactionButton disabled={busy} />}>
     <LinearGradient colors={[theme.backgroundSelected, theme.background]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 12, borderRadius: 22, gap: 8 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ width: 80, alignSelf: 'stretch', justifyContent: 'center', paddingTop: 28 }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Explain Total and Available Money" onPress={() => setDetails('money')} style={({ pressed }) => ({ position: 'absolute', top: -8, left: -8, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
             <Ionicons name="help-circle-outline" size={16} color={theme.accent} />
@@ -50,7 +50,7 @@ export default function AccountsScreen() {
         </View>
       </View>
     </LinearGradient>
-    {money && money.insights.length > 0 ? <Pressable accessibilityRole="button" accessibilityLabel="View account insights" accessibilityHint="Opens relevant account feedback" onPress={() => setDetails('insights')} style={({ pressed }) => ({ padding: 14, borderRadius: 18, backgroundColor: theme.backgroundElement, gap: 6, opacity: pressed ? 0.7 : 1 })}>
+    {money && money.insights.length > 0 ? <Pressable accessibilityRole="button" accessibilityLabel="View account insights" accessibilityHint="Opens relevant account feedback" onPress={() => setDetails('insights')} style={({ pressed }) => ({ padding: 16, borderRadius: 18, backgroundColor: theme.backgroundElement, gap: 6, opacity: pressed ? 0.7 : 1 })}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Ionicons name={money.insightDetails[0].icon} size={18} color={theme[insightAccent(money.insightDetails[0])]} /><ThemedText type="smallBold" style={{ flex: 1 }}>Account insight</ThemedText>
         <Ionicons name="chevron-forward" size={14} color={theme.textSecondary} />
@@ -62,12 +62,12 @@ export default function AccountsScreen() {
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: theme.overlay }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close details" onPress={() => setDetails(null)} style={{ flex: 1 }} />
         <SafeAreaView edges={['bottom', 'left', 'right']} style={{ maxHeight: '80%', borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: theme.backgroundElement }}>
-          <View accessibilityViewIsModal style={{ padding: 16, gap: 12 }}>
+          <View accessibilityViewIsModal style={{ padding: 16, gap: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <ThemedText type="smallBold" accessibilityRole="header" style={{ flex: 1 }}>Your recorded money</ThemedText>
               <Pressable accessibilityRole="button" accessibilityLabel="Close details" onPress={() => setDetails(null)} style={{ width: 44, height: 44, justifyContent: 'center', alignItems: 'center' }}><Ionicons name="close" size={20} color={theme.text} /></Pressable>
             </View>
-            <ScrollView style={{ maxHeight: height * 0.5 }} contentContainerStyle={{ gap: 12, paddingBottom: 12 }}>
+            <ScrollView style={{ maxHeight: height * 0.5 }} contentContainerStyle={{ gap: 8, paddingBottom: 16 }}>
               <>
                 <ThemedText type="small">Total Money adds every account balance, including savings and archived accounts.</ThemedText>
                 <ThemedText type="small">Available Money adds the accounts marked below as included. Budgets and upcoming bills do not automatically reserve this money.</ThemedText>

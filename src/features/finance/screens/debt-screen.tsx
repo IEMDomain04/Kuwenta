@@ -176,7 +176,7 @@ export default function DebtScreen() {
           {after !== undefined ? <ThemedText type="small">Account balance after saving: {formatMoney(after)}</ThemedText> : null}
           {after !== undefined && after < 0 ? <ThemedText type="small" themeColor="warning">This will leave a negative account balance.</ThemedText> : null}
           <ActionButton primary label={working ? 'Saving...' : correction ? 'Save correction' : debt && mode==='addition' ? 'Save borrowing' : debt ? 'Save repayment' : 'Save debt'} disabled={locked || Boolean(errors.amount)} onPress={()=>{void save();}} />
-          {!debt || mode!=='repayment' ? <ActionButton label="Cancel" disabled={locked} onPress={()=>{if(!pending.current){if(debt)changeMode('repayment');else leave();}}} /> : null}
+          {!debt || mode!=='repayment' ? <ActionButton secondary label="Cancel" disabled={locked} onPress={()=>{if(!pending.current){if(debt)changeMode('repayment');else leave();}}} /> : null}
         </View> : null}
         {debt ? <View style={{gap:10}}>
           <ThemedText type="smallBold">Borrowing history</ThemedText>

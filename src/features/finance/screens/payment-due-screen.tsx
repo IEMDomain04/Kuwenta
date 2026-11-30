@@ -90,8 +90,8 @@ export default function PaymentDueScreen() {
     </>:<TransactionDateTime dateLabel="When did you pay?" date={date} time={time} disabled={locked} onDateChange={setDate} onTimeChange={setTime}/>}
 
     <ActionButton primary disabled={locked || (paying && !!original && !!original.completed)} label={paying?'Confirm paid':'Save payment'} onPress={()=>{void save();}}/>
-    {paying?<ActionButton disabled={locked} label="Skip this payment" onPress={skip}/>:null}
-    <ActionButton disabled={locked} label="Cancel" onPress={leave}/>
+    {paying?<ActionButton bordered icon="play-skip-forward-outline" disabled={locked} label="Skip this payment" onPress={skip}/>:null}
+    <ActionButton disabled={locked} secondary label="Cancel" onPress={leave}/>
     <SelectionSheet visible={picker!==null} title={picker==='account'?'Paying account':picker==='category'?'Expense category':'Repeat'} disabled={locked} selected={picker==='account'?accountId:picker==='category'?category:frequency} options={picker==='account'?active.map(row=>({value:row.id,label:row.name})):picker==='category'?PAYMENT_CATEGORIES.map(value=>({value,label:value})):[{value:'once',label:'One-time'},{value:'monthly',label:'Monthly'}]} onSelect={value=>{if(picker==='account')setAccountId(value);else if(picker==='category')setCategory(value);else setFrequency(value as PaymentDue['frequency']);}} onClose={()=>setPicker(null)}/>
 
   </FinanceScreen></KeyboardAvoidingView>;

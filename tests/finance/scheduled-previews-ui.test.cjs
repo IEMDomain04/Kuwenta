@@ -27,10 +27,14 @@ function harness(hidden=false){
 }
 const texts=nodes=>JSON.stringify(nodes.filter(node=>node.type==='Text').map(node=>node.props.children));
 
-test('income preview shows overdue income, opens its Plans section and never records receipt',()=>{
+test('income preview opens its own schedule and View all opens Plans without recording receipt',()=>{
  const h=harness(),before=JSON.stringify(h.finance);const nodes=h.render('NextIncomePreview');
- assert.match(texts(nodes),/Expected yesterday/);nodes.find(node=>node.props.accessibilityLabel==='View scheduled income').props.onPress();
- assert.equal(h.navigation[0].params.section,'income');assert.equal(JSON.stringify(h.finance),before);
+ assert.match(texts(nodes),/Expected yesterday/);
+ nodes.find(node=>node.props.accessibilityLabel==='View income Monthly salary').props.onPress();
+ assert.equal(h.navigation[0].pathname,'/scheduled-income');assert.equal(h.navigation[0].params.id,'salary');
+ assert.equal(h.navigation[0].params.receive,undefined);
+ nodes.find(node=>node.props.accessibilityLabel==='View all scheduled income').props.onPress();
+ assert.equal(h.navigation[1].params.section,'income');assert.equal(JSON.stringify(h.finance),before);
 });
 
 test('payment preview limits rows and opens payment review while View all selects the payments section',()=>{

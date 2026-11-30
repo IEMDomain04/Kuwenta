@@ -7,7 +7,7 @@ function harness({ deferredMeasurements = false, failFirst = false } = {}) {
   const hooks = []; let cursor = 0;
   const saved = [], scrolling = [], measurements = [];
   const rows = ['Meals','Snacks','Groceries'].map(category => ({category,limitAmount:10000}));
-  const heights = [80,120,100], tops = [0,92,224];
+  const heights = [80,120,100], tops = [0,88,216];
   const state = initial => { const index = cursor++; if (!(index in hooks)) hooks[index] = typeof initial === 'function' ? initial() : initial; return [hooks[index], value => {hooks[index] = value;}]; };
   const jsx = (type, props) => ({type,props});
   const sandbox = {exports:{},require(name) {
@@ -34,7 +34,7 @@ test('budget drag previews variable-height neighbors and saves only on release',
   const h=harness(); let {handles,pan}=h.render();
   handles[0].onLongPress({nativeEvent:{pageY:40}});
   ({pan}=h.render()); pan.onPanResponderMove(null,{moveY:274});
-  assert.deepEqual(h.render().positions,[234,-92,-92]);
+  assert.deepEqual(h.render().positions,[234,-88,-88]);
   assert.deepEqual(h.saved,[]);
   pan.onPanResponderRelease();
   assert.deepEqual(h.saved,[['Snacks','Groceries','Meals']]);

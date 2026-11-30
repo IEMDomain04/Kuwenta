@@ -120,9 +120,9 @@ export function AccountManager({ accountId, onClose, initialPurpose = 'spending'
   const previewText = dark ? '#082417' : '#FFFFFF';
   const previewColor = accountCardColor(editor ?? { purpose: initialPurpose }, dark);
   const inputStyle = { backgroundColor: theme.backgroundInput, color: theme.text, borderWidth: 1, borderColor: theme.controlBorder, borderRadius: 12, padding: 12, fontSize: 12 };
-  return <View style={{ gap: 12 }}>
+  return <View style={{ gap: 16 }}>
     <ThemedText type="smallBold" accessibilityRole="header">Accounts | PHP</ThemedText>
-    {editor ? <View style={{ padding: 14, borderRadius: 18, backgroundColor: theme.backgroundElement, gap: 10 }}>
+    {editor ? <View style={{ padding: 16, borderRadius: 18, backgroundColor: theme.backgroundElement, gap: 8 }}>
       <ThemedText type="smallBold">{editor.id ? 'Edit account' : 'Add account'}</ThemedText>
       <View accessibilityLabel="Account card preview" style={{ padding: 16, minHeight: 150, borderRadius: 20, backgroundColor: previewColor, gap: 12, boxShadow: '0 3px 8px rgba(20, 36, 67, 0.08)' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -174,12 +174,12 @@ export function AccountManager({ accountId, onClose, initialPurpose = 'spending'
       <ThemedText type="small" themeColor="textSecondary">A starting balance adjustment, separate from income.</ThemedText>
       </>}
       <ActionButton primary label={working ? 'Saving...' : editor.id ? 'Save changes' : 'Save account'} disabled={locked || rejected} onPress={review} />
-      <ActionButton label="Cancel" disabled={locked} onPress={() => { if (!pending.current) { setEditor(null); setError(''); newId.current = undefined; onClose?.(); } }} />
+      <ActionButton secondary label="Cancel" disabled={locked} onPress={() => { if (!pending.current) { setEditor(null); setError(''); newId.current = undefined; onClose?.(); } }} />
     </View> : !onClose ? <ActionButton label="Add account" primary disabled={locked} onPress={() => edit()} /> : null}
     {(onClose ? editor ? [] : accounts.filter((account) => account.id === accountId) : accounts).map((account) => {
       const summary = calculateAccountSummary(account, transactions, month);
       const count = transactions.filter((row) => (row.accountId === account.id || row.destinationAccountId === account.id)).length;
-      return <View key={account.id} style={{ backgroundColor: theme.backgroundElement, borderRadius: 18, padding: 14, gap: 8 }}>
+      return <View key={account.id} style={{ backgroundColor: theme.backgroundElement, borderRadius: 18, padding: 16, gap: 8 }}>
         <ThemedText type="smallBold">{account.name}{account.archived ? ' | Archived' : ''}</ThemedText>
         <ThemedText style={{ fontSize: 22, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{formatMoney(summary.balance)}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">{account.purpose === 'spending' ? 'Spending' : 'Savings'} | {count} {count === 1 ? 'transaction' : 'transactions'}</ThemedText>
@@ -218,7 +218,7 @@ export function AccountManager({ accountId, onClose, initialPurpose = 'spending'
               {(['spending', 'savings'] as const).map((purpose) => <Pressable key={purpose} accessibilityRole="button" accessibilityState={{ selected: editor?.purpose === purpose, disabled: locked }} disabled={locked} onPress={() => {
                 if (editor && editor.purpose !== purpose) setEditor({ ...editor, purpose, includedInAvailable: purpose === 'spending' });
                 setPurposeOpen(false);
-              }} style={{ minHeight: 64, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: editor?.purpose === purpose ? theme.accent : theme.controlBorder, backgroundColor: editor?.purpose === purpose ? theme.incomeSurface : theme.backgroundElement, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              }} style={{ minHeight: 64, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: editor?.purpose === purpose ? theme.accent : theme.controlBorder, backgroundColor: editor?.purpose === purpose ? theme.incomeSurface : theme.backgroundElement, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Ionicons name={purpose === 'spending' ? 'wallet-outline' : 'shield-checkmark-outline'} size={22} color={theme.accent} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <ThemedText type="smallBold" numberOfLines={1} style={{ fontSize: 12, lineHeight: 17 }}>{purpose === 'spending' ? 'Spending' : 'Savings'}</ThemedText>

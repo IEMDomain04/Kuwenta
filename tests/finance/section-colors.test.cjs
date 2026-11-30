@@ -17,6 +17,8 @@ test('section accents are distinct and readable in light and dark mode',()=>{
    assert.ok(contrast(colors[key],colors.backgroundElement)>=4.5,mode+' '+key+' on card');
    assert.ok(contrast(colors[key],colors.backgroundSelected)>=3,mode+' '+key+' selected icon');
   }
+  assert.ok(contrast(colors.text,colors.secondaryBackground)>=4.5,mode+' cancel text');
+  assert.notEqual(colors.secondaryBackground,colors.background);
   assert.ok(contrast(colors.savings,colors.savingsSurface)>=4.5);
   assert.ok(contrast(colors.transfer,colors.transferSurface)>=4.5);
  }

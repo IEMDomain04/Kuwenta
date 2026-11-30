@@ -49,7 +49,7 @@ test('cancel and Android back never call the destructive action; deletion uses t
   const h = harness(true); let removed = 0, cancelled = 0;
   const ask = () => h.render().alert('Delete account?', 'Records will be removed.', [{ text: 'Cancel', style: 'cancel', onPress: () => cancelled++ }, { text: 'Delete', style: 'destructive', onPress: () => removed++ }]);
   ask(); let view = h.render();
-  assert.equal(view.button('Delete').props.style({ pressed: false }).backgroundColor, h.theme.error);
+  assert.equal(view.button('Delete').props.children.props.style.backgroundColor, h.theme.error);
   view.button('Cancel').props.onPress();
   assert.equal(cancelled, 1); assert.equal(removed, 0);
   ask(); view = h.render(); view.modal.props.onRequestClose();

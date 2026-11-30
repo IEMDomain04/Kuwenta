@@ -206,7 +206,7 @@ export function PeriodOverview({
   )
     return null;
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 16 }}>
       {needsHistory ? periodPicker : null}
       {showActivity || showSummary ? (
         <View
@@ -215,7 +215,7 @@ export function PeriodOverview({
           style={{
             flexDirection: paired ? "row" : "column",
             alignItems: "stretch",
-            gap: 10,
+            gap: 8,
           }}
         >
           {showActivity ? (

@@ -19,7 +19,7 @@ export function SavingsOverview({ compact = false, goalsOnly = false, reportingM
   try { savings = calculateSavings(accounts, transactions, month); }
   catch (cause) { error = cause instanceof Error ? cause.message : 'Could not calculate savings.'; }
   return <>
-    {!goalsOnly && <View style={{ padding: 14, borderRadius: 18, backgroundColor: theme.backgroundElement, gap: 10 }}>
+    {!goalsOnly && <View style={{ padding: 16, borderRadius: 18, backgroundColor: theme.backgroundElement, gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Ionicons name="wallet-outline" size={18} color={theme.savings} /><ThemedText type="smallBold" accessibilityRole="header" style={{ color: theme.savings }}>Savings</ThemedText></View>
       {savings ? <>
         <ThemedText type="small" themeColor="textSecondary">Current savings balance | All months</ThemedText>
@@ -35,10 +35,10 @@ export function SavingsOverview({ compact = false, goalsOnly = false, reportingM
         {savings.usesLegacyPurposes && <ThemedText type="small" themeColor="textSecondary">Older transfers use current account purposes for this report.</ThemedText>}
       </> : <ThemedText accessibilityRole="alert" style={{ color: theme.error, backgroundColor: theme.errorSurface }}>{error}</ThemedText>}
     </View>}
-    <View style={{ padding: 14, borderRadius: 18, backgroundColor: theme.backgroundElement, gap: 12 }}>
+    <View style={{ padding: 16, borderRadius: 18, backgroundColor: theme.backgroundElement, gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Ionicons name="flag-outline" size={18} color={theme.savings} /><ThemedText type="smallBold" accessibilityRole="header" style={{ color: theme.savings }}>Savings goals</ThemedText></View>
-        {compact && <ActionButton compact label="View all" disabled={busy} onPress={() => router.push("/goals")} />}
+        {compact && <ActionButton compact link label="View all" disabled={busy} onPress={() => router.push("/goals")} />}
         <ActionButton compact label="Add goal" disabled={busy} onPress={() => router.push('/goal')} />
       </View>
       {goals.length === 0 && <ThemedText type="small" themeColor="textSecondary">Set a target for a dedicated savings account.</ThemedText>}
@@ -47,7 +47,7 @@ export function SavingsOverview({ compact = false, goalsOnly = false, reportingM
         let progress: ReturnType<typeof calculateGoalProgress>;
         try { progress = calculateGoalProgress(goal, accounts, transactions); }
         catch (cause) { return <ThemedText key={goal.id} accessibilityRole="alert">{goal.name}: {cause instanceof Error ? cause.message : 'Could not calculate progress.'}</ThemedText>; }
-        return <View key={goal.id} style={{ gap: 8, borderTopWidth: 1, borderColor: theme.border, paddingTop: 12 }}>
+        return <View key={goal.id} style={{ gap: 8, borderTopWidth: 1, borderColor: theme.border, paddingTop: 8 }}>
           <ThemedText type="smallBold" numberOfLines={1} ellipsizeMode="tail">{goal.name}</ThemedText>
           <ThemedText type="small" numberOfLines={1} ellipsizeMode="tail" themeColor="textSecondary">{account.name}{account.archived ? ' | Archived' : ''}{goal.targetDate ? ' | Target ' + formatTransactionDateTime(goal.targetDate, '00:00:00').split(' · ')[0] : ''}</ThemedText>
           <ThemedText type="small" themeColor="savings">{formatMoney(progress.balance)} of {formatMoney(goal.targetAmount)}</ThemedText>

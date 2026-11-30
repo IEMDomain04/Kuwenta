@@ -56,8 +56,8 @@ export function TransactionDateTime({ dateLabel, dateError, timeError, dateOnly 
         minimumDate={new Date('1900-01-01T00:00:00+08:00')}
         maximumDate={new Date('9999-12-31T23:59:59+08:00')}
         onValueChange={(_event, value) => setPicker({ ...picker, value })} />
-      <ActionButton label="Confirm selection" disabled={disabled} onPress={() => { apply(picker.mode, picker.value); setPicker(null); }} />
-      <ActionButton label="Cancel selection" onPress={() => setPicker(null)} />
+      <ActionButton primary label="Confirm selection" disabled={disabled} onPress={() => { apply(picker.mode, picker.value); setPicker(null); }} />
+      <ActionButton secondary label="Cancel selection" onPress={() => setPicker(null)} />
     </View> : null}
   </>;
 }

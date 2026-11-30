@@ -84,8 +84,8 @@ export default function ScheduledIncomeScreen() {
     {selector('Receiving account',finance.accounts.find(row=>row.id===accountId)?.name ?? 'Choose an account','account')}
     {!receiving?<>{selector('Monthly payday','Day '+day,'day')}<ThemedText type="small" themeColor="textSecondary">Next expected: {readableTransactionDate(nextDate)}. For shorter months, payday falls on the last day.</ThemedText></>:<TransactionDateTime dateLabel="When did you receive it?" date={date} time={time} disabled={locked} onDateChange={setDate} onTimeChange={setTime}/>}
     <ActionButton primary disabled={locked || (receiving && !!original && (original.paused||original.nextDate>today.transactionDate))} label={receiving?'Confirm received':'Save schedule'} onPress={()=>{void save();}}/>
-    {receiving?<ActionButton disabled={locked} label="Skip this payday" onPress={skip}/>:null}
-    <ActionButton disabled={locked} label="Cancel" onPress={leave}/>
+    {receiving?<ActionButton bordered icon="play-skip-forward-outline" disabled={locked} label="Skip this payday" onPress={skip}/>:null}
+    <ActionButton disabled={locked} secondary label="Cancel" onPress={leave}/>
     <SelectionSheet visible={picker!==null} title={picker==='account'?'Receiving account':picker==='category'?'Income category':'Monthly payday'} disabled={locked} selected={picker==='account'?accountId:picker==='category'?category:String(day)} options={picker==='account'?active.map(row=>({value:row.id,label:row.name})):picker==='category'?CATEGORIES.INCOME.map(value=>({value,label:value})):Array.from({length:31},(_,i)=>({value:String(i+1),label:'Day '+(i+1)}))} onSelect={value=>{if(picker==='account')setAccountId(value);else if(picker==='category')setCategory(value);else setDay(Number(value));}} onClose={()=>setPicker(null)}/>
   </FinanceScreen></KeyboardAvoidingView>;
 }

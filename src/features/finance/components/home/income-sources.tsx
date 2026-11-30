@@ -17,7 +17,7 @@ export function IncomeSources({ transactions, start, end, label }: { transaction
   const [selected, setSelected] = useState(''); const [limit, setLimit] = useState(10);
   const report = useMemo(() => incomeSources(transactions, start, end), [transactions,start,end]);
   const records = selected ? transactions.filter(row => row.type === 'INCOME' && row.transactionDate >= start && row.transactionDate <= end && incomeCategory(row.category) === selected).slice().sort((a,b)=> b.transactionDate.localeCompare(a.transactionDate) || b.transactionTime.localeCompare(a.transactionTime)) : [];
-  return <View testID="income-sources" style={{ padding: 14, borderRadius: 20, backgroundColor: theme.backgroundElement, gap: 10 }}>
+  return <View testID="income-sources" style={{ padding: 16, borderRadius: 20, backgroundColor: theme.backgroundElement, gap: 8 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}><ThemedText type="smallBold">Income by source</ThemedText><ThemedText type="small" themeColor="textSecondary">{label}</ThemedText></View>
     <ThemedText type="smallBold">Recorded income: {formatAmount(report.total, true)}</ThemedText>
     {report.rows.map(row => {

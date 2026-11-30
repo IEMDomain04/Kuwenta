@@ -403,7 +403,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     padding: 10,
     borderRadius: 22,
-    gap: 10,
+    gap: 8,
   },
   mascot: { width: 80, height: 94, flexShrink: 0 },
   bubble: {
