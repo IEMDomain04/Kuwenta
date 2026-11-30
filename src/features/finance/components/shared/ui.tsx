@@ -101,8 +101,8 @@ export function AddTransactionButton({ disabled }: { disabled: boolean }) {
     { label: 'Quick Entry', description: 'Type a transaction', icon: 'create-outline', type: 'QUICK' },
   ] as const;
   return <>
-    <Pressable accessibilityRole="button" accessibilityLabel="Add money activity" disabled={disabled} accessibilityState={{ disabled, expanded: open }} onPress={() => setOpen(true)} style={({ pressed }) => ({ width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.accent, elevation: 4, opacity: disabled || pressed ? 0.5 : 1 })}><Ionicons name="add" size={30} color={theme.onAccent} /></Pressable>
-    <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+    {!open ? <Pressable accessibilityRole="button" accessibilityLabel="Add money activity" disabled={disabled} accessibilityState={{ disabled, expanded: open }} onPress={() => setOpen(true)} style={({ pressed }) => ({ width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.accent, elevation: 4, opacity: disabled || pressed ? 0.5 : 1 })}><Ionicons name="add" size={30} color={theme.onAccent} /></Pressable> : null}
+    <Modal visible={open} transparent animationType="none" onRequestClose={() => setOpen(false)}>
       <View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'flex-end', padding: 16, paddingBottom: insets.bottom + 80, backgroundColor: theme.overlay }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close actions" onPress={() => setOpen(false)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
         <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 300, padding: Spacing.two, borderRadius: 20, backgroundColor: theme.backgroundElement }}>
