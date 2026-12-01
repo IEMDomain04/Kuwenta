@@ -244,7 +244,7 @@ test('older exchange allocation survives unchanged edits and changes explicitly 
 });
 
 
-test('cash-out defaults to no fee, subtracts exact centavos and rejects fees that consume the amount',()=>{
+test('cash-out defaults to no fee, subtracts exact centavos and allows a fee equal to the amount and rejects larger fees',()=>{
  const accounts=[{...cash,openingBalance:500000},{...cash,id:'bank',name:'GCash',openingBalance:500000}];let saved;
  const h=harness('components/transactions/transaction-form.tsx',{accounts,onSubmit:value=>{saved=value;}});
  h.render().button('Category: Meals. Change category.').props.onPress();h.render().button('Cash-out (E-bank)').props.onPress();
@@ -252,7 +252,8 @@ test('cash-out defaults to no fee, subtracts exact centavos and rejects fees tha
  assert.equal(saved.exchange.received,200000);
  h.render().input('Fee in pesos').props.onValueChange('40.25');h.render().button('Save').props.onPress();
  assert.equal(saved.exchange.received,195975);assert.equal(saved.exchange.paid,200000);
- for(const invalid of ['2000','2001','-1','40.123']){
+ h.render().input('Fee in pesos').props.onValueChange('2000');h.render().button('Save').props.onPress();assert.equal(saved.exchange.received,0);
+ for(const invalid of ['2001','-1','40.123']){
   saved=undefined;h.render().input('Fee in pesos').props.onValueChange(invalid);h.render().button('Save').props.onPress();
   assert.equal(saved,undefined);assert.ok(h.notices.length);
  }
@@ -659,4 +660,35 @@ test('saving favorites immediately persists and shows success without another co
  assert.equal(h.notices.at(-1),'Favorites saved');
  assert.ok(!h.render().nodes.some(node=>node.props.testID==='favorites-save-confirmation'));
  assert.ok(h.render().button('Edit favorites'));
+});
+
+
+test('exchange editors offer all expense categories and can switch back to ordinary income or spending', () => {
+ const bank={...cash,id:'bank',name:'Bank'};
+ const api=require('../../.expo/finance-tests/domain/exchanges.js');
+ for(const kind of ['Service sale','E-bank Cash-in','E-bank Cash-out']) {
+  const rows=api.exchangeRecords('edit',api.exchangeDraft('bank',{kind,paid:9500,received:9000,receivedAccountId:'cash',extraAccountId:'bank',earningsConfirmed:true},'2026-10-13','12:00:00'),'2026-10-13T04:00:00.000Z');
+  let saved;
+  const h=harness('components/transactions/transaction-form.tsx',{accounts:[cash,bank],transactions:rows,params:{original:rows[0]},onSubmit:value=>saved=value});
+  h.render().button('Category: '+api.exchangeLabel(kind)+'. Change category.').props.onPress();
+  assert.ok(h.render().button('Meals')); assert.ok(h.render().button('Groceries'));
+  h.render().button('Meals').props.onPress(); h.render().button('Save changes').props.onPress();
+  assert.equal(saved.type,'EXPENSE'); assert.equal(saved.category,'Meals'); assert.equal(saved.exchange,undefined);
+  assert.equal(h.render().button('Income').props.disabled,false);
+  h.render().button('Income').props.onPress(); h.render().button('Save changes').props.onPress();
+  assert.equal(saved.type,'INCOME'); assert.equal(saved.exchange,undefined);
+ }
+});
+
+test('regular transaction editing can choose exchanges and explicitly enter zero on one side', () => {
+ const bank={...cash,id:'bank',name:'Bank'};
+ for(const [category,paid,received] of [['Service exchange','95','0'],['Service exchange','0','100'],['Cash-in (E-bank)','95','0'],['Cash-in (E-bank)','0','100'],['Cash-out (E-bank)','0','100']]) {
+  let saved;
+  const original=record();
+  const h=harness('components/transactions/transaction-form.tsx',{accounts:[cash,bank],transactions:[original],params:{original},onSubmit:value=>saved=value});
+  h.render().button('Category: Food. Change category.').props.onPress(); h.render().button(category).props.onPress();
+  h.render().input('Amount paid in pesos').props.onValueChange(paid); h.render().input('Amount received in pesos').props.onValueChange(received);
+  h.render().button('Save changes').props.onPress();
+  assert.ok(saved); assert.equal(saved.exchange.paid,Number(paid)*100); assert.equal(saved.exchange.received,Number(received)*100);
+ }
 });

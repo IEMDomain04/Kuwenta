@@ -161,7 +161,7 @@ export function parseExcelBackup(bytes: Uint8Array): FinanceBackup {
         }
         if (kind === 'money') {
           if (typeof value !== 'number' && typeof value !== 'string') throw new Error('Invalid amount in Excel backup.');
-          record[key] = parseMoney(String(value), { allowNegative: key === 'openingBalance', allowZero: key === 'openingBalance' });
+          record[key] = parseMoney(String(value), { allowNegative: key === 'openingBalance', allowZero: key === 'openingBalance' || table.name === 'Transactions' && key === 'amount' });
         } else if (kind === 'json') {
           if (typeof value !== 'string') throw new Error('Invalid exchange details in Excel backup.');
           try { record[key] = JSON.parse(value); } catch { throw new Error('Invalid exchange details in Excel backup.'); }

@@ -6,7 +6,8 @@ export function exchangeKind(label: string): Exchange['kind'] | undefined { retu
 export function validateExchange(draft: TransactionDraft): void {
   const e = draft.exchange;
   if (e && Object.keys(e).some(key=>!['kind','paid','received','receivedAccountId','extraAccountId','earningsConfirmed'].includes(key))) throw new Error('Unsupported exchange details.');
-  if (!e || !EXCHANGE_CATEGORIES.includes(e.kind) || !Number.isSafeInteger(e.paid) || e.paid <= 0 || !Number.isSafeInteger(e.received) || e.received <= 0 || typeof e.earningsConfirmed !== 'boolean') throw new Error('Enter valid paid and received amounts.');
+  if (!e || !EXCHANGE_CATEGORIES.includes(e.kind) || !Number.isSafeInteger(e.paid) || e.paid < 0 || !Number.isSafeInteger(e.received) || e.received < 0 || typeof e.earningsConfirmed !== 'boolean') throw new Error('Enter valid paid and received amounts.');
+  if (e.paid === 0 && e.received === 0) throw new Error('Enter an amount greater than zero on at least one side.');
   if (!e.receivedAccountId?.trim() || e.receivedAccountId === draft.accountId) throw new Error('Choose a different receiving account.');
   if (![draft.accountId, e.receivedAccountId].includes(e.extraAccountId)) throw new Error('Choose which account pays the fee or receives earnings.');
   if (e.kind !== 'Service sale' && e.received > e.paid && !e.earningsConfirmed) throw new Error('Confirm that the difference is service earnings.');

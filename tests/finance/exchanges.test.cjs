@@ -57,3 +57,18 @@ test('exchange summaries clearly label earnings fees and losses while equal exch
  assert.equal(exchangeSummary({...exchange,kind:'E-bank Cash-in',received:9000}),'Fee: '+formatMoney(500,true));
  assert.equal(exchangeSummary({...exchange,received:9500}),formatMoney(9500,true));
 });
+
+
+test('zero on one exchange side changes only the account that actually moves money', () => {
+ for (const kind of ['Service sale','E-bank Cash-in','E-bank Cash-out']) for (const [paid,received] of [[9500,0],[0,10000]]) {
+  const records=rows(kind,'bank','cash',paid,received,received>paid?'cash':'bank',true);
+  validateExchangeLinks(records);
+  const report=calculateFinanceSummary(accounts,records,'2026-10');
+  assert.equal(report.balance,500000+received);
+  const bank=require('../../.expo/finance-tests/domain/calculations.js').calculateAccountSummary(accounts[1],records,'2026-10');
+  assert.equal(bank.balance,500000-paid);
+  assert.equal(report.monthlyIncome,Math.max(0,received-paid)); assert.equal(report.monthlyExpenses,Math.max(0,paid-received));
+ }
+ assert.throws(()=>rows('Service sale','bank','cash',0,0),/at least one side/);
+ for(const bad of [-1,NaN,Infinity,0.1]) assert.throws(()=>rows('Service sale','bank','cash',bad,100));
+});

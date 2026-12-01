@@ -64,7 +64,8 @@ export async function updateTransaction(db: FinanceDatabase, id: string, draft: 
     validateDraft(draft, await getAccount(transaction, draft.accountId), draft.type === 'TRANSFER' ? await getAccount(transaction, draft.destinationAccountId!) : undefined);
     const original = await getTransaction(transaction, id);
     if (!original) throw new Error('Transaction no longer exists.');
-    if (original.exchange || original.exchangeParentId) throw new Error('Edit this through its linked exchange.');
+    if (original.exchangeParentId) throw new Error('Edit this through its linked exchange.');
+    if (original.type === 'EXTERNAL') throw new Error('Edit this through its external movement.');
     if (original.type === 'ADJUSTMENT') throw new Error('Use Edit account to make another balance correction.');
     if ((await getAccount(transaction, original.accountId)).archived) throw new Error('Unarchive the original account before editing its transactions.');
     if (original.type === 'TRANSFER' && (await getAccount(transaction, original.destinationAccountId!)).archived) throw new Error('Unarchive the original destination before editing this transfer.');
@@ -72,7 +73,8 @@ export async function updateTransaction(db: FinanceDatabase, id: string, draft: 
     const sourcePurpose = draft.type === 'TRANSFER' ? unchangedEndpoints ? original.sourcePurpose ?? null : (await getAccount(transaction, draft.accountId)).purpose : null;
     const destinationPurpose = draft.type === 'TRANSFER' ? unchangedEndpoints ? original.destinationPurpose ?? null : (await getAccount(transaction, draft.destinationAccountId!)).purpose : null;
     const updatedAt = [new Date().toISOString(), original.updatedAt].sort().at(-1)!;
-    await transaction.runAsync('UPDATE transactions SET type = ?, accountId = ?, amount = ?, category = ?, transactionDate = ?, transactionTime = ?, notes = ?, updatedAt = ?, destinationAccountId = ?, sourcePurpose = ?, destinationPurpose = ? WHERE id = ?',
+    if (original.exchange) await transaction.runAsync('DELETE FROM transactions WHERE exchangeParentId = ?', id);
+    await transaction.runAsync('UPDATE transactions SET type = ?, accountId = ?, amount = ?, category = ?, transactionDate = ?, transactionTime = ?, notes = ?, updatedAt = ?, destinationAccountId = ?, sourcePurpose = ?, destinationPurpose = ?, exchange = NULL, exchangeParentId = NULL WHERE id = ?',
       draft.type, draft.accountId, draft.amount, draft.category, draft.transactionDate, draft.transactionTime, draft.notes ?? null, updatedAt, draft.destinationAccountId ?? null, sourcePurpose, destinationPurpose, id);
     saved = await getTransaction(transaction, id) ?? undefined;
     if (!saved) throw new Error('Could not retrieve the updated transaction.');
@@ -176,18 +178,19 @@ async function saveExchange(db: FinanceDatabase, id: string, draft: TransactionD
   await db.withExclusiveTransactionAsync(async transaction => {
     const original = await getTransaction(transaction,id);
     if (!editing && original) { if (!original.exchange) throw new Error('Submission ID is already in use.'); saved=original; return; }
-    if (editing && !original?.exchange) throw new Error('Exchange no longer exists.');
+    if (editing && !original) throw new Error('Transaction no longer exists.');
+    if (original && (original.exchangeParentId || original.type === 'ADJUSTMENT' || original.type === 'EXTERNAL')) throw new Error('Edit this through its original movement.');
     const accounts = await listAccounts(transaction);
-    for (const accountId of new Set([draft.accountId,draft.exchange!.receivedAccountId,...(original?.exchange ? [original.accountId,original.exchange.receivedAccountId] : [])])) {
+    for (const accountId of new Set([draft.accountId,draft.exchange!.receivedAccountId,...(original ? [original.accountId, ...(original.destinationAccountId ? [original.destinationAccountId] : [])] : [])])) {
       const account=accounts.find(account=>account.id===accountId); if (!account || account.archived) throw new Error('Choose active accounts, or unarchive the original accounts before editing.');
     }
     const now=[new Date().toISOString(),original?.updatedAt ?? ''].sort().at(-1)!;
     const records=exchangeRecords(id,draft,original?.createdAt ?? now,now);
-    if (editing) await transaction.runAsync('DELETE FROM transactions WHERE id = ?',id);
+    if (editing) await transaction.runAsync('DELETE FROM transactions WHERE exchangeParentId = ?',id);
     for (const row of records) {
       validateDraft(row as TransactionDraft,accounts.find(account=>account.id===row.accountId)!,accounts.find(account=>account.id===row.destinationAccountId));
       if (row.type==='TRANSFER') { row.sourcePurpose=(original?.accountId===row.accountId ? original.sourcePurpose : undefined) ?? accounts.find(account=>account.id===row.accountId)!.purpose; row.destinationPurpose=(original && original.destinationAccountId===row.destinationAccountId ? original.destinationPurpose : undefined) ?? accounts.find(account=>account.id===row.destinationAccountId)!.purpose; }
-      await transaction.runAsync('INSERT INTO transactions(id,accountId,type,amount,category,transactionDate,transactionTime,notes,createdAt,updatedAt,destinationAccountId,sourcePurpose,destinationPurpose,exchange,exchangeParentId) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',row.id,row.accountId,row.type,row.amount,row.category,row.transactionDate,row.transactionTime,row.notes ?? null,row.createdAt,row.updatedAt,row.destinationAccountId ?? null,row.sourcePurpose ?? null,row.destinationPurpose ?? null,row.exchange ? JSON.stringify(row.exchange) : null,row.exchangeParentId ?? null);
+      await transaction.runAsync('INSERT INTO transactions(id,accountId,type,amount,category,transactionDate,transactionTime,notes,createdAt,updatedAt,destinationAccountId,sourcePurpose,destinationPurpose,exchange,exchangeParentId) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)' + (row.id === id ? ' ON CONFLICT(id) DO UPDATE SET accountId=excluded.accountId,type=excluded.type,amount=excluded.amount,category=excluded.category,transactionDate=excluded.transactionDate,transactionTime=excluded.transactionTime,notes=excluded.notes,updatedAt=excluded.updatedAt,destinationAccountId=excluded.destinationAccountId,sourcePurpose=excluded.sourcePurpose,destinationPurpose=excluded.destinationPurpose,exchange=excluded.exchange,exchangeParentId=excluded.exchangeParentId' : ''),row.id,row.accountId,row.type,row.amount,row.category,row.transactionDate,row.transactionTime,row.notes ?? null,row.createdAt,row.updatedAt,row.destinationAccountId ?? null,row.sourcePurpose ?? null,row.destinationPurpose ?? null,row.exchange ? JSON.stringify(row.exchange) : null,row.exchangeParentId ?? null);
     }
     await transaction.runAsync("INSERT INTO preferences(key,value) VALUES ('lastEntryAccount',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",draft.accountId);
     const rows=await listTransactions(transaction);

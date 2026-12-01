@@ -71,7 +71,8 @@ export function TransactionForm({ transferOnly = false, initialDraft, original, 
   const kind = type === 'EXPENSE' ? exchangeKind(category) : undefined;
   const isExchange = Boolean(kind);
   // Older cash-outs with earnings keep their editable received amount.
-  const usesFee = kind === 'E-bank Cash-out' && !(original?.exchange?.kind === 'E-bank Cash-out' && original.exchange.received > original.exchange.paid);
+  const paidIsZero = /^0+(?:\.0{1,2})?$/.test(amount.replace(/,/g, ''));
+  const usesFee = kind === 'E-bank Cash-out' && !paidIsZero && !(original?.exchange?.kind === 'E-bank Cash-out' && original.exchange.received > original.exchange.paid);
   const [fee, setFee] = useState(original?.exchange ? moneyInput(Math.max(0, original.exchange.paid - original.exchange.received)) : '0');
   const selectedDestination = accounts.find(account => account.id === destinationAccountId);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
@@ -95,11 +96,11 @@ export function TransactionForm({ transferOnly = false, initialDraft, original, 
   }
   function cashOutFee(paid: number) {
     const cents = parseMoney(fee.replace(/,/g, '') || '0', { allowZero: true });
-    if (cents >= paid) throw new Error('Fee must be less than the amount paid.');
+    if (cents > paid) throw new Error('Fee cannot be more than the amount paid.');
     return cents;
   }
   function buildExchange(paid: number) {
-    const incoming = usesFee ? paid - cashOutFee(paid) : parseMoney(received.replace(/,/g,''));
+    const incoming = usesFee ? paid - cashOutFee(paid) : parseMoney(received.replace(/,/g,''), { allowZero: true });
     const old = original?.exchange;
     const preserve = old && old.kind === kind && old.paid === paid && old.received === incoming && original.accountId === accountId && old.receivedAccountId === destinationAccountId;
     return exchangeDraft(accountId, { kind: kind!, paid, received: incoming, receivedAccountId: destinationAccountId, extraAccountId: preserve ? old.extraAccountId : incoming > paid ? destinationAccountId : accountId, earningsConfirmed: true }, date, time, notes.trim() || undefined);
@@ -109,7 +110,7 @@ export function TransactionForm({ transferOnly = false, initialDraft, original, 
   let allocationNotice = '';
   if (isExchange) {
     try {
-      const draft = buildExchange(parseMoney(amount.replace(/,/g,'')));
+      const draft = buildExchange(parseMoney(amount.replace(/,/g,''), { allowZero: true }));
       difference = draft.exchange!.received - draft.exchange!.paid;
       const audit = new Date().toISOString();
       const records = [...transactions.filter(row => !original || (row.id !== original.id && row.exchangeParentId !== original.id)), ...exchangeRecords(original?.id ?? 'exchange-preview',draft,original?.createdAt ?? audit,[audit,original?.updatedAt ?? ''].sort().at(-1)!)];
@@ -123,9 +124,9 @@ export function TransactionForm({ transferOnly = false, initialDraft, original, 
     if (!selectedAccount || selectedAccount.archived) issues.account = 'Choose an active account.';
     if ((type === 'TRANSFER' || isExchange) && (!accounts.some(row => row.id === destinationAccountId && !row.archived) || destinationAccountId === accountId)) issues.destination = 'Choose a different active destination account.';
     let cents = 0;
-    try { cents = parseMoney(amount.replace(/,/g, '')); } catch (cause) { issues.amount = cause instanceof Error ? cause.message : 'Invalid amount.'; }
+    try { cents = parseMoney(amount.replace(/,/g, ''), { allowZero: isExchange }); } catch (cause) { issues.amount = cause instanceof Error ? cause.message : 'Invalid amount.'; }
     if (usesFee && !issues.amount) { try { cashOutFee(cents); } catch(cause) { issues.fee = cause instanceof Error ? cause.message : 'Enter a valid fee.'; } }
-    else if (isExchange && !usesFee) { try { parseMoney(received.replace(/,/g,'')); } catch(cause) { issues.received = cause instanceof Error ? cause.message : 'Enter the received amount.'; } }
+    else if (isExchange && !usesFee) { try { parseMoney(received.replace(/,/g,''), { allowZero: true }); } catch(cause) { issues.received = cause instanceof Error ? cause.message : 'Enter the received amount.'; } }
     if (!isValidDate(date)) issues.date = 'Enter a real date as YYYY-MM-DD (1900-9999).';
     if (!isValidTime(time)) issues.time = 'Enter a valid 24-hour time as HH:mm:ss.';
     setErrors(issues);
@@ -140,7 +141,7 @@ export function TransactionForm({ transferOnly = false, initialDraft, original, 
       onDateChange={(value) => { setDate(value); setErrors((current) => ({ ...current, date: undefined })); }}
       onTimeChange={(value) => { setTime(value); setErrors((current) => ({ ...current, time: undefined })); }} />
   </>;
-  const categoryChoices = type === 'TRANSFER' ? [] : [...(original?.exchange ? CATEGORIES.EXPENSE.filter(value => exchangeKind(value)) : CATEGORIES[type]), ...(original?.type === type && !(CATEGORIES[type] as readonly string[]).includes(type === 'INCOME' ? incomeCategory(original.category) : original.category) ? [original.category] : [])];
+  const categoryChoices = type === 'TRANSFER' ? [] : [...CATEGORIES[type], ...(original?.type === type && !(CATEGORIES[type] as readonly string[]).includes(type === 'INCOME' ? incomeCategory(original.category) : original.category) ? [original.category] : [])];
   const pinned = type === 'TRANSFER' ? [] : (editingFavorites ? draftFavorites : favorites[type]).filter(value => categoryChoices.includes(value));
   const categorySections = editingFavorites ? [{ title: 'Tap a category to pin or unpin it.', values: categoryChoices }] : [{ title: 'Favorites', values: pinned }, { title: 'All categories', values: categoryChoices.filter(value => !pinned.includes(value)) }];
   return <View style={{ flex: 1, gap: 12 }}>
@@ -149,7 +150,7 @@ export function TransactionForm({ transferOnly = false, initialDraft, original, 
     {!transferOnly ? <>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {(original?.type === 'TRANSFER' && !original.exchange ? ['TRANSFER'] as const : ['EXPENSE', 'INCOME'] as const).map((value) => <ActionButton key={value} selected={type === value}
-        compact label={value === 'TRANSFER' ? 'Transfer' : value === 'INCOME' ? 'Income' : 'Expense'} disabled={disabled || Boolean(original?.exchange)}
+        compact label={value === 'TRANSFER' ? 'Transfer' : value === 'INCOME' ? 'Income' : 'Expense'} disabled={disabled}
         onPress={() => { if (type !== value) { setType(value); onTypeChange(value); setCategory(value === 'TRANSFER' ? 'Transfer' : CATEGORIES[value][0]); } }} />)}
     </View>
     </> : null}
@@ -220,7 +221,7 @@ export function TransactionForm({ transferOnly = false, initialDraft, original, 
         <ThemedText type="smallBold">Fee (PHP)</ThemedText>
         <View style={{...inputStyle,flexDirection:'row',alignItems:'center',gap:8,borderColor:errors.fee?theme.error:theme.controlBorder}}><PesoIcon color={theme.text}/><MoneyField accessibilityLabel="Fee in pesos" value={fee} editable={!disabled} onValueChange={value=>{setFee(value);setErrors(current=>({...current,fee:undefined}));}} onRejected={()=>setErrors(current=>({...current,fee:'Use digits and up to two decimal places.'}))} placeholder="0" placeholderTextColor={theme.textSecondary} style={{flex:1,color:theme.text,fontSize:22}}/></View>
         <FieldError message={errors.fee}/>
-        {difference !== undefined ? <ThemedText type="smallBold">Amount received: {formatMoney(parseMoney(amount.replace(/,/g,'')) + difference)}</ThemedText> : null}
+        {difference !== undefined ? <ThemedText type="smallBold">Amount received: {formatMoney(parseMoney(amount.replace(/,/g,''), { allowZero: true }) + difference)}</ThemedText> : null}
       </> : <>
       <ThemedText type="smallBold">Amount received (PHP)</ThemedText>
       <View style={{...inputStyle,flexDirection:'row',alignItems:'center',gap:8,borderColor:errors.received?theme.error:theme.controlBorder}}><PesoIcon color={theme.text}/><MoneyField accessibilityLabel="Amount received in pesos" value={received} editable={!disabled} onValueChange={value=>{setReceived(value);setErrors(current=>({...current,received:undefined}));}} onRejected={()=>setErrors(current=>({...current,received:'Use digits and up to two decimal places.'}))} placeholder="0" placeholderTextColor={theme.textSecondary} style={{flex:1,color:theme.text,fontSize:22}}/></View>

@@ -3,7 +3,7 @@ import { calculateAccountSummary } from '../domain/calculations';
 import type { Account, Transaction } from '../domain/types';
 import type { FinanceDatabase } from './database';
 
-const VERSION = 18;
+const VERSION = 19;
 const schema = `
 CREATE TABLE accounts (
   id TEXT PRIMARY KEY NOT NULL CHECK(length(trim(id)) > 0),
@@ -176,6 +176,34 @@ export async function migrateDatabase(db: FinanceDatabase): Promise<void> {
       const columns = await transaction.getAllAsync<{ name: string }>('PRAGMA table_info(budgets)');
       if (!columns.some(column => column.name === 'repeat')) await transaction.execAsync('ALTER TABLE budgets ADD COLUMN repeat INTEGER CHECK(repeat IS NULL OR repeat IN (0,1));');
       await transaction.execAsync('PRAGMA user_version = 18;');
+    }
+    if (version < 19) {
+      // Keep FK checks enabled: copy the parent and its referencing repayment table
+      // before replacing either. This also preserves linked exchange children.
+      const current = await transaction.getFirstAsync<{ sql: string }>("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'transactions'");
+      const repayments = await transaction.getFirstAsync<{ sql: string }>("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'debt_payments'");
+      if (!current || !repayments) throw new Error('Transaction schema is missing.');
+      const table = current.sql.replace(/CREATE TABLE\s+"?transactions"?\s*\(/i, 'CREATE TABLE transactions_new (')
+        .replace('amount BETWEEN 1 AND 9007199254740991', "(amount BETWEEN 1 AND 9007199254740991 OR (amount = 0 AND type = 'TRANSFER' AND exchange IS NOT NULL))")
+        .replace(/REFERENCES\s+"?transactions"?\s*\(/gi, 'REFERENCES transactions_new(');
+      const paymentsTable = repayments.sql.replace(/CREATE TABLE\s+"?debt_payments"?\s*\(/i, 'CREATE TABLE debt_payments_new (')
+        .replace(/REFERENCES\s+"?transactions"?\s*\(/gi, 'REFERENCES transactions_new(');
+      await transaction.execAsync(table);
+      await transaction.execAsync('INSERT INTO transactions_new SELECT * FROM transactions;');
+      await transaction.execAsync(paymentsTable);
+      await transaction.execAsync(`
+        INSERT INTO debt_payments_new SELECT * FROM debt_payments;
+        DROP TABLE debt_payments; DROP TABLE transactions;
+        ALTER TABLE transactions_new RENAME TO transactions;
+        ALTER TABLE debt_payments_new RENAME TO debt_payments;
+        CREATE INDEX transactions_history ON transactions(accountId, transactionDate DESC, transactionTime DESC, createdAt DESC, id DESC);
+        CREATE INDEX transactions_all_history ON transactions(transactionDate DESC, transactionTime DESC, createdAt DESC, id DESC);
+        CREATE INDEX transactions_destination ON transactions(destinationAccountId);
+        CREATE INDEX transactions_exchange_parent ON transactions(exchangeParentId);
+        CREATE INDEX debt_payments_debt ON debt_payments(debtId);
+      `);
+      if ((await transaction.getAllAsync('PRAGMA foreign_key_check')).length) throw new Error('Could not preserve transaction links.');
+      await transaction.execAsync('PRAGMA user_version = 19;');
     }
   });
 }

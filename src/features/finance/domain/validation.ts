@@ -20,7 +20,8 @@ export function validateAccount(account: Account): void {
 /** Field validation is shared by drafts and already-stored manual records. */
 export function validateTransactionFields(draft: TransactionDraft): void {
   if (draft.type !== 'INCOME' && draft.type !== 'EXPENSE' && draft.type !== 'TRANSFER') throw new Error('Choose income, expense or transfer.');
-  if (!Number.isSafeInteger(draft.amount) || draft.amount <= 0) throw new Error('Amount must be positive safe integer centavos.');
+  const zeroExchange = draft.amount === 0 && draft.type === 'TRANSFER' && draft.exchange && (draft.exchange.paid === 0 || draft.exchange.received === 0);
+  if (!Number.isSafeInteger(draft.amount) || draft.amount < 0 || draft.amount === 0 && !zeroExchange) throw new Error('Amount must be positive safe integer centavos.');
   if (!draft.accountId?.trim()) throw new Error('An account is required.');
   if (draft.type === 'TRANSFER') {
     if (draft.category !== 'Transfer' || typeof draft.destinationAccountId !== 'string' || !draft.destinationAccountId.trim() || draft.destinationAccountId === draft.accountId) throw new Error('Choose two different accounts for the transfer.');
