@@ -18,8 +18,9 @@ function harness(file, { hidden = false, preview = false, transactions: initialT
     };
     if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
     if (name === 'react-native') return { View: 'View', Modal: 'Modal', ScrollView: 'Scroll', Switch: 'Switch', Pressable: 'Pressable', Platform: { OS: 'android' }, useWindowDimensions: () => ({ width: 360 }) };
+    if (name === 'expo-linear-gradient') return { LinearGradient: 'Gradient' };
     if (name === 'react-native-safe-area-context') return { SafeAreaView: 'Safe' };
-    if (name === 'react-native-svg') return { __esModule: true, default: 'Svg', Image: 'SvgImage', Text: 'SvgText', Rect: 'Rect', Line: 'Line', Circle: 'Circle', G: 'G' };
+    if (name === 'react-native-svg') return { __esModule: true, default: 'Svg', Image: 'SvgImage', Text: 'SvgText', Rect: 'Rect', Line: 'Line', Circle: 'Circle', G: 'G', Defs: 'Defs', LinearGradient: 'SvgGradient', Stop: 'Stop' };
     if (name === 'expo-router') return { router: { push: value => navigation.push(value) } };
     if (name === '@react-native-vector-icons/ionicons') return { Ionicons: 'Icon' };
     if (name === '@/components/themed-text') return { ThemedText: 'Text' };

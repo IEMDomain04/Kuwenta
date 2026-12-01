@@ -2,7 +2,7 @@ import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, Switch, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Circle, G, Image as SvgImage, Line, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Defs, G, Image as SvgImage, Line, LinearGradient as SvgGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 import { ActionButton } from '../shared/ui';
@@ -26,14 +26,14 @@ export function MonthlyRecapShare({ recap, onClose, onNotice }: {
   const imageFormat = RECAP_IMAGE_FORMATS[format];
   const imageHeight = 600 * imageFormat.height / imageFormat.width;
   const metrics = [
-    ...(card.income === undefined ? [] : [{ key: 'income', label: 'Income received', amount: card.income, color: theme.income, surface: theme.incomeSurface,
+    ...(card.income === undefined ? [] : [{ key: 'income', label: 'Income received', amount: card.income, color: theme.income, surface: 'url(#recap-income-fade)',
       count: card.counts?.income === undefined ? undefined : `${card.counts.income} income ${card.counts.income === 1 ? 'entry' : 'entries'}` }]),
-    ...(card.expenses === undefined ? [] : [{ key: 'expenses', label: 'Money spent', amount: card.expenses, color: theme.expense, surface: theme.expenseSurface,
+    ...(card.expenses === undefined ? [] : [{ key: 'expenses', label: 'Money spent', amount: card.expenses, color: theme.expense, surface: 'url(#recap-expenses-fade)',
       count: card.counts?.expenses === undefined ? undefined : `${card.counts.expenses} ${card.counts.expenses === 1 ? 'expense' : 'expenses'} / ${card.counts.categories} ${card.counts.categories === 1 ? 'category' : 'categories'}` }]),
   ];
   const groups = [
-    ...(card.incomeSources.length ? [{ title: 'Top income sources', rows: card.incomeSources, color: theme.income, surface: theme.incomeSurface }] : []),
-    ...(card.spendingCategories.length ? [{ title: 'Top spending categories', rows: card.spendingCategories, color: theme.expense, surface: theme.expenseSurface }] : []),
+    ...(card.incomeSources.length ? [{ title: 'Top income sources', rows: card.incomeSources, color: theme.income, surface: 'url(#recap-income-fade)' }] : []),
+    ...(card.spendingCategories.length ? [{ title: 'Top spending categories', rows: card.spendingCategories, color: theme.expense, surface: 'url(#recap-expenses-fade)' }] : []),
   ];
   // One compact totals row; selected category groups flow below it without empty slots.
   const metricsHeight = metrics.length ? 156 : 0;
@@ -97,6 +97,11 @@ export function MonthlyRecapShare({ recap, onClose, onNotice }: {
             ...groups.flatMap(group => [group.title, ...group.rows.map(row => row.label + ' ' + row.amount)]),
           ].filter(Boolean).join('. ')}>
             <Svg ref={svg} accessible={false} width={previewWidth} height={previewWidth * imageFormat.height / imageFormat.width} viewBox={`0 0 600 ${imageHeight}`}>
+              <Defs>
+                {[{ id: 'income', color: theme.incomeSurface }, { id: 'expenses', color: theme.expenseSurface }].map(fade => <SvgGradient key={fade.id} id={'recap-' + fade.id + '-fade'} x1="0%" y1="0%" x2="100%" y2="0%">
+                  <Stop offset="0%" stopColor={fade.color} /><Stop offset="100%" stopColor={theme.background} />
+                </SvgGradient>)}
+              </Defs>
               <Rect width="600" height={imageHeight} fill={theme.background} />
               <Circle cx="580" cy="40" r="200" fill={theme.income} opacity={0.07} />
               <Circle cx="0" cy={imageHeight - 30} r="180" fill={theme.expense} opacity={0.05} />
@@ -110,8 +115,8 @@ export function MonthlyRecapShare({ recap, onClose, onNotice }: {
                 return <G key={item.key}>
                   <Rect x={left} y={metricsTop} width={cardWidth} height="144" rx="20" fill={item.surface} />
                   <SvgText x={center} y={metricsTop + (item.count ? 30 : 54)} textAnchor="middle" fontSize="20" fill={item.color}>{item.label}</SvgText>
-                  <SvgText x={center} y={metricsTop + (item.count ? 78 : 100)} textAnchor="middle" fontSize={item.amount.length > 18 ? 16 : item.amount.length > 14 ? 22 : metrics.length === 2 ? 34 : 48} fontWeight="700" fill={item.color}>{item.amount}</SvgText>
-                  {item.count ? <SvgText x={center} y={metricsTop + 116} textAnchor="middle" fontSize={metrics.length === 2 ? 13 : 17} fill={theme.textSecondary}>{item.count}</SvgText> : null}
+                  <SvgText x={center} y={metricsTop + (item.count ? 86 : metrics.length === 2 ? 104 : 112)} textAnchor="middle" fontSize={item.amount.length > 18 ? 16 : item.amount.length > 14 ? 22 : item.amount.length > 9 ? 30 : metrics.length === 2 ? 40 : 52} fontWeight="700" fill={item.color}>{item.amount}</SvgText>
+                  {item.count ? <SvgText x={center} y={metricsTop + 124} textAnchor="middle" fontSize={metrics.length === 2 ? 13 : 17} fill={theme.textSecondary}>{item.count}</SvgText> : null}
                 </G>;
               })}
               {groups.map((group, index) => {
@@ -123,7 +128,7 @@ export function MonthlyRecapShare({ recap, onClose, onNotice }: {
                     const label = row.label.length > 24 ? row.label.slice(0, 23) + '\u2026' : row.label;
                     return <G key={row.label}>
                       <SvgText x="56" y={top + 56 + rank * 36} textAnchor="start" fontSize="18" fill={theme.text}>{`${rank + 1}. ${label}`}</SvgText>
-                      <SvgText x="544" y={top + 56 + rank * 36} textAnchor="end" fontSize={row.amount.length > 14 ? 16 : 20} fontWeight="700" fill={group.color}>{row.amount}</SvgText>
+                      <SvgText x="544" y={top + 56 + rank * 36} textAnchor="end" fontSize={row.amount.length > 14 ? 16 : 24} fontWeight="700" fill={group.color}>{row.amount}</SvgText>
                     </G>;
                   })}
                 </G>;

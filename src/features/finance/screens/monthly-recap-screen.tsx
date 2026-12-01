@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
@@ -18,15 +19,15 @@ const tabs = ['Summary', 'Top categories', 'Insights'] as const;
 type RecapTab = typeof tabs[number];
 function RecapSection({ title, icon, color, background, children }: { title: string; icon: ComponentProps<typeof Ionicons>['name']; color: string; background?: string; children: ReactNode }) {
   const theme = useTheme();
-  return <View style={{ backgroundColor: background ?? theme.backgroundElement, borderRadius: 24, padding: 16, gap: 8 }}>
+  return <LinearGradient colors={[background ?? theme.backgroundElement, theme.backgroundElement]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ borderRadius: 24, padding: 16, gap: 8 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Ionicons accessible={false} name={icon} color={color} size={20} />
       <ThemedText accessibilityRole="header" style={{ flex: 1, textAlign: 'left', fontSize: 16, lineHeight: 24, fontWeight: '700' }}>{title}</ThemedText>
     </View>
     {children}
-  </View>;
+  </LinearGradient>;
 }
-function RecapAmount({ children, color, size = 32, align = 'center' }: { children: ReactNode; color: string; size?: number; align?: 'left' | 'center' | 'right' }) {
+function RecapAmount({ children, color, size = 40, align = 'center' }: { children: ReactNode; color: string; size?: number; align?: 'left' | 'center' | 'right' }) {
   return <ThemedText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.45}
     style={{ textAlign: align, fontSize: size, lineHeight: size + 8, fontWeight: '700', fontVariant: ['tabular-nums'], color }}>{children}</ThemedText>;
 }
@@ -42,7 +43,7 @@ function CategoryBreakdown({ income, rows, total }: { income?: boolean; rows: Mo
           <ThemedText type="smallBold" style={{ color }}>{index + 1}</ThemedText>
           <CategoryIcon category={row.category} income={income} compact />
           <ThemedText style={{ flex: 1, fontWeight: '700', textAlign: 'left' }}>{row.category}</ThemedText>
-          <View style={{ flexShrink: 1, maxWidth: '45%' }}><RecapAmount color={color} size={22} align="right">{formatAmount(row.amount)}</RecapAmount></View>
+          <View style={{ flexShrink: 1, maxWidth: '45%' }}><RecapAmount color={color} size={26} align="right">{formatAmount(row.amount)}</RecapAmount></View>
         </View>
         <View accessible={false} style={{ height: 6, borderRadius: 4, backgroundColor: theme.border }}>
           <View style={{ height: 6, borderRadius: 4, width: hidden ? '0%' : `${row.amount / total * 100}%`, backgroundColor: color }} />
@@ -96,26 +97,31 @@ export default function MonthlyRecapScreen() {
             <RecapAmount color={item.color}>{formatAmount(item.value)}</RecapAmount>
             <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'center' }}>{item.count} {item.count === 1 ? item.noun : item.plural} recorded</ThemedText>
           </RecapSection>)}
-          <RecapSection title={hidden ? 'Income and spending' : recap.difference < 0 ? 'You spent more than you received' : recap.difference > 0 ? 'Income was higher than spending' : 'Income and spending were equal'} icon="swap-vertical-outline" color={theme.textSecondary}>
-            <RecapAmount color={theme.text} size={28}>{formatAmount(Math.abs(recap.difference))}</RecapAmount>
+          <RecapSection title={hidden ? 'Income and spending' : recap.difference < 0 ? 'You spent more than you received' : recap.difference > 0 ? 'Income was higher than spending' : 'Income and spending were equal'} icon="swap-vertical-outline" color={theme.textSecondary} background={theme.infoSurface}>
+            <RecapAmount color={theme.text} size={32}>{formatAmount(Math.abs(recap.difference))}</RecapAmount>
             <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'center' }}>The difference in your records, not your account balance.</ThemedText>
           </RecapSection>
           {recap.goals.length || recap.repaid || recap.receivedBack ? <RecapSection title="Progress" icon="flag-outline" color={theme.savings}>
-            {recap.goals.length ? <View style={{ padding: 16, borderRadius: 16, gap: 8, backgroundColor: theme.savings + '0D' }}>
+            {recap.goals.length ? <LinearGradient colors={[theme.savings + '0D', theme.savings + '00']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ padding: 16, borderRadius: 16, gap: 8 }}>
               <ThemedText type="smallBold">Savings goals</ThemedText>
               {recap.goals.slice(0, 2).map(goal => <View key={goal.id} style={{ gap: 4, paddingVertical: 8 }}>
                 <ThemedText type="smallBold">{goal.name}</ThemedText>
-                <ThemedText style={{ fontSize: 18, lineHeight: 26, fontWeight: '700', color: theme.savings }}>{formatAmount(goal.balance)} of {formatAmount(goal.target)}</ThemedText>
+                <ThemedText style={{ fontSize: 22, lineHeight: 30, fontWeight: '700', color: theme.savings }}>{formatAmount(goal.balance)} of {formatAmount(goal.target)}</ThemedText>
                 <View accessible={false} style={{ height: 6, borderRadius: 4, backgroundColor: theme.border }}><View style={{ height: 6, borderRadius: 4, width: hidden ? '0%' : `${goal.progress * 100}%`, backgroundColor: theme.savings }} /></View>
                 <ThemedText type="small" themeColor="textSecondary">{hidden ? 'Goal amounts hidden' : goal.achieved ? 'Target reached' : formatAmount(goal.remaining) + ' left'}</ThemedText>
               </View>)}
               <ThemedText type="small" themeColor="textSecondary">Balances on {dashboardDateRange(recap.end, recap.end)}. Uses current goal and account settings.</ThemedText>
-            </View> : null}
-            {recap.repaid || recap.receivedBack ? <View style={{ padding: 16, borderRadius: 16, gap: 8, backgroundColor: theme.transfer + '0D' }}>
-              <ThemedText type="smallBold">Money paid back</ThemedText>
-              {recap.repaid ? <ThemedText type="small">{'You paid back \u00b7 '}<ThemedText type="smallBold" style={{ color: theme.transfer }}>{formatAmount(recap.repaid)}</ThemedText></ThemedText> : null}
-              {recap.receivedBack ? <ThemedText type="small">{'Others paid you back \u00b7 '}<ThemedText type="smallBold" style={{ color: theme.transfer }}>{formatAmount(recap.receivedBack)}</ThemedText></ThemedText> : null}
-            </View> : null}
+            </LinearGradient> : null}
+            {recap.repaid || recap.receivedBack ? <LinearGradient colors={[theme.transfer + '0D', theme.transfer + '00']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ padding: 16, borderRadius: 16, gap: 8 }}>
+              {recap.repaid ? <View style={{ gap: 8 }}>
+                <ThemedText type="smallBold">Money you paid back</ThemedText>
+                <RecapAmount color={theme.transfer}>{formatAmount(recap.repaid)}</RecapAmount>
+              </View> : null}
+              {recap.receivedBack ? <View style={{ gap: 8 }}>
+                <ThemedText type="smallBold">Money paid back to you</ThemedText>
+                <RecapAmount color={theme.transfer}>{formatAmount(recap.receivedBack)}</RecapAmount>
+              </View> : null}
+            </LinearGradient> : null}
           </RecapSection> : null}
         </> : null}
         {tab === 'Top categories' ? <>
@@ -123,7 +129,7 @@ export default function MonthlyRecapScreen() {
           <CategoryBreakdown rows={recap.topCategories} total={recap.expenses} />
           {!recap.income ? <ThemedText type="small">No income recorded this month.</ThemedText> : null}
           {!recap.expenses ? <ThemedText type="small">No spending recorded this month.</ThemedText> : null}
-          {recap.fees ? <RecapSection title="Fees paid" icon="receipt-outline" color={theme.expense} background={theme.expenseSurface}><RecapAmount color={theme.expense} size={24}>{formatAmount(recap.fees)}</RecapAmount><ThemedText type="small" style={{ textAlign: 'center' }}>Already included in money spent.</ThemedText></RecapSection> : null}
+          {recap.fees ? <RecapSection title="Fees paid" icon="receipt-outline" color={theme.expense} background={theme.expenseSurface}><RecapAmount color={theme.expense} size={28}>{formatAmount(recap.fees)}</RecapAmount><ThemedText type="small" style={{ textAlign: 'center' }}>Already included in money spent.</ThemedText></RecapSection> : null}
         </> : null}
         {tab === 'Insights' ? <>
           {insights.map((insight, index) => <RecapSection key={index} title={insight.title} icon={insight.kind === 'income' ? 'cash-outline' : insight.kind === 'spending' ? 'pricetags-outline' : insight.kind === 'savings' ? 'flag-outline' : 'swap-horizontal-outline'}
