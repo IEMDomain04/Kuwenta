@@ -45,10 +45,10 @@ export default function PlansScreen() {
     </View>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
       {PLANS_SECTIONS.map(section => <Pressable key={section.id} accessibilityRole="button" accessibilityLabel={section.label} accessibilityHint="Shows this section in Plans" accessibilityState={{ selected: selected === section.id, disabled: busy || draggingBudget }} disabled={busy || draggingBudget} onPress={() => select(section.id)}
-        style={({pressed}) => ({ width: '48%', minHeight: 64, padding: 16, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: selected === section.id ? theme.backgroundSelected : theme.backgroundElement, opacity: pressed || busy ? 0.6 : 1 })}>
+        style={({pressed}) => ({ width: '48%', minHeight: 64, paddingVertical: 16, paddingHorizontal: 12, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: selected === section.id ? theme.backgroundSelected : theme.backgroundElement, opacity: pressed || busy ? 0.6 : 1 })}>
         <Ionicons accessible={false} name={section.icon} size={18} color={theme[section.color]} />
-        <ThemedText type="smallBold" style={{ flex: 1, minWidth: 0 }}>{section.label}</ThemedText>
-        {selected === section.id ? <Ionicons accessible={false} name="checkmark" size={16} color={theme[section.color]} /> : null}
+        <ThemedText type="smallBold" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ flex: 1, minWidth: 0, fontSize: 11, lineHeight: 16 }}>{section.label}</ThemedText>
+        <View accessible={false} style={{ width: 16, alignItems: 'center' }}>{selected === section.id ? <Ionicons accessible={false} name="checkmark" size={16} color={theme[section.color]} /> : null}</View>
       </Pressable>)}
     </View>
     <View accessible={false} style={{ height: 1, backgroundColor: theme.border, marginVertical: 4 }} />
