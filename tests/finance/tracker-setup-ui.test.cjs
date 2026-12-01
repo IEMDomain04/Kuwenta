@@ -151,3 +151,14 @@ test('Home schedule previews work before the first transaction and do not create
  const all=h.render().nodes;
  assert.ok(all.some(node=>node.type==='NextIncomePreview'));assert.ok(all.some(node=>node.type==='UpcomingPaymentsPreview'));assert.ok(!all.some(node=>node.type==='PeriodOverview'));
 });
+
+
+test('Home hides Monthly recap until there is recorded income, spending or a repayment', () => {
+  const h = harness('screens/home-screen.tsx');
+  assert.equal(h.render().button('Monthly recap'), undefined);
+  h.finance.transactions = [require('./fixtures.cjs').record({ type: 'INCOME', category: 'Salary', transactionDate: '1900-01-01' })];
+  assert.ok(h.render().button('Monthly recap'));
+  h.finance.transactions = [];
+  h.finance.debtPayments = [{ transactionDate: '1900-01-01' }];
+  assert.ok(h.render().button('Monthly recap'));
+});

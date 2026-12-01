@@ -1,3 +1,4 @@
+import { recapMonths } from '../reporting/monthly-recap';
 import { NextIncomePreview, UpcomingPaymentsPreview } from '../components/home/scheduled-previews';
 import { InsightsSheet } from '../components/shared/insights-sheet';
 import { insightAccent, unavailableInsight, type FinancialInsight } from '../reporting/insight-details';
@@ -107,6 +108,7 @@ export default function HomeScreen() {
           " in income today. Keep recording your activity to build a clearer picture."
         : "No income or expenses recorded today. Your previous activity is ready to review below.";
   const insightDate = philippineDateTime(now).transactionDate;
+  const recapAvailable = useMemo(() => recapMonths(transactions, debtPayments, insightDate).length > 0, [transactions, debtPayments, insightDate]);
   const insights = useMemo(() => {
     try {
       const details: FinancialInsight[] = [];
@@ -201,8 +203,8 @@ export default function HomeScreen() {
           </ThemedText>
         </Pressable>
       </LinearGradient>
-      <View style={{ alignSelf: "flex-end" }}><ActionButton label="Monthly recap" link compact icon="calendar-outline" onPress={() => router.push("/monthly-recap")} /></View>
       <InsightsSheet visible={insightsOpen} title="Money insights" insights={insights} onClose={() => setInsightsOpen(false)} />
+      {recapAvailable ? <ActionButton label="Monthly recap" soft icon="calendar-outline" onPress={() => router.push("/monthly-recap")} /> : null}
       {(reportingVisuals.includes("balances") || reportingVisuals.includes("debts")) || (hasActivity &&
       reportingVisuals.some(
         (value) => value !== "budgets" && value !== "balances",

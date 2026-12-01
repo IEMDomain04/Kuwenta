@@ -1,5 +1,6 @@
+import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { useRef, useState } from 'react';
-import { Modal, Platform, ScrollView, Switch, View, useWindowDimensions } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, Switch, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, G, Image as SvgImage, Line, Rect, Text as SvgText } from 'react-native-svg';
 import { ThemedText } from '@/components/themed-text';
@@ -30,12 +31,19 @@ export function MonthlyRecapShare({ recap, onClose, onNotice }: {
     ...(card.expenses === undefined ? [] : [{ key: 'expenses', label: 'Money spent', amount: card.expenses, color: theme.expense, surface: theme.expenseSurface,
       count: card.counts?.expenses === undefined ? undefined : `${card.counts.expenses} ${card.counts.expenses === 1 ? 'expense' : 'expenses'} / ${card.counts.categories} ${card.counts.categories === 1 ? 'category' : 'categories'}` }]),
   ];
-  // Center the selected highlights. Story content stays away from social-app controls.
-  const contentHeight = 140 + metrics.length * 144 + (card.category ? 128 : 0) + 72;
+  const groups = [
+    ...(card.incomeSources.length ? [{ title: 'Top income sources', rows: card.incomeSources, color: theme.income, surface: theme.incomeSurface }] : []),
+    ...(card.spendingCategories.length ? [{ title: 'Top spending categories', rows: card.spendingCategories, color: theme.expense, surface: theme.expenseSurface }] : []),
+  ];
+  // One compact totals row; selected category groups flow below it without empty slots.
+  const metricsHeight = metrics.length ? 156 : 0;
+  const groupsHeight = groups.reduce((height, group) => height + 44 + group.rows.length * 36, 0);
+  const contentHeight = 152 + metricsHeight + groupsHeight + 64;
   const contentTop = (imageHeight - contentHeight) / 2;
-  const categoryTop = contentTop + 140 + metrics.length * 144;
-  const footerTop = categoryTop + (card.category ? 128 : 0);
-  const hasSelection = options.income || options.expenses || options.category && !!recap.topCategory;
+  const metricsTop = contentTop + 152;
+  const groupsTop = metricsTop + metricsHeight;
+  const footerTop = groupsTop + groupsHeight;
+  const hasSelection = metrics.length > 0 || groups.length > 0;
   function toggle(key: keyof RecapShareOptions, value: boolean) {
     if (!exporting.current) { setOptions(previous => ({ ...previous, [key]: value })); setFeedback(''); }
   }
@@ -75,52 +83,72 @@ export function MonthlyRecapShare({ recap, onClose, onNotice }: {
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.overlay, justifyContent: 'center', padding: 16 }}>
       <View accessibilityViewIsModal style={{ maxHeight: '100%', width: '100%', maxWidth: 520, alignSelf: 'center', borderRadius: 24, backgroundColor: theme.backgroundElement }}>
         <ScrollView contentContainerStyle={{ padding: 16, gap: 8 }}>
-          <ThemedText type="subtitle" accessibilityRole="header">Share recap preview</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">Only the image below will be shared. Amounts start hidden. Account details, names and notes stay private.</ThemedText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <ThemedText type="subtitle" accessibilityRole="header" style={{ flex: 1 }}>Share recap preview</ThemedText>
+            <Pressable accessibilityRole="button" accessibilityLabel={options.amounts ? 'Hide amounts in the image' : 'Show amounts in the image'}
+              accessibilityHint="Only changes the shared image" accessibilityState={{ disabled: busy, selected: options.amounts }} disabled={busy}
+              onPress={() => toggle('amounts', !options.amounts)} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.backgroundSelected, opacity: pressed || busy ? 0.5 : 1 })}>
+              <Ionicons accessible={false} name={options.amounts ? 'eye-outline' : 'eye-off-outline'} size={22} color={theme.accentPressed} />
+            </Pressable>
+          </View>
+          <View style={{ alignSelf: 'center' }} accessibilityRole="image" accessibilityLabel={[
+            'Recap image preview', imageFormat.label, card.monthLabel, card.periodLabel,
+            ...metrics.map(item => `${item.label} ${item.amount}${item.count ? ', ' + item.count : ''}`),
+            ...groups.flatMap(group => [group.title, ...group.rows.map(row => row.label + ' ' + row.amount)]),
+          ].filter(Boolean).join('. ')}>
+            <Svg ref={svg} accessible={false} width={previewWidth} height={previewWidth * imageFormat.height / imageFormat.width} viewBox={`0 0 600 ${imageHeight}`}>
+              <Rect width="600" height={imageHeight} fill={theme.background} />
+              <Circle cx="580" cy="40" r="200" fill={theme.income} opacity={0.07} />
+              <Circle cx="0" cy={imageHeight - 30} r="180" fill={theme.expense} opacity={0.05} />
+              <SvgImage x="264" y={contentTop} width="72" height="72" href={require('../../../../../assets/images/mascot/friendly.png')} onLoad={() => setReady(true)} />
+              <SvgText x="300" y={contentTop + 108} textAnchor="middle" fontSize="30" fontWeight="700" fill={theme.text}>{card.monthLabel}</SvgText>
+              <SvgText x="300" y={contentTop + 136} textAnchor="middle" fontSize="18" fill={theme.textSecondary}>{card.periodLabel}</SvgText>
+              {metrics.map((item, index) => {
+                const cardWidth = metrics.length === 2 ? 260 : 536;
+                const left = 32 + index * (cardWidth + 16);
+                const center = left + cardWidth / 2;
+                return <G key={item.key}>
+                  <Rect x={left} y={metricsTop} width={cardWidth} height="144" rx="20" fill={item.surface} />
+                  <SvgText x={center} y={metricsTop + (item.count ? 30 : 54)} textAnchor="middle" fontSize="20" fill={item.color}>{item.label}</SvgText>
+                  <SvgText x={center} y={metricsTop + (item.count ? 78 : 100)} textAnchor="middle" fontSize={item.amount.length > 18 ? 16 : item.amount.length > 14 ? 22 : metrics.length === 2 ? 34 : 48} fontWeight="700" fill={item.color}>{item.amount}</SvgText>
+                  {item.count ? <SvgText x={center} y={metricsTop + 116} textAnchor="middle" fontSize={metrics.length === 2 ? 13 : 17} fill={theme.textSecondary}>{item.count}</SvgText> : null}
+                </G>;
+              })}
+              {groups.map((group, index) => {
+                const top = groupsTop + groups.slice(0, index).reduce((height, previous) => height + 44 + previous.rows.length * 36, 0);
+                return <G key={group.title}>
+                  <Rect x="32" y={top} width="536" height={32 + group.rows.length * 36} rx="16" fill={group.surface} />
+                  <SvgText x="300" y={top + 26} textAnchor="middle" fontSize="19" fontWeight="700" fill={group.color}>{group.title}</SvgText>
+                  {group.rows.map((row, rank) => {
+                    const label = row.label.length > 24 ? row.label.slice(0, 23) + '\u2026' : row.label;
+                    return <G key={row.label}>
+                      <SvgText x="56" y={top + 56 + rank * 36} textAnchor="start" fontSize="18" fill={theme.text}>{`${rank + 1}. ${label}`}</SvgText>
+                      <SvgText x="544" y={top + 56 + rank * 36} textAnchor="end" fontSize={row.amount.length > 14 ? 16 : 20} fontWeight="700" fill={group.color}>{row.amount}</SvgText>
+                    </G>;
+                  })}
+                </G>;
+              })}
+              <Line x1="40" x2="560" y1={footerTop + 8} y2={footerTop + 8} stroke={theme.border} />
+              <SvgText x="300" y={footerTop + 34} textAnchor="middle" fontSize="16" fill={theme.textSecondary}>Based on your records</SvgText>
+              <SvgText x="300" y={footerTop + 60} textAnchor="middle" fontSize="18" fontWeight="700" fill={theme.income}>Tracked with Kuwenta</SvgText>
+            </Svg>
+          </View>
+          <ThemedText type="small" themeColor="textSecondary">Use the eye to hide amounts. Account details, names and notes stay private.</ThemedText>
+          <ThemedText type="smallBold" accessibilityRole="header">Image size</ThemedText>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {(['post', 'story'] as const).map(value => <View key={value} style={{ flex: 1 }}>
               <ActionButton label={value === 'post' ? 'Post (4:5)' : 'Story (9:16)'} selected={format === value} disabled={busy} compact
                 onPress={() => { if (!exporting.current) { setFormat(value); setFeedback(''); } }} />
             </View>)}
           </View>
+          <ThemedText type="smallBold" accessibilityRole="header">Include in your image</ThemedText>
           {([
             ['income', 'Income received'], ['expenses', 'Money spent'],
-            ['category', 'Top spending category'], ['counts', 'Number of entries'], ['amounts', 'Show amounts in the image'],
+            ['incomeSources', 'Top income sources'], ['category', 'Top spending categories'], ['counts', 'Number of entries'],
           ] as const).map(([key, label]) => <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 }}>
             <ThemedText style={{ flex: 1 }}>{label}</ThemedText>
-            <Switch accessibilityLabel={label} value={!!options[key]} disabled={busy || key === 'category' && !recap.topCategory || key === 'counts' && !options.income && !options.expenses} onValueChange={value => toggle(key, value)} trackColor={{ true: theme.accent }} />
+            <Switch accessibilityLabel={label} value={!!options[key]} disabled={busy || key === 'category' && !recap.topCategories.length || key === 'incomeSources' && !recap.topIncomeSources.length || key === 'counts' && !options.income && !options.expenses} onValueChange={value => toggle(key, value)} trackColor={{ true: theme.accent }} />
           </View>)}
-          <View style={{ alignSelf: 'center' }} accessibilityRole="image" accessibilityLabel={[
-            'Recap image preview', imageFormat.label, card.monthLabel, card.periodLabel,
-            ...metrics.map(item => `${item.label} ${item.amount}${item.count ? ', ' + item.count : ''}`),
-            card.category && 'Top spending category ' + card.category.label + ' ' + card.category.amount,
-          ].filter(Boolean).join('. ')}>
-            <Svg ref={svg} accessible={false} width={previewWidth} height={previewWidth * imageFormat.height / imageFormat.width} viewBox={`0 0 600 ${imageHeight}`}>
-              <Rect width="600" height={imageHeight} fill={theme.background} />
-              <Circle cx="580" cy="40" r="200" fill={theme.income} opacity={0.07} />
-              <Circle cx="0" cy={imageHeight - 30} r="180" fill={theme.expense} opacity={0.05} />
-              <Rect x="16" y="16" width="568" height={imageHeight - 32} rx="24" fill="none" stroke={theme.border} />
-              <SvgImage x="432" y={contentTop - 12} width="136" height="136" href={require('../../../../../assets/images/mascot/friendly.png')} onLoad={() => setReady(true)} />
-              <SvgText x="40" y={contentTop + 18} fontSize="18" fontWeight="700" letterSpacing="2" fill={theme.income}>MY MONTH</SvgText>
-              <SvgText x="40" y={contentTop + 62} fontSize="32" fontWeight="700" fill={theme.text}>{card.monthLabel}</SvgText>
-              <SvgText x="40" y={contentTop + 96} fontSize="19" fill={theme.textSecondary}>{card.periodLabel}</SvgText>
-              {metrics.map((item, index) => <G key={item.key}>
-                <Rect x="32" y={contentTop + 140 + index * 144} width="536" height="132" rx="20" fill={item.surface} />
-                <SvgText x="56" y={contentTop + 174 + index * 144} fontSize="21" fill={item.color}>{item.label}</SvgText>
-                <SvgText x="56" y={contentTop + 224 + index * 144} fontSize={item.amount.length > 18 ? 29 : item.amount.length > 14 ? 36 : 52} fontWeight="700" fill={item.color}>{item.amount}</SvgText>
-                {item.count ? <SvgText x="56" y={contentTop + 254 + index * 144} fontSize="17" fill={theme.textSecondary}>{item.count}</SvgText> : null}
-              </G>)}
-              {card.category ? <G>
-                <Rect x="32" y={categoryTop} width="536" height="116" rx="20" fill={theme.backgroundElement} />
-                <SvgText x="56" y={categoryTop + 30} fontSize="18" fill={theme.textSecondary}>Top spending category</SvgText>
-                <SvgText x="56" y={categoryTop + 66} fontSize="26" fontWeight="700" fill={theme.text}>{card.category.label.length > 30 ? card.category.label.slice(0, 29) + '?' : card.category.label}</SvgText>
-                <SvgText x="56" y={categoryTop + 100} fontSize={card.category.amount.length > 18 ? 22 : 28} fontWeight="700" fill={theme.expense}>{card.category.amount}</SvgText>
-              </G> : null}
-              <Line x1="40" x2="560" y1={footerTop + 12} y2={footerTop + 12} stroke={theme.border} />
-              <SvgText x="40" y={footerTop + 40} fontSize="17" fill={theme.textSecondary}>Based on recorded activity</SvgText>
-              <SvgText x="40" y={footerTop + 68} fontSize="18" fontWeight="700" fill={theme.income}>Tracked with Kuwenta</SvgText>
-            </Svg>
-          </View>
           <ThemedText type="small" themeColor="textSecondary">{Platform.OS === 'android' ? 'Save image lets you choose a folder on your phone.' : 'Save or share the image using your device options.'}</ThemedText>
           {feedback ? <ThemedText type="small" accessibilityLiveRegion="polite">{feedback}</ThemedText> : null}
           {!hasSelection ? <ThemedText type="small">Choose at least one detail to include.</ThemedText> : null}
