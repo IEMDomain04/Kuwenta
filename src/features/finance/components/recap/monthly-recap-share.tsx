@@ -1,6 +1,6 @@
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { useRef, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, Switch, View, useWindowDimensions } from 'react-native';
+import { Image as NativeImage, Modal, Platform, Pressable, ScrollView, Switch, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, G, Image as SvgImage, Line, LinearGradient as SvgGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { ThemedText } from '@/components/themed-text';
@@ -9,6 +9,8 @@ import { ActionButton } from '../shared/ui';
 import { DEFAULT_RECAP_SHARE_OPTIONS, RECAP_IMAGE_FORMATS, shareableRecap, type MonthlyRecap, type RecapImageFormat, type RecapShareOptions } from '../../reporting/monthly-recap';
 import { saveRecapImage, shareRecapImage } from '../../reporting/recap-image';
 
+const mascotSource = require('../../../../../assets/images/mascot/friendly.png');
+
 export function MonthlyRecapShare({ recap, onClose, onNotice }: {
   recap: MonthlyRecap; onClose: () => void; onNotice: (text: string, error?: boolean) => void;
 }) {
@@ -16,7 +18,9 @@ export function MonthlyRecapShare({ recap, onClose, onNotice }: {
   const { width } = useWindowDimensions();
   const svg = useRef<Svg>(null);
   const [options, setOptions] = useState<RecapShareOptions>({ ...DEFAULT_RECAP_SHARE_OPTIONS });
-  const [ready, setReady] = useState(false);
+  const [imageLoaded, setImageLoaded] = useState(false);
+  const [laidOut, setLaidOut] = useState(false);
+  const ready = imageLoaded && laidOut;
   const [format, setFormat] = useState<RecapImageFormat>('post');
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState('');
@@ -82,6 +86,12 @@ export function MonthlyRecapShare({ recap, onClose, onNotice }: {
   return <Modal visible transparent animationType="fade" onRequestClose={() => { if (!exporting.current) onClose(); }}>
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.overlay, justifyContent: 'center', padding: 16 }}>
       <View accessibilityViewIsModal style={{ maxHeight: '100%', width: '100%', maxWidth: 520, alignSelf: 'center', borderRadius: 24, backgroundColor: theme.backgroundElement }}>
+        {/* SVG skips onLoad for cached Android images. The native image also reports cached loads. */}
+        <View pointerEvents="none" style={{ position: 'absolute', opacity: 0 }}>
+          <NativeImage source={mascotSource} resizeMethod="none" accessible={false} style={{ width: 72, height: 72 }}
+          onLoad={() => setImageLoaded(true)}
+          onError={() => setFeedback('Could not load the preview image. Close and reopen this preview.')} />
+        </View>
         <ScrollView contentContainerStyle={{ padding: 16, gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <ThemedText type="subtitle" accessibilityRole="header" style={{ flex: 1 }}>Share recap preview</ThemedText>
@@ -96,7 +106,7 @@ export function MonthlyRecapShare({ recap, onClose, onNotice }: {
             ...metrics.map(item => `${item.label} ${item.amount}${item.count ? ', ' + item.count : ''}`),
             ...groups.flatMap(group => [group.title, ...group.rows.map(row => row.label + ' ' + row.amount)]),
           ].filter(Boolean).join('. ')}>
-            <Svg ref={svg} accessible={false} width={previewWidth} height={previewWidth * imageFormat.height / imageFormat.width} viewBox={`0 0 600 ${imageHeight}`}>
+            <Svg ref={svg} onLayout={({ nativeEvent: { layout } }) => setLaidOut(layout.width > 0 && layout.height > 0)} accessible={false} width={previewWidth} height={previewWidth * imageFormat.height / imageFormat.width} viewBox={`0 0 600 ${imageHeight}`}>
               <Defs>
                 {[{ id: 'income', color: theme.incomeSurface }, { id: 'expenses', color: theme.expenseSurface }].map(fade => <SvgGradient key={fade.id} id={'recap-' + fade.id + '-fade'} x1="0%" y1="0%" x2="100%" y2="0%">
                   <Stop offset="0%" stopColor={fade.color} /><Stop offset="100%" stopColor={theme.background} />
@@ -105,7 +115,7 @@ export function MonthlyRecapShare({ recap, onClose, onNotice }: {
               <Rect width="600" height={imageHeight} fill={theme.background} />
               <Circle cx="580" cy="40" r="200" fill={theme.income} opacity={0.07} />
               <Circle cx="0" cy={imageHeight - 30} r="180" fill={theme.expense} opacity={0.05} />
-              <SvgImage x="264" y={contentTop} width="72" height="72" href={require('../../../../../assets/images/mascot/friendly.png')} onLoad={() => setReady(true)} />
+              <SvgImage x="264" y={contentTop} width="72" height="72" href={mascotSource} onLoad={() => setImageLoaded(true)} />
               <SvgText x="300" y={contentTop + 108} textAnchor="middle" fontSize="30" fontWeight="700" fill={theme.text}>{card.monthLabel}</SvgText>
               <SvgText x="300" y={contentTop + 136} textAnchor="middle" fontSize="18" fill={theme.textSecondary}>{card.periodLabel}</SvgText>
               {metrics.map((item, index) => {

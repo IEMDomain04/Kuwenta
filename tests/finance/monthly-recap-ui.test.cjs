@@ -17,7 +17,7 @@ function harness(file, { hidden = false, preview = false, transactions: initialT
       useRef: initial => { const i = cursor++; return hooks[i] ?? (hooks[i] = { current: initial }); }, useMemo: fn => fn(),
     };
     if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
-    if (name === 'react-native') return { View: 'View', Modal: 'Modal', ScrollView: 'Scroll', Switch: 'Switch', Pressable: 'Pressable', Platform: { OS: 'android' }, useWindowDimensions: () => ({ width: 360 }) };
+    if (name === 'react-native') return { Image: 'NativeImage', View: 'View', Modal: 'Modal', ScrollView: 'Scroll', Switch: 'Switch', Pressable: 'Pressable', Platform: { OS: 'android' }, useWindowDimensions: () => ({ width: 360 }) };
     if (name === 'expo-linear-gradient') return { LinearGradient: 'Gradient' };
     if (name === 'react-native-safe-area-context') return { SafeAreaView: 'Safe' };
     if (name === 'react-native-svg') return { __esModule: true, default: 'Svg', Image: 'SvgImage', Text: 'SvgText', Rect: 'Rect', Line: 'Line', Circle: 'Circle', G: 'G', Defs: 'Defs', LinearGradient: 'SvgGradient', Stop: 'Stop' };
@@ -76,7 +76,11 @@ test('preview shows amounts by default, can hide them and exports only after an 
   assert.equal(nodes.find(node => node.props.accessibilityLabel === 'Hide amounts in the image').props.accessibilityState.selected, true);
   assert.ok(JSON.stringify(nodes.filter(node => node.type === 'SvgText')).includes('98.76'));
   assert.equal(h.captures(), 0);
-  nodes.find(node => node.type === 'SvgImage').props.onLoad(); nodes = h.render();
+  nodes.find(node => node.type === 'Svg').props.onLayout({ nativeEvent: { layout: { width: 296, height: 370 } } });
+  nodes = h.render();
+  assert.equal(nodes.find(node => node.props.label === 'Save image').props.disabled, true);
+  // Cached SVG images never emit onLoad on Android; native Image must unblock exporting.
+  nodes.find(node => node.type === 'NativeImage').props.onLoad(); nodes = h.render();
   assert.equal(nodes.find(node => node.props.label === 'Save image').props.disabled, false);
   nodes.find(node => node.props.accessibilityLabel === 'Hide amounts in the image').props.onPress(); nodes = h.render();
   assert.ok(!JSON.stringify(nodes.filter(node => node.type === 'SvgText')).includes('98.76'));
@@ -98,6 +102,9 @@ test('post and story previews use the chosen export size and counts need explici
   nodes.find(node => node.props.label === 'Story (9:16)').props.onPress();
   nodes.find(node => node.props.accessibilityLabel === 'Number of entries').props.onValueChange(true);
   nodes.find(node => node.type === 'SvgImage').props.onLoad();
+  nodes = h.render();
+  assert.equal(nodes.find(node => node.props.label === 'Save image').props.disabled, true);
+  nodes.find(node => node.type === 'Svg').props.onLayout({ nativeEvent: { layout: { width: 296, height: 526 } } });
   nodes = h.render();
   const story = nodes.find(node => node.type === 'Svg');
   assert.ok(Math.abs(story.props.height / story.props.width - 1920 / 1080) < 1e-10);
@@ -195,4 +202,21 @@ test('preview comes before size and detail controls, and entry counts lift figur
   assert.deepEqual(nodes.filter(node => node.type === 'Rect' && node.props.height === '144').map(node => [node.props.width, node.props.height]), cardSizes);
   nodes.find(node => node.props.accessibilityLabel === 'Number of entries').props.onValueChange(false); nodes = h.render();
   assert.equal(nodes.find(node => node.type === 'SvgText' && node.props.children === '\u20b198.76').props.y, before);
+});
+
+
+test('preview waits for a real layout and reports image failures without preventing cancellation', async () => {
+  const h = harness('components/recap/monthly-recap-share.tsx', { preview: true });
+  let nodes = h.render();
+  nodes.find(node => node.props.label === 'Save image').props.onPress();
+  nodes.find(node => node.type === 'Svg').props.onLayout({ nativeEvent: { layout: { width: 0, height: 0 } } });
+  nodes.find(node => node.type === 'NativeImage').props.onError();
+  nodes = h.render();
+  assert.equal(nodes.find(node => node.props.label === 'Save image').props.disabled, true);
+  assert.equal(nodes.find(node => node.props.label === 'Share').props.disabled, true);
+  assert.ok(nodes.some(node => node.props.children === 'Could not load the preview image. Close and reopen this preview.'));
+  assert.equal(h.captures(), 0);
+  assert.equal(h.exports.length, 0);
+  nodes.find(node => node.props.label === 'Cancel').props.onPress();
+  assert.equal(h.closed(), 1);
 });
