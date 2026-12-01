@@ -20,7 +20,7 @@ import {
 import { BudgetOverview } from "../components/budgets/budget-overview";
 import { CategoryIcon } from "../components/shared/category-visual";
 import { PeriodOverview } from "../components/home/period-overview";
-import { AddTransactionButton, FinanceScreen } from "../components/shared/ui";
+import { ActionButton, AddTransactionButton, FinanceScreen } from "../components/shared/ui";
 import { dashboardGreeting, dashboardReport } from "../reporting/dashboard";
 import { formatTransactionDateTime, philippineDateTime } from "../domain/dates";
 import { exchangeLabel, exchangeSummary } from "../domain/exchanges";
@@ -201,6 +201,7 @@ export default function HomeScreen() {
           </ThemedText>
         </Pressable>
       </LinearGradient>
+      <View style={{ alignSelf: "flex-end" }}><ActionButton label="Monthly recap" link compact icon="calendar-outline" onPress={() => router.push("/monthly-recap")} /></View>
       <InsightsSheet visible={insightsOpen} title="Money insights" insights={insights} onClose={() => setInsightsOpen(false)} />
       {(reportingVisuals.includes("balances") || reportingVisuals.includes("debts")) || (hasActivity &&
       reportingVisuals.some(
