@@ -33,6 +33,7 @@ function harness(file, initial={}, params={}) {
     if(name.endsWith('/components/home/tracker-setup'))return{TrackerSetupChecklist:'TrackerSetupChecklist'};
     if(name.endsWith('/amount-visibility-button'))return{AmountVisibilityButton:'Visibility'};
     if(name.endsWith('/budget-overview'))return{BudgetOverview:'BudgetOverview'};
+    if(name.endsWith('/update-notice'))return{UpdateNotice:'UpdateNotice'};
     if(name.endsWith('/scheduled-previews'))return{NextIncomePreview:'NextIncomePreview',UpcomingPaymentsPreview:'UpcomingPaymentsPreview'};
     if(name.endsWith('/period-overview'))return{PeriodOverview:'PeriodOverview'};
     if(name.endsWith('/category-visual'))return{CategoryIcon:'CategoryIcon'};

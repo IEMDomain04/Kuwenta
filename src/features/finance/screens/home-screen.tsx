@@ -1,3 +1,4 @@
+import { UpdateNotice } from '../components/home/update-notice';
 import { recapMonths } from '../reporting/monthly-recap';
 import { NextIncomePreview, UpcomingPaymentsPreview } from '../components/home/scheduled-previews';
 import { InsightsSheet } from '../components/shared/insights-sheet';
@@ -144,6 +145,7 @@ export default function HomeScreen() {
           {dashboardGreeting("", now).slice(0, -1)}{displayName?.trim() ? <>{", "}<ThemedText style={[styles.heading, { fontWeight: "700", color: theme.income }]}>{displayName.trim()}</ThemedText></> : null}!
         </ThemedText><AmountVisibilityButton /></View>
       </View>
+      <UpdateNotice busy={busy} />
       <LinearGradient
         colors={[theme.backgroundSelected, theme.background]}
         start={{ x: 0, y: 0 }}

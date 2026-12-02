@@ -32,6 +32,7 @@ export default function DebtScreen() {
   const [mode,setMode] = useState<'repayment' | 'addition' | 'correction'>('repayment');
   const correctionExpected = useRef<number | undefined>(undefined);
   const [entryOpen,setEntryOpen] = useState(false);
+  const [actionOpen,setActionOpen] = useState(false);
   const [existing,setExisting] = useState(false);
   const [kind,setKind] = useState<Debt['kind']>('owe');
   const [name,setName] = useState('');
@@ -56,8 +57,14 @@ export default function DebtScreen() {
   const correction = Boolean(debt && mode === 'correction');
   const borrowing = !debt || mode === 'addition';
   const movesMoney = correction ? !debt?.existing : !borrowing || !existing;
+  const debtActions = [
+    { value: 'repayment' as const, label: 'Record repayment' },
+    { value: 'addition' as const, label: 'Add borrowed amount' },
+    { value: 'correction' as const, label: 'Edit original amount' },
+  ].filter(action => action.value !== 'repayment' || !progress?.settled);
   function changeMode(next: typeof mode) {
     if (pending.current || locked) return;
+    setPicker(false); setEntryOpen(false); setActionOpen(false);
     setMode(next); setExisting(false); setAmount(next === 'correction' && debt ? moneyInput(debt.amount) : '');
     correctionExpected.current = next === 'correction' ? debt?.amount : undefined;
     setAccountId(next === 'correction' ? debt?.accountId ?? '' : '');
@@ -147,10 +154,12 @@ export default function DebtScreen() {
           <ThemedText type="small">{progress!.settled ? 'Settled' : 'Outstanding'}{debt.dueDate ? ' | Due '+readableTransactionDate(debt.dueDate) : ''}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">{formatTransactionDateTime(debt.transactionDate,debt.transactionTime)} | {debt.existing ? 'Already happened' : finance.accounts.find(row=>row.id===debt.accountId)?.name}</ThemedText>
           {debt.notes ? <ThemedText type="small">{debt.notes}</ThemedText> : null}
-          <View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>
-            <ActionButton compact label="Add borrowed amount" selected={mode==='addition'} disabled={locked} onPress={()=>changeMode('addition')} />
-            <ActionButton compact label="Edit original amount" selected={mode==='correction'} disabled={locked} onPress={()=>changeMode('correction')} />
-          </View>
+          <ThemedText type="small">Action</ThemedText>
+          <Pressable accessibilityRole="button" accessibilityLabel="Debt action" accessibilityState={{ disabled: locked, expanded: actionOpen }}
+            disabled={locked} onPress={()=>{if(!pending.current)setActionOpen(true);}} style={[input,{flexDirection:'row',alignItems:'center',gap:8}]}>
+            <ThemedText type="small" style={{flex:1}}>{debtActions.find(action=>action.value===mode)?.label ?? 'Choose action'}</ThemedText>
+            <Ionicons name="chevron-down" size={16} color={theme.textSecondary} />
+          </Pressable>
         </View> : null}
         {(!progress?.settled || mode !== 'repayment') ? <View style={{padding:14,borderRadius:16,backgroundColor:theme.backgroundElement,gap:10}}>
           {!debt || mode==='addition' ? <>
@@ -191,6 +200,11 @@ export default function DebtScreen() {
         </View> : null}
       </>}
       <SelectionSheet visible={picker && movesMoney && !correction} title="Choose account" selected={accountId} disabled={locked} options={finance.accounts.filter(row=>!row.archived).map(row=>({value:row.id,label:row.name,leading:<AccountIcon account={row} color={theme.textSecondary} />}))} onClose={()=>setPicker(false)} onSelect={value=>{setAccountId(value);clearErrors();}} />
+      <SelectionSheet visible={Boolean(debt) && actionOpen} title="Choose debt action" selected={debtActions.some(action=>action.value===mode) ? mode : undefined}
+        disabled={locked} options={debtActions} onClose={()=>setActionOpen(false)} onSelect={value=>{
+          const action=debtActions.find(option=>option.value===value);
+          if(action && !pending.current && !locked) { if(action.value!==mode)changeMode(action.value); setActionOpen(false); }
+        }} />
       <SelectionSheet visible={entryOpen && borrowing} title="When did this happen?" selected={existing ? 'existing' : 'new'} disabled={locked} options={[{value:'new',label:'Just now'},{value:'existing',label:'Already happened'}]} onClose={()=>setEntryOpen(false)} onSelect={value=>{setExisting(value==='existing');setEntryOpen(false);clearErrors();}} />
     </FinanceScreen>
   </KeyboardAvoidingView>;

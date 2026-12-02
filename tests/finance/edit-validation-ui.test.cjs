@@ -538,7 +538,7 @@ const editableDebt={id:'loan',name:'Ana',kind:'owed',amount:50000,accountId:'cas
 
 test('additional borrowing uses the existing debt form and saves only the added amount once',async()=>{
  const h=harness('screens/debt-screen.tsx',{params:{id:'loan'},debts:[editableDebt],debtPayments:[{id:'paid',debtId:'loan',amount:20000,transactionDate:'2020-01-02',transactionTime:'10:00:00',accountId:'cash'}]});
- h.render().button('Add borrowed amount').props.onPress();
+ chooseDebtAction(h,'addition');
  assert.equal(h.render().input('Repayment amount'),undefined);
  h.render().input('Additional borrowed amount').props.onValueChange('150');h.render().find('SelectionSheet').props.onSelect('cash');
  const save=h.render().button('Save borrowing');save.props.onPress();save.props.onPress();await settle();
@@ -547,7 +547,7 @@ test('additional borrowing uses the existing debt form and saves only the added 
 
 test('settled debt allows tracking earlier additional borrowing without an account',async()=>{
  const h=harness('screens/debt-screen.tsx',{params:{id:'loan'},debts:[editableDebt],debtPayments:[{id:'paid',debtId:'loan',amount:50000,transactionDate:'2020-01-02',transactionTime:'10:00:00',accountId:'cash'}]});
- assert.equal(h.render().button('Save repayment'),undefined);h.render().button('Add borrowed amount').props.onPress();
+ assert.equal(h.render().button('Save repayment'),undefined);chooseDebtAction(h,'addition');
  h.render().nodes.find(node=>node.type==='SelectionSheet'&&node.props.title==='When did this happen?').props.onSelect('existing');
  h.render().input('Additional borrowed amount').props.onValueChange('150');assert.equal(h.render().button('Debt account'),undefined);
  h.render().button('Save borrowing').props.onPress();await settle();assert.equal(h.saved.length,1);assert.equal(h.saved[0].existing,true);assert.equal(h.saved[0].accountId,undefined);
@@ -555,7 +555,7 @@ test('settled debt allows tracking earlier additional borrowing without an accou
 
 test('original amount correction confirms old and new amounts and cancellation keeps history intact',async()=>{
  const h=harness('screens/debt-screen.tsx',{params:{id:'loan'},debts:[editableDebt],debtPayments:[{id:'paid',debtId:'loan',amount:20000,transactionDate:'2020-01-02',transactionTime:'10:00:00',accountId:'cash'}]});
- h.render().button('Edit original amount').props.onPress();assert.equal(h.render().input('Original amount').props.value,'500.00');
+ chooseDebtAction(h,'correction');assert.equal(h.render().input('Original amount').props.value,'500.00');
  assert.equal(h.render().find('TransactionDateTime'),undefined);assert.equal(h.render().button('Debt account'),undefined);
  h.render().input('Original amount').props.onValueChange('100');h.render().button('Save correction').props.onPress();assert.equal(h.prompts.length,0);
  h.render().input('Original amount').props.onValueChange('600');h.render().button('Save correction').props.onPress();
@@ -691,4 +691,50 @@ test('regular transaction editing can choose exchanges and explicitly enter zero
   h.render().button('Save changes').props.onPress();
   assert.ok(saved); assert.equal(saved.exchange.paid,Number(paid)*100); assert.equal(saved.exchange.received,Number(received)*100);
  }
+});
+
+
+function chooseDebtAction(h, value) {
+ h.render().button('Debt action').props.onPress();
+ const sheet=h.render().nodes.find(node=>node.type==='SelectionSheet'&&node.props.title==='Choose debt action');
+ assert.equal(sheet.props.visible,true);
+ assert.ok(sheet.props.options.some(option=>option.value===value));
+ sheet.props.onSelect(value);
+}
+
+test('debt action dropdown returns from borrowing and correction to a clean repayment form',()=>{
+ const h=harness('screens/debt-screen.tsx',{params:{id:'loan'},debts:[editableDebt]});
+ assert.ok(h.render().input('Repayment amount'));
+ assert.equal(h.render().button('Add borrowed amount'),undefined);
+ for(const mode of ['addition','correction']) {
+  chooseDebtAction(h,mode);
+  h.render().input(mode==='addition'?'Additional borrowed amount':'Original amount').props.onValueChange('123');
+  chooseDebtAction(h,'repayment');
+  assert.equal(h.render().input('Repayment amount').props.value,'');
+  assert.equal(h.render().input('Debt note').props.value,'');
+  assert.equal(h.render().button('Debt action').props.accessibilityState.expanded,false);
+  assert.ok(h.render().button('Save repayment'));
+ }
+ assert.equal(h.saved.length,0);
+ assert.equal(h.prompts.length,0);
+ // Reselecting the current action should not discard the user's input.
+ h.render().input('Repayment amount').props.onValueChange('50');
+ chooseDebtAction(h,'repayment');
+ assert.equal(h.render().input('Repayment amount').props.value,'50');
+});
+
+test('settled debts omit repayment from the dropdown and cancel returns to the settled view',()=>{
+ const h=harness('screens/debt-screen.tsx',{params:{id:'loan'},debts:[editableDebt],debtPayments:[{id:'paid',debtId:'loan',amount:50000,transactionDate:'2020-01-02',transactionTime:'10:00:00',accountId:'cash'}]});
+ h.render().button('Debt action').props.onPress();
+ const sheet=h.render().nodes.find(node=>node.type==='SelectionSheet'&&node.props.title==='Choose debt action');
+ assert.deepEqual(Array.from(sheet.props.options,option=>option.value),['addition','correction']);
+ assert.equal(sheet.props.selected,undefined);
+ sheet.props.onSelect('addition');
+ h.render().button('Cancel').props.onPress();
+ assert.equal(h.render().input('Additional borrowed amount'),undefined);
+ assert.equal(h.render().button('Save repayment'),undefined);
+ assert.ok(h.render().nodes.some(node=>node.props.children==='Choose action'));
+ assert.equal(h.saved.length,0);
+ const fresh=harness('screens/debt-screen.tsx');
+ assert.equal(fresh.render().button('Debt action'),undefined);
 });
