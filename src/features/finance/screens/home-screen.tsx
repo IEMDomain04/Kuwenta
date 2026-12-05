@@ -1,166 +1,76 @@
-import { KuweImage } from '../components/shared/kuwe-image';
+import { useHomeKuwePose } from '../components/shared/use-home-kuwe-pose';
+import { useKuweAppearance } from '@/hooks/kuwe-appearance';
+import { KuwePhotoWallet } from '../components/shared/kuwe-photo-wallet';
+import { KuwePhotoViewer } from '../components/shared/kuwe-photo-viewer';
+import { removeKuwePhoto } from '../kuwe-photo';
+import { KuweCustomizer } from '../components/shared/kuwe-customizer';
 import { calculateCurrentMoney } from '../domain/calculations';
 import { UpdateNotice } from '../components/home/update-notice';
-import { recapMonths } from '../reporting/monthly-recap';
-import { NextIncomePreview, UpcomingPaymentsPreview } from '../components/home/scheduled-previews';
-import { InsightsSheet } from '../components/shared/insights-sheet';
-import { insightAccent, unavailableInsight, type FinancialInsight } from '../reporting/insight-details';
-import { AmountVisibilityButton } from '../components/shared/amount-visibility-button';
+import { KuweEntrance } from '../components/shared/kuwe-entrance';
+import { router } from 'expo-router';
+import { SettingsButton } from '../components/shared/ui';
+import { useMemo, useState } from 'react';
+import { Pressable, View, StyleSheet, useWindowDimensions } from 'react-native';
+import { Ionicons } from '@react-native-vector-icons/ionicons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { ThemedText } from '@/components/themed-text';
+import { useTheme } from '@/hooks/use-theme';
 import { useAmountVisibility } from '@/hooks/amount-visibility';
-import { ThemedText } from "@/components/themed-text";
-import { useTheme } from "@/hooks/use-theme";
-import { Ionicons } from "@react-native-vector-icons/ionicons";
-import { LinearGradient } from "expo-linear-gradient";
-import { router } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
-import {
-  AppState,
-  Pressable,
-  StyleSheet,
-  View,
-  useWindowDimensions,
-} from "react-native";
-import { BudgetOverview } from "../components/budgets/budget-overview";
-import { CategoryIcon } from "../components/shared/category-visual";
-import { PeriodOverview } from "../components/home/period-overview";
-import { ActionButton, AddTransactionButton, FinanceScreen } from "../components/shared/ui";
-import { dashboardGreeting, dashboardReport } from "../reporting/dashboard";
-import { formatTransactionDateTime, philippineDateTime } from "../domain/dates";
-import { exchangeLabel, exchangeSummary } from "../domain/exchanges";
-import { moneyInsights } from "../reporting/insights";
-import { useFinance } from "../provider";
-
-
+import { useFinance } from '../provider';
+import { homeReportingPeriod, type HomeReportingSelection } from '../reporting/home-reporting';
+import { dailyCashFlow } from '../reporting/daily-cash-flow';
+import { dashboardGreeting, dashboardReport } from '../reporting/dashboard';
+import { FinanceScreen } from '../components/shared/ui';
+import { AmountVisibilityButton } from '../components/shared/amount-visibility-button';
+import { SelectionSheet } from '../components/shared/selection-sheet';
+import { HomeMonthPicker } from '../components/home/home-month-picker';
+import { DailySpendingChart } from '../components/home/daily-spending-chart';
+import { SpendingTrend } from '../components/home/dashboard-charts';
 
 export default function HomeScreen() {
-  const {
-    displayName,
-    accounts,
-    transactions,
-    budgets,
-    goals,
-    debts,
-    debtPayments,
-    debtAdditions,
-    month,
-    busy,
-    homeVisualizations,
-  } = useFinance();
+  const { accounts, transactions, currentDate, busy, displayName, showNotice } = useFinance();
   const theme = useTheme();
-  const { hidden: amountsHidden, formatAmount: formatMoney, conceal } = useAmountVisibility();
+  const { color, photo, crop, pose: savedPose, saveAppearance } = useKuweAppearance();
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const { hidden, formatAmount: formatMoney } = useAmountVisibility();
   const { fontScale } = useWindowDimensions();
-  const [draggingBudget, setDraggingBudget] = useState(false);
-  const [insightsOpen, setInsightsOpen] = useState(false);
-  const [comparisonMonth, setComparisonMonth] = useState<string | undefined>();
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    let timer: ReturnType<typeof setInterval> | undefined;
-    function stop() {
-      if (timer) clearInterval(timer);
-      timer = undefined;
-    }
-    function start() {
-      stop();
-      setNow(new Date());
-      timer = setInterval(() => setNow(new Date()), 60000);
-    }
-    if (AppState.currentState === "active") start();
-    const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") start();
-      else stop();
-    });
-    return () => {
-      stop();
-      subscription.remove();
-    };
-  }, []);
-  const recent = useMemo(
-    () =>
-      transactions
-        .filter((row) => row.type !== "EXTERNAL" && !row.exchangeParentId)
-        .sort(
-          (a, b) =>
-            b.transactionDate.localeCompare(a.transactionDate) ||
-            b.transactionTime.localeCompare(a.transactionTime) ||
-            b.createdAt.localeCompare(a.createdAt) ||
-            b.id.localeCompare(a.id),
-        )
-        .slice(0, 5),
-    [transactions],
-  );
-  const hasActivity = transactions.some(
-    (record) => record.type === "INCOME" || record.type === "EXPENSE",
-  );
-  const today = dashboardReport(transactions, "day", month, now);
-  const dateLabel = new Intl.DateTimeFormat("en-PH", {
-    timeZone: "Asia/Manila",
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  }).format(now);
-  const message = !hasActivity
-    ? "Your money story starts here. Record your first income or expense to see your activity."
-    : today.expenses
-      ? "You spent " +
-        formatMoney(today.expenses) +
-        " today. Tap to review your spending and budget details."
-      : today.income
-        ? "You recorded " +
-          formatMoney(today.income) +
-          " in income today. Keep recording your activity to build a clearer picture."
-        : "No income or expenses recorded today. Your previous activity is ready to review below.";
-  const insightDate = philippineDateTime(now).transactionDate;
-  const recapAvailable = useMemo(() => recapMonths(transactions, debtPayments, insightDate).length > 0, [transactions, debtPayments, insightDate]);
-  const insights = useMemo(() => {
-    try {
-      const details: FinancialInsight[] = [];
-      moneyInsights(
-        accounts,
-        transactions,
-        budgets,
-        goals,
-        new Date(insightDate + "T00:00:00+08:00"),
-        { debts, payments: debtPayments, additions: debtAdditions },
-        details,
-        comparisonMonth,
-      );
-      return details;
-    } catch {
-      return [unavailableInsight];
-    }
-  }, [accounts, transactions, budgets, goals, debts, debtPayments, debtAdditions, insightDate, comparisonMonth]);
-  const insightMessage = insights[0]?.message ?? message;
   const money = useMemo(() => calculateCurrentMoney(accounts, transactions), [accounts, transactions]);
-  const reportingVisuals = homeVisualizations.filter(value => value !== "next-income" && value !== "upcoming-payments");
-  return (
-    <FinanceScreen
-      scrollEnabled={!draggingBudget}
-      floatingAction={<AddTransactionButton disabled={busy} />}
-    >
-      <View style={[styles.greeting, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }]}>
-        <ThemedText type="small" themeColor="textSecondary" style={{ flex: 1 }}>{dateLabel}</ThemedText>
+  const [kuweOpen, setKuweOpen] = useState(false);
+  const pose = useHomeKuwePose(!hidden && !kuweOpen && !photoOpen, savedPose);
+  const [selection, setSelection] = useState<HomeReportingSelection>('month');
+  const [customMonth, setCustomMonth] = useState(currentDate.slice(0, 7));
+  const [periodOpen, setPeriodOpen] = useState(false);
+  const [monthOpen, setMonthOpen] = useState(false);
+  const [selectedDate, setSelectedDate] = useState('');
+  const now = useMemo(() => new Date(currentDate + 'T12:00:00+08:00'), [currentDate]);
+  const range = useMemo(() => homeReportingPeriod(selection, customMonth, now), [selection, customMonth, now]);
+  const records = useMemo(() => transactions.filter(row => row.transactionDate <= currentDate), [transactions, currentDate]);
+  const report = useMemo(() => dashboardReport(records, range.period, range.month, range.anchor), [records, range]);
+  const days = useMemo(() => dailyCashFlow(records, range.start, range.end).map(day => ({ ...day, label: day.date.slice(8), isToday: day.date === currentDate })), [records, range.start, range.end, currentDate]);
+  const key = range.start + ':' + range.end;
+  return <FinanceScreen title="Home" headerAccessory={<SettingsButton />}>
+    <View style={{ gap: 0 }}>
+      <ThemedText type="small" themeColor="textSecondary">{new Intl.DateTimeFormat('en-PH', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'Asia/Manila' }).format(now)}</ThemedText>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <ThemedText accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flex: 1, minWidth: 0, fontSize: 20, lineHeight: 28, fontWeight: '600' }}>
+          {dashboardGreeting('').slice(0, -1)}{displayName?.trim() ? <>{', '}<ThemedText style={{ fontSize: 20, lineHeight: 28, fontWeight: '700', color: theme.income }}>{displayName.trim()}</ThemedText></> : null}!
+        </ThemedText>
         <AmountVisibilityButton />
       </View>
-      <UpdateNotice busy={busy} />
-        <LinearGradient colors={[theme.backgroundSelected, theme.background]} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={styles.hero}>
-          <ThemedText accessibilityRole="header" style={styles.heading} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-              {dashboardGreeting("", now).slice(0, -1)}{displayName?.trim() ? <>{", "}<ThemedText style={[styles.heading, { fontWeight: '700', color: theme.income }]}>{displayName.trim()}</ThemedText></> : null}!
-            </ThemedText>
-          <View style={styles.heroRow}>
-          <KuweImage expression={amountsHidden ? 'covering-eyes' : 'friendly'} style={styles.kuwe} />
-          <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel="View money insights" accessibilityHint="Opens full insight details" onPress={() => setInsightsOpen(true)} style={({ pressed }) => ({ gap: 8, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: theme.controlBorder, backgroundColor: theme.backgroundElement, opacity: pressed ? 0.7 : 1 })}>
-              <View style={{ position: 'absolute', left: -5, top: 24, width: 10, height: 10, borderLeftWidth: 1, borderBottomWidth: 1, borderColor: theme.controlBorder, backgroundColor: theme.backgroundElement, transform: [{ rotate: '45deg' }] }} />
-              <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-                <Ionicons accessible={false} name={insights[0]?.icon ?? 'bulb-outline'} size={16} color={theme[insightAccent(insights[0] ?? unavailableInsight)]} />
-                <ThemedText type="smallBold" style={{ flex: 1, fontSize: 12 }}>Kuwe's insight</ThemedText>
-                <Ionicons accessible={false} name="chevron-forward" size={14} color={theme.textSecondary} />
-              </View>
-              <ThemedText type="small" style={{ fontSize: 12, lineHeight: 18 }} numberOfLines={fontScale > 1.3 ? undefined : 5}>{conceal(insightMessage.split('\n')[0])}</ThemedText>
-            </Pressable>
-          </View>
-          </View>
-        </LinearGradient>
+    </View>
+    <UpdateNotice busy={busy} />
+    <LinearGradient colors={[theme.incomeSurface, theme.background]} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={{ borderRadius: 24, alignItems: 'center', padding: 12, gap: 0 }}>
+      <KuweEntrance>
+        <KuwePhotoWallet compact expression={pose} photo={photo} crop={crop} hidden={hidden} onCustomize={() => setKuweOpen(true)} onPhotoPress={() => setPhotoOpen(true)} />
+      </KuweEntrance>
+      <Pressable accessibilityRole="button" accessibilityLabel="Customize Kuwe" onPress={() => setKuweOpen(true)} style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' }}><ThemedText type="smallBold" themeColor="accent">Customize Kuwe</ThemedText></Pressable>
+    </LinearGradient>
+    {photoOpen && photo ? <KuwePhotoViewer photo={photo} onClose={() => setPhotoOpen(false)} onReplace={(next, nextCrop) => {
+      saveAppearance(color, next, nextCrop); void removeKuwePhoto(photo).catch(() => {}); showNotice('Photo updated.');
+    }} onRemove={() => {
+      saveAppearance(color, null); void removeKuwePhoto(photo).catch(() => {}); showNotice('Photo removed.');
+    }} /> : null}
+    <KuweCustomizer visible={kuweOpen} onClose={() => setKuweOpen(false)} onSaved={() => showNotice('Kuwe updated.')} />
         <View style={[styles.moneyCard, { backgroundColor: theme.backgroundElement }]}>
           {[{ label: 'Available to spend', value: money.availableMoney, primary: true }, { label: 'Total money', value: money.totalMoney, primary: false }].map((item, index) => <View key={item.label} style={{ flex: item.primary ? 1.15 : 1, minWidth: 0, gap: 8, paddingLeft: index ? 8 : 0, borderLeftWidth: index ? 1 : 0, borderColor: theme.border }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -181,208 +91,23 @@ export default function HomeScreen() {
             <ThemedText type="smallBold" style={{ color: item.color, textAlign: 'center', fontSize: 12 }}>{item.label}</ThemedText>
           </Pressable>)}
         </View>
-      <InsightsSheet visible={insightsOpen} title="Money insights" insights={insights} onClose={() => setInsightsOpen(false)} />
-      {recapAvailable ? <ActionButton label="Monthly recap" soft icon="calendar-outline" onPress={() => router.push("/monthly-recap")} /> : null}
-      {homeVisualizations.length === 0 ? <ActionButton label="Choose dashboard visuals" soft icon="options-outline" onPress={() => router.push({ pathname: '/settings', params: { section: 'visuals' } })} /> : null}
-      {(reportingVisuals.includes("balances") || reportingVisuals.includes("debts")) || (hasActivity &&
-      reportingVisuals.some(
-        (value) => value !== "budgets" && value !== "balances",
-      )) ? (
-        <PeriodOverview onComparisonMonthChange={setComparisonMonth} now={now} visible={hasActivity ? reportingVisuals : reportingVisuals.filter(value => value === "balances" || value === "debts")} />
-      ) : null}
-      {homeVisualizations.includes("next-income") ? <NextIncomePreview today={insightDate} /> : null}
-      {homeVisualizations.includes("upcoming-payments") ? <UpcomingPaymentsPreview today={insightDate} /> : null}
-      {homeVisualizations.includes("budgets") ? (
-        <BudgetOverview
-          compact
-          onDraggingChange={setDraggingBudget}
-          reportingMonth={philippineDateTime(now).transactionDate.slice(0, 7)}
-        />
-      ) : null}
-      {recent.length > 0 ? (
-        <View
-          style={{
-            backgroundColor: theme.backgroundElement,
-            borderRadius: 20,
-            padding: 12,
-            gap: 4,
-          }}
-        >
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 8,
-            }}
-          >
-            <ThemedText
-              type="smallBold"
-              style={{ fontSize: 13 }}
-              accessibilityRole="header"
-            >
-              Recent transactions
-            </ThemedText>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="See all transactions"
-              onPress={() => router.navigate("/transactions")}
-              style={{
-                minHeight: 44,
-                justifyContent: "center",
-                paddingHorizontal: 8,
-              }}
-            >
-              <ThemedText type="small" themeColor="accent">
-                See all
-              </ThemedText>
-            </Pressable>
-          </View>
-          {recent.map((transaction, index) => {
-            const account =
-              accounts.find((row) => row.id === transaction.accountId)?.name ??
-              "Unknown account";
-            const destination =
-              accounts.find(
-                (row) => row.id === transaction.destinationAccountId,
-              )?.name ?? "Unknown account";
-            const transfer = transaction.type === "TRANSFER";
-            const increase =
-              transaction.type === "INCOME" ||
-              (transaction.type === "ADJUSTMENT" &&
-                transaction.adjustmentDirection === "increase");
-            return (
-              <Pressable
-                key={transaction.id}
-                disabled={busy}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  (transaction.type === "ADJUSTMENT"
-                    ? "View account for "
-                    : "Edit ") +
-                  transaction.category +
-                  ", " +
-                  formatMoney(transaction.amount) +
-                  ", " +
-                  formatTransactionDateTime(
-                    transaction.transactionDate,
-                    transaction.transactionTime,
-                  )
-                }
-                onPress={() =>
-                  router.push({
-                    pathname:
-                      transaction.type === "ADJUSTMENT"
-                        ? "/account"
-                        : "/transaction",
-                    params: {
-                      id:
-                        transaction.type === "ADJUSTMENT"
-                          ? transaction.accountId
-                          : transaction.id,
-                    },
-                  })
-                }
-                style={({ pressed }) => ({
-                  minHeight: 64,
-                  paddingVertical: 10,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  gap: 8,
-                  borderTopWidth: index ? 1 : 0,
-                  borderColor: theme.border,
-                  opacity: pressed || busy ? 0.5 : 1,
-                })}
-              >
-                <CategoryIcon
-                  category={transaction.category}
-                  income={transaction.type === "INCOME"}
-                  compact
-                />
-                <View style={{ flex: 1, minWidth: 100, gap: 2 }}>
-                  <ThemedText type="smallBold" numberOfLines={1}>
-                    {transaction.notes ||
-                      (transaction.exchange
-                        ? exchangeLabel(transaction.exchange.kind)
-                        : transaction.category)}
-                  </ThemedText>
-                  {transfer ? (
-                    <View
-                      style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        gap: 4,
-                      }}
-                    >
-                      <ThemedText
-                        type="small"
-                        numberOfLines={1}
-                        themeColor="textSecondary"
-                        style={{ flexShrink: 1 }}
-                      >
-                        {account}
-                      </ThemedText>
-                      <Ionicons
-                        accessible={false}
-                        name="arrow-forward"
-                        size={12}
-                        color={theme.textSecondary}
-                      />
-                      <ThemedText
-                        type="small"
-                        numberOfLines={1}
-                        themeColor="textSecondary"
-                        style={{ flexShrink: 1 }}
-                      >
-                        {destination}
-                      </ThemedText>
-                    </View>
-                  ) : (
-                    <ThemedText
-                      type="small"
-                      numberOfLines={1}
-                      themeColor="textSecondary"
-                    >
-                      {transaction.category + " / " + account}
-                    </ThemedText>
-                  )}
-                  {transaction.exchange ? <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 11, lineHeight: 16 }}>{formatMoney(transaction.exchange.paid, true)} paid / {formatMoney(transaction.exchange.received, true)} received</ThemedText> : null}
-                  <ThemedText
-                    type="small"
-                    themeColor="textSecondary"
-                    style={{ fontSize: 11, lineHeight: 16 }}
-                  >
-                    {formatTransactionDateTime(
-                      transaction.transactionDate,
-                      transaction.transactionTime,
-                    )}
-                  </ThemedText>
-                </View>
-                <ThemedText
-                  testID={transaction.exchange ? "recent-exchange-summary" : undefined}
-                  type="smallBold"
-                  style={{
-                    color: transaction.exchange ? transaction.exchange.received > transaction.exchange.paid ? theme.income : transaction.exchange.received < transaction.exchange.paid ? theme.expense : theme.text : transaction.type === "INCOME" ? theme.income : theme.text,
-                    fontVariant: ["tabular-nums"], textAlign: "right", maxWidth: "45%", flexShrink: transaction.exchange ? 0 : 1,
-                  }}
-                >
-                  {transaction.exchange ? conceal(exchangeSummary(transaction.exchange)) : <>{transfer ? "" : increase ? "+" : "\u2212"}{formatMoney(transaction.amount)}</>}
-                </ThemedText>
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
-    </FinanceScreen>
-  );
+
+    <View style={{ gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <ThemedText type="small" themeColor="textSecondary" style={{ flex: 1 }}>{range.dates}</ThemedText>
+        <Pressable accessibilityRole="button" accessibilityLabel="Choose Home period" onPress={() => setPeriodOpen(true)} style={{ minHeight: 44, padding: 8, borderRadius: 12, backgroundColor: theme.backgroundSelected, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <ThemedText type="smallBold">{range.label}</ThemedText><Ionicons name="chevron-down" size={14} color={theme.text} />
+        </Pressable>
+      </View>
+      {selection === 'custom' ? <HomeMonthPicker fullWidth value={customMonth} open={monthOpen} onOpenChange={setMonthOpen} onChange={value => { setCustomMonth(value); setSelectedDate(''); }} /> : null}
+    </View>
+    <SelectionSheet visible={periodOpen} title="Home period" selected={selection} disabled={false} options={[{value:'week',label:'This week'},{value:'month',label:'This month'},{value:'custom',label:'Choose month'}]} onClose={() => setPeriodOpen(false)} onSelect={value => { setSelection(value as HomeReportingSelection); setSelectedDate(''); if(value === 'custom') setMonthOpen(true); }} />
+    <DailySpendingChart key={'spending:' + key} days={days} today={currentDate} monthly={range.period === 'month'} label={range.label} summaryTotal={report.expenses} transactions={records} selectedDate={selectedDate} onSelectDate={date => setSelectedDate(value => value === date ? '' : date)} />
+    <SpendingTrend key={'income:' + key} income days={days} period={range.period} label={range.label} summaryTotal={report.income} transactions={records} now={now} />
+  </FinanceScreen>;
 }
+
 const styles = StyleSheet.create({
-  greeting: { gap: 0, paddingBottom: 4 },
-  heading: { fontSize: 22, lineHeight: 30, fontWeight: "600" },
-  hero: { borderRadius: 24, padding: 12, gap: 8, overflow: 'hidden' },
-  heroRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  kuwe: { width: 96, height: 120, flexShrink: 0 },
   moneyCard: { flexDirection: 'row', padding: 16, borderRadius: 20, gap: 8 },
   quickActions: { flexDirection: 'row', gap: 8 },
   quickAction: { flex: 1, minWidth: 0, minHeight: 88, borderRadius: 16, padding: 12, gap: 8, alignItems: 'center', justifyContent: 'center' },

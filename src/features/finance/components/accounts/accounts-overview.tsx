@@ -108,11 +108,12 @@ export function AccountsOverview({ compact = false, showAdd = true, onDraggingCh
   const visible = compact ? active.slice(0, 3) : accounts.filter((account) => showArchived || !account.archived);
   return <View style={{ gap: 16 }}>
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-      <ThemedText type="smallBold" accessibilityRole="header">Your accounts</ThemedText>
       <View style={{ flexDirection: 'row', gap: 4, flexWrap: 'wrap' }}>
         {compact ? <ActionButton compact link label="View all" disabled={busy} onPress={() => router.navigate('/accounts')} /> : (['cards', 'list'] as const).map((value) => <Pressable key={value} accessibilityRole="button" accessibilityLabel={value === 'cards' ? 'Account cards' : 'Account list'} accessibilityState={{ selected: layout === value }} disabled={busy || !!drag} onPress={() => chooseLayout(value)} style={{ minWidth: 44, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: layout === value ? theme.backgroundSelected : theme.backgroundElement }}><Ionicons name={value === 'cards' ? 'grid-outline' : 'list-outline'} size={18} color={theme.accent} /></Pressable>)}
-        {showAdd ? <ActionButton compact label="Add account" disabled={busy} onPress={() => router.push('/account')} /> : null}
       </View>
+      {showAdd ? <Pressable accessibilityRole="button" accessibilityLabel="Add account" disabled={busy || !!drag} accessibilityState={{ disabled: busy || !!drag }} onPress={() => router.push('/account')} style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 12, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: theme.backgroundSelected, opacity: pressed || busy || drag ? 0.5 : 1 })}>
+        <Ionicons accessible={false} name="add" size={18} color={theme.accent} /><ThemedText type="smallBold" themeColor="accent">Add account</ThemedText>
+      </Pressable> : null}
     </View>
     {(['spending', 'savings'] as const).map((purpose) => {
       const rows = visible.filter((account) => account.purpose === purpose);

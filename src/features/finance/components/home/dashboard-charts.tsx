@@ -11,8 +11,10 @@ import type { dashboardSpending } from '../../reporting/dashboard';
 import { philippineDateTime, readableTransactionDate } from '../../domain/dates';
 import type { Transaction } from '../../domain/types';
 
-export function SpendingTrend({ days, period, transactions = [], now = new Date(), label }: { days: ReturnType<typeof dashboardSpending>; period: string; transactions?: readonly Transaction[]; now?: Date; label?: string }) {
+export function SpendingTrend({ days, period, transactions = [], now = new Date(), label, income = false, summaryTotal }: { income?: boolean; summaryTotal?: number; days: (ReturnType<typeof dashboardSpending>[number] & { income?: number })[]; period: string; transactions?: readonly Transaction[]; now?: Date; label?: string }) {
   const theme = useTheme();
+  const color = income ? theme.income : theme.expense;
+  const value = (day: typeof days[number]) => income ? day.income ?? 0 : day.expenses;
   const { height } = useWindowDimensions();
   const periodLabel = label ?? (period === 'day' ? 'Last 7 days' : period === 'week' ? 'This week' : 'This month');
   const { formatAmount: formatMoney } = useAmountVisibility();
@@ -24,8 +26,8 @@ export function SpendingTrend({ days, period, transactions = [], now = new Date(
   const [plotWidth, setPlotWidth] = useState(0);
   const today = philippineDateTime(now).transactionDate;
   const elapsed = days.filter(day => day.date <= today);
-  const maximum = Math.max(0, ...elapsed.map(day => day.expenses));
-  const peak = elapsed.find(day => day.expenses === maximum);
+  const maximum = Math.max(0, ...elapsed.map(day => value(day)));
+  const peak = elapsed.find(day => value(day) === maximum);
   const selected = elapsed.find(day => day.date === (previewDate ?? selectedDate));
   function dateAt(x: number, scrubbing = false) {
     if (!plotWidth || !days.length || !elapsed.length) return;
@@ -50,17 +52,18 @@ export function SpendingTrend({ days, period, transactions = [], now = new Date(
     },
     onPanResponderTerminationRequest: () => false,
     onPanResponderTerminate: () => { setPreviewDate(null); dragDate.current = ''; },
-  }), [days, plotWidth, today]);
+  }), [days, plotWidth, today, income]);
   const dateLabel = (date?: string) => date ? new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(date + 'T12:00:00Z')) : '';
   const point = (index: number, amount: number) => ({ x: 8 + index / Math.max(1, days.length - 1) * 284, y: 110 - amount / Math.max(1, maximum) * 100 });
   function choose(date: string) { setSelectedDate(value => value === date ? '' : date); }
   return <View style={{ backgroundColor: theme.backgroundElement, borderRadius: 20, padding: 16, gap: 8 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <ThemedText type="smallBold" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ flex: 1 }}>Spending trend</ThemedText>
+      <ThemedText type="smallBold" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ flex: 1 }}>{income ? 'Income summary' : 'Spending trend'}</ThemedText>
       <ThemedText type="small" numberOfLines={1} themeColor="textSecondary" style={{ fontSize: 10, lineHeight: 14, flexShrink: 1, textAlign: 'right' }}>{periodLabel}</ThemedText>
     </View>
+    {summaryTotal !== undefined ? <ThemedText numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 28, lineHeight: 36, fontWeight: '700', color }}>{formatMoney(summaryTotal)}</ThemedText> : null}
     {maximum ? <>
-      <ThemedText type="small" accessibilityLabel={'Highest spending: ' + readableTransactionDate(peak!.date) + ', ' + formatMoney(maximum, true)}>Highest: {dateLabel(peak!.date)} / {formatMoney(maximum, true)}</ThemedText>
+      <ThemedText type="small" accessibilityLabel={(income ? 'Highest income: ' : 'Highest spending: ') + readableTransactionDate(peak!.date) + ', ' + formatMoney(maximum, true)}>Highest: {dateLabel(peak!.date)} / {formatMoney(maximum, true)}</ThemedText>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <View accessible={false} style={{ width: 68, height: 132, justifyContent: 'space-between', paddingTop: 2, paddingBottom: 2 }}>
           {[maximum, Math.round(maximum / 2), 0].map((amount, index) => <ThemedText key={index} type="small" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} themeColor="textSecondary" style={{ fontSize: 10, lineHeight: 14, textAlign: 'right' }}>{formatMoney(amount, true)}</ThemedText>)}
@@ -73,9 +76,9 @@ export function SpendingTrend({ days, period, transactions = [], now = new Date(
           }} style={{ height: 132 }}>
             <Svg width="100%" height={132} viewBox="0 0 300 120" preserveAspectRatio="none" pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants">
               {[10, 60, 110].map(y => <Line key={y} x1={8} x2={292} y1={y} y2={y} stroke={theme.border} strokeWidth={1} strokeDasharray={y === 110 ? undefined : '3,4'} />)}
-              <Polyline points={elapsed.map((day, index) => { const p = point(index, day.expenses); return p.x + ',' + p.y; }).join(' ')} fill="none" stroke={theme.expense} strokeWidth={2.5} />
+              <Polyline points={elapsed.map((day, index) => { const p = point(index, value(day)); return p.x + ',' + p.y; }).join(' ')} fill="none" stroke={color} strokeWidth={2.5} />
               {selected ? <Line x1={point(days.indexOf(selected), 0).x} x2={point(days.indexOf(selected), 0).x} y1={10} y2={110} stroke={theme.textSecondary} strokeWidth={1} strokeDasharray="3,4" /> : null}
-              {elapsed.map((day, index) => { const p = point(index, day.expenses); return <Circle key={day.date} cx={p.x} cy={p.y} r={selected?.date === day.date ? 5 : 3} fill={theme.expense} stroke={theme.backgroundElement} strokeWidth={selected?.date === day.date ? 2 : 0} />; })}
+              {elapsed.map((day, index) => { const p = point(index, value(day)); return <Circle key={day.date} cx={p.x} cy={p.y} r={selected?.date === day.date ? 5 : 3} fill={color} stroke={theme.backgroundElement} strokeWidth={selected?.date === day.date ? 2 : 0} />; })}
             </Svg>
           </Pressable>
           </View>
@@ -85,23 +88,23 @@ export function SpendingTrend({ days, period, transactions = [], now = new Date(
           </View>
         </View>
       </View>
-    </> : <ThemedText type="small" themeColor="textSecondary">No expenses recorded for this period.</ThemedText>}
-    {selected ? previewDate !== null ? <ThemedText type="smallBold" accessibilityLiveRegion="none">{readableTransactionDate(selected.date)}: {formatMoney(selected.expenses,true)}</ThemedText>
-      : <SpendingDayDetails key={'trend:' + selected.date} date={selected.date} spent={selected.expenses} transactions={transactions} compact />
+    </> : <ThemedText type="small" themeColor="textSecondary">{income ? 'No income recorded for this period.' : 'No expenses recorded for this period.'}</ThemedText>}
+    {selected ? previewDate !== null ? <ThemedText type="smallBold" accessibilityLiveRegion="none">{readableTransactionDate(selected.date)}: {formatMoney(value(selected),true)}</ThemedText>
+      : <SpendingDayDetails key={'trend:' + selected.date} date={selected.date} spent={value(selected)} transactions={transactions} income={income} compact />
       : maximum ? <ThemedText type="small" themeColor="textSecondary">Tap or drag across the chart, or choose a day below.</ThemedText> : null}
-    {days.length ? <Pressable accessibilityRole="button" accessibilityLabel="Daily spending" accessibilityState={{ expanded: dailyOpen }} onPress={() => setDailyOpen(true)} style={{ minHeight: 44, justifyContent: 'center' }}><ThemedText type="smallBold" themeColor="accent">View daily spending</ThemedText></Pressable> : null}
+    {days.length ? <Pressable accessibilityRole="button" accessibilityLabel={income ? "Daily income" : "Daily spending"} accessibilityState={{ expanded: dailyOpen }} onPress={() => setDailyOpen(true)} style={{ minHeight: 44, justifyContent: 'center' }}><ThemedText type="smallBold" themeColor="accent">{income ? 'View daily income' : 'View daily spending'}</ThemedText></Pressable> : null}
     {dailyOpen ? <Modal visible transparent animationType="fade" onRequestClose={() => setDailyOpen(false)}>
       <SafeAreaView style={{ flex: 1, padding: 16, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.overlay }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close daily spending" onPress={() => setDailyOpen(false)} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} />
+        <Pressable accessibilityRole="button" accessibilityLabel={income ? "Close daily income" : "Close daily spending"} onPress={() => setDailyOpen(false)} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} />
         <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 360, maxHeight: height * 0.8, padding: 16, borderRadius: 22, backgroundColor: theme.backgroundElement, gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <ThemedText type="smallBold" accessibilityRole="header" style={{ flex: 1 }}>Daily spending</ThemedText>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close daily spending" onPress={() => setDailyOpen(false)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons accessible={false} name="close" size={20} color={theme.text} /></Pressable>
+            <ThemedText type="smallBold" accessibilityRole="header" style={{ flex: 1 }}>{income ? 'Daily income' : 'Daily spending'}</ThemedText>
+            <Pressable accessibilityRole="button" accessibilityLabel={income ? "Close daily income" : "Close daily spending"} onPress={() => setDailyOpen(false)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons accessible={false} name="close" size={20} color={theme.text} /></Pressable>
           </View>
           <ThemedText type="small" themeColor="textSecondary">{periodLabel}: {dateLabel(days[0]?.date)} to {dateLabel(days.at(-1)?.date)}</ThemedText>
           <ScrollView style={{ maxHeight: height * 0.5 }} contentContainerStyle={{ gap: 4 }} keyboardShouldPersistTaps="handled">
-            {days.map(day => <Pressable key={day.date} accessibilityRole="button" accessibilityLabel={readableTransactionDate(day.date) + ', ' + (day.date > today ? 'Upcoming' : formatMoney(day.expenses, true) + ' spent')} accessibilityState={{ selected: selectedDate === day.date, disabled: day.date > today }} disabled={day.date > today} onPress={() => { setSelectedDate(day.date); setDailyOpen(false); }} style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 10, flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: selectedDate === day.date ? theme.backgroundSelected : 'transparent', opacity: pressed ? 0.7 : 1 })}>
-              <ThemedText type="small" style={{ flex: 1 }}>{dateLabel(day.date)}</ThemedText><ThemedText type="small" themeColor={day.date > today ? 'textSecondary' : undefined}>{day.date > today ? 'Upcoming' : formatMoney(day.expenses, true)}</ThemedText>
+            {days.map(day => <Pressable key={day.date} accessibilityRole="button" accessibilityLabel={readableTransactionDate(day.date) + ', ' + (day.date > today ? 'Upcoming' : formatMoney(value(day), true) + (income ? ' received' : ' spent'))} accessibilityState={{ selected: selectedDate === day.date, disabled: day.date > today }} disabled={day.date > today} onPress={() => { setSelectedDate(day.date); setDailyOpen(false); }} style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 10, flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: selectedDate === day.date ? theme.backgroundSelected : 'transparent', opacity: pressed ? 0.7 : 1 })}>
+              <ThemedText type="small" style={{ flex: 1 }}>{dateLabel(day.date)}</ThemedText><ThemedText type="small" themeColor={day.date > today ? 'textSecondary' : undefined}>{day.date > today ? 'Upcoming' : formatMoney(value(day), true)}</ThemedText>
             </Pressable>)}
           </ScrollView>
         </View>

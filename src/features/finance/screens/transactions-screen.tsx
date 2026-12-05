@@ -1,3 +1,4 @@
+import { SettingsButton } from '../components/shared/ui';
 import { AccountIcon } from '../components/accounts/account-icon';
 import { accountCardColor } from '../domain/account-colors';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -66,7 +67,7 @@ export default function TransactionsScreen() {
       } },
     ], { rows: [{ label: 'Category', value: transaction.category }, { label: 'Amount', value: formatMoney(transaction.amount) }, { label: 'Account', value: accountLabel }, { label: 'Date', value: formatTransactionDateTime(transaction.transactionDate, transaction.transactionTime) }] });
   }
-  return <FinanceScreen title="Transaction history" centeredTitle scroll={false} floatingAction={<AddTransactionButton disabled={busy} />}>
+  return <FinanceScreen title="Transaction history" titleSingleLine headerAccessory={<SettingsButton />} scroll={false} floatingAction={<AddTransactionButton disabled={busy} />}>
     <View style={{ gap: 8 }}>
     <View style={{ width: '100%', gap: 8 }}>
       <View testID="history-type-filters" style={{ flexDirection: 'row', width: '100%', gap: 4 }}>

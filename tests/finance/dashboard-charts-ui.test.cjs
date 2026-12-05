@@ -193,3 +193,15 @@ test('trend header keeps the period in its row and monthly day selection stays i
  tree.find(node=>node.props.label==='View transactions').props.onPress();tree=nodes(api.SpendingTrend(props));
  assert.ok(tree.some(node=>String(node.props.accessibilityLabel).startsWith('View School lunch,')));
 });
+
+
+test('income trend uses income amounts and received wording instead of spending',()=>{
+ const api=charts();
+ const all=nodes(api.SpendingTrend({income:true,summaryTotal:12500,days:[{date:'2026-12-01',income:12500,expenses:99999}],period:'month',now:new Date('2026-12-05T04:00:00Z')}));
+ assert.ok(all.some(node=>node.props.children==='Income summary'));
+ assert.ok(all.some(node=>node.props.accessibilityLabel?.startsWith('Highest income: ')));
+ assert.ok(all.some(node=>node.props.accessibilityLabel==='Daily income'));
+ assert.ok(!all.some(node=>node.props.accessibilityLabel?.includes('999.99')));
+ const empty=nodes(charts().SpendingTrend({income:true,days:[{date:'2026-12-01',income:0,expenses:99999}],period:'month',now:new Date('2026-12-05T04:00:00Z')}));
+ assert.ok(empty.some(node=>node.props.children==='No income recorded for this period.'));
+});

@@ -1,5 +1,5 @@
 export const KUWE_COLORS = [
-  { id: 'blue', label: 'Original green', hex: '#A9C77C' },
+  { id: 'blue', label: 'Green', hex: '#A9C77C' },
   { id: 'emerald', label: 'Emerald', hex: '#179C71' },
   { id: 'teal', label: 'Teal', hex: '#0F9DAD' },
   { id: 'navy', label: 'Navy', hex: '#426A9C' },
@@ -20,3 +20,18 @@ export function kuweTintMatrix(color: KuweColor): number[] {
   const channels = [1,3,5].map(start => parseInt(hex.slice(start,start+2),16)/255/0.6);
   return [...channels.flatMap(channel => [0.2126*channel,0.7152*channel,0.0722*channel,0,0]),0,0,0,1,0];
 }
+
+
+/** Store private photo filenames, not device-specific absolute paths. */
+export function isKuwePhoto(value: unknown): value is string {
+  return typeof value === 'string' && (/^kuwe-photo-[a-zA-Z0-9-]+\.jpg$/.test(value) ||
+    value.length <= 2_000_000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(value));
+}
+
+/** Only selectable poses are persisted; privacy and financial reactions stay temporary. */
+export const KUWE_POSES = ['friendly', 'celebrating', 'coin-wink', 'waving', 'thinking', 'holding-coin'] as const;
+export type KuwePose = typeof KUWE_POSES[number];
+export function isKuwePose(value: unknown): value is KuwePose {
+  return KUWE_POSES.some(pose => pose === value);
+}
+export function readKuwePose(value: unknown): KuwePose { return isKuwePose(value) ? value : 'friendly'; }

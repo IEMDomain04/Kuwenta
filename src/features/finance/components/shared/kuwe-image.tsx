@@ -7,19 +7,22 @@ import { KUWE_COLOR_MASK, KUWE_LIGHT_MASK, kuweTintMatrix, type KuweColor } from
 
 const poses = {
   friendly: require('../../../../../assets/images/Kuwe/happy.png'),
-  thinking: require('../../../../../assets/images/Kuwe/happy.png'),
-  celebrating: require('../../../../../assets/images/Kuwe/happy.png'),
+  thinking: require('../../../../../assets/images/Kuwe/thinking.png'),
+  celebrating: require('../../../../../assets/images/Kuwe/celebrating.png'),
+  waving: require('../../../../../assets/images/Kuwe/waving.png'),
+  'coin-wink': require('../../../../../assets/images/Kuwe/coin-wink.png'),
+  'holding-coin': require('../../../../../assets/images/Kuwe/holding-coin.png'),
   encouraging: require('../../../../../assets/images/Kuwe/happy.png'),
   concerned: require('../../../../../assets/images/Kuwe/sad.png'),
   'covering-eyes': require('../../../../../assets/images/Kuwe/covering_eyes.png'),
 };
 export type KuweExpression = keyof typeof poses;
-export function KuweImage({ expression = 'friendly', color: previewColor, style }: { expression?: KuweExpression; color?: KuweColor; style?: StyleProp<ViewStyle> }) {
+export function KuweImage({ expression = 'friendly', color: previewColor, style, asset }: { asset?: number; expression?: KuweExpression; color?: KuweColor; style?: StyleProp<ViewStyle> }) {
   const appearance = useKuweAppearance();
   const color = previewColor ?? appearance.color;
   const filterId = 'kuwe-' + useId().replace(/[^a-zA-Z0-9_-]/g,'');
 
-  const source = poses[expression];
+  const source = asset ?? poses[expression];
   if(color === 'blue') return <View accessible={false} pointerEvents="none" style={style}><Image source={source} contentFit="contain" accessible={false} style={{width:'100%',height:'100%'}} /></View>;
   return <View accessible={false} pointerEvents="none" style={style}>
     <Svg accessible={false} width="100%" height="100%" viewBox="0 0 256 256">

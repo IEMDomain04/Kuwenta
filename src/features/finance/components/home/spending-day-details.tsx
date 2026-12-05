@@ -8,12 +8,12 @@ import { readableTransactionDate, formatTransactionDateTime } from '../../domain
 import type { Transaction } from '../../domain/types';
 import { ActionButton } from '../shared/ui';
 
-export function SpendingDayDetails({ date, spent, transactions, compact = false }: { date: string; spent: number; transactions: readonly Transaction[]; compact?: boolean }) {
+export function SpendingDayDetails({ date, spent, transactions, compact = false, income = false }: { date: string; spent: number; transactions: readonly Transaction[]; compact?: boolean; income?: boolean }) {
   const [expanded,setExpanded]=useState(false);const [limit,setLimit]=useState(5);
-  const records=useMemo(()=>transactions.filter(row=>row.type==='EXPENSE'&&row.transactionDate===date).slice().sort((a,b)=>b.transactionTime.localeCompare(a.transactionTime)),[transactions,date]);
+  const records=useMemo(()=>transactions.filter(row=>row.type===(income?'INCOME':'EXPENSE')&&row.transactionDate===date).slice().sort((a,b)=>b.transactionTime.localeCompare(a.transactionTime)),[transactions,date,income]);
   const theme=useTheme();const {formatAmount,conceal}=useAmountVisibility();
   return <View testID="spending-day-details" style={{padding:compact?0:14,gap:8,borderRadius:18,backgroundColor:theme.backgroundElement}}>
-    <ThemedText type="smallBold" accessibilityLiveRegion="polite">{readableTransactionDate(date)}: {formatAmount(spent)} spent</ThemedText>
+    <ThemedText type="smallBold" accessibilityLiveRegion="polite">{readableTransactionDate(date)}: {formatAmount(spent)} {income ? 'received' : 'spent'}</ThemedText>
     {expanded && records.slice(0,limit).map(record=><Pressable key={record.id} accessibilityRole="button" accessibilityLabel={'View '+conceal(record.notes?.trim()||record.category)+', '+formatAmount(record.amount)} onPress={()=>router.push({pathname:'/transaction',params:{id:record.exchangeParentId??record.id}})} style={{minHeight:44,gap:3,paddingVertical:6}}>
       <View style={{flexDirection:'row',gap:8}}><ThemedText type="small" style={{flex:1}}>{conceal(record.notes?.trim()||record.category)}</ThemedText><ThemedText type="smallBold">{formatAmount(record.amount)}</ThemedText></View>
       <ThemedText type="small" themeColor="textSecondary">{formatTransactionDateTime(record.transactionDate,record.transactionTime)}</ThemedText>

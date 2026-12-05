@@ -1,3 +1,4 @@
+import { SettingsButton } from '../components/shared/ui';
 import 'expo-sqlite/localStorage/install';
 import { PaymentsDueOverview } from '../components/payments/payments-due-overview';
 import { ScheduledIncomeOverview } from '../components/income/scheduled-income-overview';
@@ -38,7 +39,7 @@ export default function PlansScreen() {
     if (typeof params.section === 'string') router.setParams({ section: undefined });
   }, [params.section]);
   const month = philippineDateTime().transactionDate.slice(0, 7);
-  return <FinanceScreen title="Plans" scrollRef={scrollRef} scrollEnabled={!draggingBudget} floatingAction={<AddTransactionButton disabled={busy} />}>
+  return <FinanceScreen title="Plans" headerAccessory={<SettingsButton />} scrollRef={scrollRef} scrollEnabled={!draggingBudget} floatingAction={<AddTransactionButton disabled={busy} />}>
     <View style={{ gap: 4 }}>
       <ThemedText type="smallBold" accessibilityRole="header">Choose a section</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">Select a tile to view its details below.</ThemedText>

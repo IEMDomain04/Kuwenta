@@ -1,4 +1,3 @@
-import { KuweCustomizer } from '../components/shared/kuwe-customizer';
 import { router, useLocalSearchParams } from 'expo-router';
 import { HOME_VISUALIZATIONS, type HomeVisualization } from '../reporting/home-visualizations';
 import { useConfirmation } from '../components/shared/confirmation';
@@ -24,7 +23,6 @@ export default function SettingsScreen() {
   const [visualizationsOpen, setVisualizationsOpen] = useState(params.section === 'visuals');
   useEffect(() => { if (params.section === 'visuals') setVisualizationsOpen(true); }, [params.section]);
   const visualizationPending = useRef(false);
-  const [kuweOpen, setKuweOpen] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const appearanceOptions = [['light', 'Light'], ['dark', 'Dark'], ['system', 'Use device setting']] as const;
   const [nameOpen, setNameOpen] = useState(false);
@@ -63,7 +61,7 @@ export default function SettingsScreen() {
       } },
     ], { icon: 'warning-outline', rows: [{ label: 'Removed', value: 'All records on this device' }, { label: 'Kept', value: 'Exported backup files' }] });
   }
-  return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}><FinanceScreen title="Settings">
+  return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}><FinanceScreen title="Settings" tabScreen={false}>
     <View style={section}>
     <ThemedText type="smallBold" accessibilityRole="header">Profile</ThemedText>
     <Pressable accessibilityRole="button" accessibilityLabel="Edit your name" disabled={busy} onPress={() => { setName(displayName ?? ''); setNameError(''); setNameOpen(true); }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -86,8 +84,6 @@ export default function SettingsScreen() {
       </Pressable>)}
     </View> : null}
 
-    <ActionButton label="Customize Kuwe" icon="color-palette-outline" onPress={() => setKuweOpen(true)} />
-    <KuweCustomizer visible={kuweOpen} onClose={() => setKuweOpen(false)} onSaved={() => showNotice('Kuwe updated.')} />
     <ThemedText type="smallBold">Home visualizations</ThemedText>
     <Pressable accessibilityRole="button" accessibilityLabel="Home visualizations" accessibilityState={{ expanded: visualizationsOpen }} onPress={() => { router.setParams({ section: undefined }); setVisualizationsOpen(value => !value); }}
       style={{ minHeight: 48, paddingHorizontal: 12, borderRadius: 12, backgroundColor: theme.background, flexDirection: 'row', alignItems: 'center', gap: 8 }}>

@@ -12,7 +12,9 @@ import type { dashboardSpending } from "../../reporting/dashboard";
 
 type DailySpendingChartProps = {
   transactions?: readonly Transaction[];
-  days: ReturnType<typeof dashboardSpending>;
+  days: (ReturnType<typeof dashboardSpending>[number] & { income?: number })[];
+  income?: boolean;
+  summaryTotal?: number;
   today: string;
   monthly: boolean;
   label: string;
@@ -26,6 +28,8 @@ const BAR_GAP = 6;
 
 export function DailySpendingChart({
   transactions = [],
+  income = false,
+  summaryTotal,
   days,
   today,
   monthly,
@@ -34,6 +38,8 @@ export function DailySpendingChart({
   onSelectDate,
 }: DailySpendingChartProps) {
   const theme = useTheme();
+  const color = income ? theme.income : theme.expense;
+  const value = (day: typeof days[number]) => income ? day.income ?? 0 : day.expenses;
   const { formatAmount } = useAmountVisibility();
   const [plotWidth, setPlotWidth] = useState(0);
   const [scroll, setScroll] = useState({ key: "", offset: 0 });
@@ -46,14 +52,14 @@ export function DailySpendingChart({
   const progress = scroll.key === periodKey
     ? Math.max(0, Math.min(1, scroll.offset / Math.max(1, contentWidth - plotWidth)))
     : 0;
-  const maximum = Math.max(0, ...days.filter(day => day.date <= today).map(day => day.expenses));
+  const maximum = Math.max(0, ...days.filter(day => day.date <= today).map(day => value(day)));
   const selected = days.find(day => day.date === selectedDate && day.date <= today);
   const chartWidth = monthly ? contentWidth : plotWidth;
 
   return (
     <View testID="daily-spending-chart" style={{ padding: 16, gap: 8, borderRadius: 20, backgroundColor: theme.backgroundElement }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <ThemedText type="smallBold" accessibilityRole="header" style={{ flex: 1 }}>Daily spending</ThemedText>
+        <ThemedText type="smallBold" accessibilityRole="header" style={{ flex: 1 }}>{income ? 'Income summary' : summaryTotal !== undefined ? 'Spending summary' : 'Daily spending'}</ThemedText>
         {monthly ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 1 }}>
             <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 10 }}>Swipe for more</ThemedText>
@@ -63,6 +69,7 @@ export function DailySpendingChart({
           <ThemedText type="small" themeColor="textSecondary" style={{ flexShrink: 1, textAlign: "right", fontSize: 11 }}>{label}</ThemedText>
         )}
       </View>
+      {summaryTotal !== undefined ? <ThemedText numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 28, lineHeight: 36, fontWeight: '700', color }}>{formatAmount(summaryTotal)}</ThemedText> : null}
       {days.length ? <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 11 }}>{readableTransactionDate(days[0].date)} to {readableTransactionDate(days[days.length - 1].date)}</ThemedText> : null}
       <View style={{ flexDirection: "row", gap: 6 }}>
         <View testID="daily-spending-scale" style={{ height: BAR_HEIGHT, width: 66, justifyContent: "space-between" }}>
@@ -92,7 +99,7 @@ export function DailySpendingChart({
               <Pressable
                 key={day.date}
                 accessibilityRole="button"
-                accessibilityLabel={readableTransactionDate(day.date) + (day.isToday ? ", Today" : "") + ", " + (future ? "Upcoming" : formatAmount(day.expenses) + " spent")}
+                accessibilityLabel={readableTransactionDate(day.date) + (day.isToday ? ", Today" : "") + ", " + (future ? "Upcoming" : formatAmount(value(day)) + (income ? " received" : " spent"))}
                 accessibilityState={{ selected: active, disabled: future }}
                 disabled={future}
                 onPress={() => onSelectDate(day.date)}
@@ -103,16 +110,16 @@ export function DailySpendingChart({
                     testID={"daily-spending-bar-" + day.date}
                     style={{
                       width: "70%",
-                      height: !future && day.expenses > 0 ? day.expenses / Math.max(1, maximum) * BAR_HEIGHT : 2,
+                      height: !future && value(day) > 0 ? value(day) / Math.max(1, maximum) * BAR_HEIGHT : 2,
                       borderRadius: 0,
-                      backgroundColor: active ? theme.text : (!future && day.expenses > 0 ? theme.expense : theme.border),
+                      backgroundColor: active ? theme.text : (!future && value(day) > 0 ? color : theme.border),
                     }}
                   />
                 </View>
-                <ThemedText type="small" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ fontSize: 10, lineHeight: 16, color: day.isToday ? theme.expense : theme.textSecondary }}>
+                <ThemedText type="small" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ fontSize: 10, lineHeight: 16, color: day.isToday ? color : theme.textSecondary }}>
                   {monthly ? Number(day.date.slice(8)) : WEEKDAYS[new Date(day.date + "T12:00:00Z").getUTCDay()]}
                 </ThemedText>
-                <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: day.isToday ? theme.expense : "transparent" }} />
+                <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: day.isToday ? color : "transparent" }} />
               </Pressable>
             );
           })}
@@ -124,10 +131,10 @@ export function DailySpendingChart({
         </View>
       ) : null}
       {selected ? (
-        <SpendingDayDetails key={'bars:' + selected.date} date={selected.date} spent={selected.expenses} transactions={transactions} compact />
+        <SpendingDayDetails key={'bars:' + selected.date} date={selected.date} spent={value(selected)} transactions={transactions} income={income} compact />
       ) : (
         <ThemedText type="small" themeColor="textSecondary">
-          {maximum ? "Tap a bar for details." : "No expenses recorded for this period."}
+          {maximum ? "Tap a bar for details." : income ? "No income recorded for this period." : "No expenses recorded for this period."}
         </ThemedText>
       )}
     </View>

@@ -10,6 +10,10 @@ export default function AppTabs() {
       <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
       <NativeTabs.Trigger.Icon src={<NativeTabs.Trigger.VectorIcon family={Ionicons} name="home-outline" />} renderingMode="template" />
     </NativeTabs.Trigger>
+    <NativeTabs.Trigger name="dashboards">
+      <NativeTabs.Trigger.Label>Dashboards</NativeTabs.Trigger.Label>
+      <NativeTabs.Trigger.Icon md="dashboard" sf="chart.bar" />
+    </NativeTabs.Trigger>
     <NativeTabs.Trigger name="accounts">
       <NativeTabs.Trigger.Label>Accounts</NativeTabs.Trigger.Label>
       <NativeTabs.Trigger.Icon md="account_balance_wallet" sf="wallet.pass" />
@@ -21,10 +25,6 @@ export default function AppTabs() {
     <NativeTabs.Trigger name="transactions">
       <NativeTabs.Trigger.Label>History</NativeTabs.Trigger.Label>
       <NativeTabs.Trigger.Icon md="receipt_long" sf="list.bullet" />
-    </NativeTabs.Trigger>
-    <NativeTabs.Trigger name="settings">
-      <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
-      <NativeTabs.Trigger.Icon md="settings" sf="gearshape" />
     </NativeTabs.Trigger>
   </NativeTabs>;
 }

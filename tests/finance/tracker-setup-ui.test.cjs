@@ -7,7 +7,7 @@ const setupApi=require('../../.expo/finance-tests/storage/tracker-setup.js');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 function harness(file, initial={}, params={}) {
   let cursor=0;const hooks=[],effects=[],navigation=[],saved=[],finished=[];
-  const finance={accounts:[require('./fixtures.cjs').cash],transactions:[],budgets:[],goals:[],debts:[],debtPayments:[],debtAdditions:[],month:'2026-11',busy:false,trackerSetup:setupApi.initialTrackerSetup(),homeVisualizations:['activity','summary'],displayName:'Ana',showNotice(){},...initial};
+  const finance={accounts:[require('./fixtures.cjs').cash],transactions:[],budgets:[],goals:[],debts:[],debtPayments:[],debtAdditions:[],month:'2026-11',currentDate:'2026-12-05',busy:false,trackerSetup:setupApi.initialTrackerSetup(),homeVisualizations:['activity','summary'],displayName:'Ana',showNotice(){},...initial};
   finance.saveTrackerSetup=async value=>{saved.push(value);finance.trackerSetup=value;};
   finance.saveHomeVisualizations=async value=>{saved.push(value);finance.homeVisualizations=value;if(finance.trackerSetup)finance.trackerSetup={...finance.trackerSetup,completed:[...finance.trackerSetup.completed,'visuals']};};
   const state=initial=>{const i=cursor++;if(!(i in hooks))hooks[i]=typeof initial==='function'?initial():initial;return[hooks[i],value=>hooks[i]=typeof value==='function'?value(hooks[i]):value];};
@@ -35,9 +35,19 @@ function harness(file, initial={}, params={}) {
     if(name.endsWith('/budget-overview'))return{BudgetOverview:'BudgetOverview'};
     if(name.endsWith('/update-notice'))return{UpdateNotice:'UpdateNotice'};
     if(name.endsWith('/scheduled-previews'))return{NextIncomePreview:'NextIncomePreview',UpcomingPaymentsPreview:'UpcomingPaymentsPreview'};
+    if(name.endsWith('/daily-spending-chart'))return{DailySpendingChart:'ProfileSpending'};
+    if(name.endsWith('/dashboard-charts'))return{SpendingTrend:'ProfileIncome'};
+    if(name.endsWith('/home-month-picker'))return{HomeMonthPicker:'ProfileMonth'};
+    if(name.endsWith('/selection-sheet'))return{SelectionSheet:'ProfilePeriod'};
     if(name.endsWith('/period-overview'))return{PeriodOverview:'PeriodOverview'};
     if(name.endsWith('/category-visual'))return{CategoryIcon:'CategoryIcon'};
     if(name.includes('/reporting/')||name.endsWith('/domain/dates')||name.endsWith('/domain/exchanges'))return require('../../.expo/finance-tests/'+name.replace(/^(?:\.\.?\/)+/,'')+'.js');
+    if(name==='@/hooks/kuwe-appearance')return{useKuweAppearance:()=>({color:'blue',photo:null,saveAppearance(){}})};
+    if(name.endsWith('/use-home-kuwe-pose'))return{useHomeKuwePose:()=> 'friendly'};
+    if(name.endsWith('/kuwe-photo-wallet'))return{KuwePhotoWallet:'KuwePhotoWallet'};
+    if(name.endsWith('/kuwe-photo-viewer'))return{KuwePhotoViewer:'KuwePhotoViewer'};
+    if(name.endsWith('/kuwe-photo'))return{removeKuwePhoto:async()=>{}};
+    if(name.endsWith('/kuwe-entrance'))return{KuweEntrance:'KuweEntrance'};
     if(name.endsWith('/kuwe-image'))return{KuweImage:'KuweImage'};
     if(name.endsWith('/kuwe-customizer'))return{KuweCustomizer:'KuweCustomizer'};
     if(name.endsWith('/insights-sheet'))return{InsightsSheet:'InsightsSheet'};
@@ -111,7 +121,7 @@ test('Settings keeps visualization selection without checklist actions',async()=
 });
 
 test('Home does not show the tracker checklist',()=>{
-  const h=harness('screens/home-screen.tsx',{}, {setup:'1'});
+  const h=harness('screens/dashboards-screen.tsx',{}, {setup:'1'});
   assert.ok(!h.render().nodes.some(node=>node.type==='TrackerSetupChecklist'));
 });
 
@@ -133,7 +143,7 @@ test('onboarding distinguishes an explicitly entered zero or amount from a clear
 test('Home keeps exchange outcomes explicitly labelled on the right, including after edits',()=>{
  const {exchangeDraft,exchangeRecords}=require('../../.expo/finance-tests/domain/exchanges.js');
  const bank={...require('./fixtures.cjs').cash,id:'bank',name:'MariBank'};
- const h=harness('screens/home-screen.tsx',{accounts:[require('./fixtures.cjs').cash,bank]});
+ const h=harness('screens/dashboards-screen.tsx',{accounts:[require('./fixtures.cjs').cash,bank]});
  for(const [paid,received,label] of [[9500,10000,'Earnings: '],[10000,9500,'Loss: '],[10000,10000,'']]){
   h.finance.transactions=exchangeRecords('sale',exchangeDraft('bank',{kind:'Service sale',paid,received,receivedAccountId:'cash',extraAccountId:'cash',earningsConfirmed:true},'2026-11-16','12:00:00'),'2026-11-16T04:00:00.000Z');
   const view=h.render();
@@ -148,14 +158,14 @@ test('Home keeps exchange outcomes explicitly labelled on the right, including a
 });
 
 test('Home schedule previews work before the first transaction and do not create an empty reporting dashboard',()=>{
- const h=harness('screens/home-screen.tsx',{homeVisualizations:['next-income','upcoming-payments'],transactions:[]});
+ const h=harness('screens/dashboards-screen.tsx',{homeVisualizations:['next-income','upcoming-payments'],transactions:[]});
  const all=h.render().nodes;
  assert.ok(all.some(node=>node.type==='NextIncomePreview'));assert.ok(all.some(node=>node.type==='UpcomingPaymentsPreview'));assert.ok(!all.some(node=>node.type==='PeriodOverview'));
 });
 
 
 test('Home hides Monthly recap until there is recorded income, spending or a repayment', () => {
-  const h = harness('screens/home-screen.tsx');
+  const h = harness('screens/dashboards-screen.tsx');
   assert.equal(h.render().button('Monthly recap'), undefined);
   h.finance.transactions=[require('./fixtures.cjs').record({transactionDate:require('../../.expo/finance-tests/domain/dates.js').philippineDateTime(new Date()).transactionDate})];
   assert.equal(h.render().button('Monthly recap'),undefined);
@@ -167,13 +177,14 @@ test('Home hides Monthly recap until there is recorded income, spending or a rep
 });
 
 
-test('Kuwe Home keeps entry actions and detailed visuals together with insights beside the mascot', () => {
+test('Home contains the money summary and entry actions while Dashboards contains insights', () => {
   const h=harness('screens/home-screen.tsx');
   let view=h.render();
   assert.ok(view.nodes.some(node=>node.props.children==='Total money'));
   assert.ok(view.nodes.some(node=>node.props.children==='Available to spend'));
-  assert.ok(view.nodes.some(node=>node.type==='KuweImage' && node.props.expression==='friendly'));
-  assert.ok(view.button('View money insights'));
+  assert.ok(view.nodes.some(node=>node.type==='KuwePhotoWallet'));
+  assert.equal(view.button('View money insights'),undefined);
+  assert.ok(view.nodes.some(node=>node.type==='KuweEntrance'));
   assert.ok(!view.nodes.some(node=>['PeriodOverview','BudgetOverview'].includes(node.type)));
   view.button('Add expense').props.onPress();
   view.button('Add income').props.onPress();
@@ -182,8 +193,48 @@ test('Kuwe Home keeps entry actions and detailed visuals together with insights 
   assert.equal(h.navigation[1].params.type,'INCOME');
   assert.equal(h.navigation[2],'/transfer');
   assert.equal(view.button('Explain available money'),undefined);
+  view.nodes.find(node=>node.type==='KuwePhotoWallet').props.onCustomize();
+  assert.equal(h.render().nodes.find(node=>node.type==='KuweCustomizer').props.visible,true);
+  h.render().nodes.find(node=>node.type==='KuweCustomizer').props.onClose();
+  assert.equal(h.render().nodes.find(node=>node.type==='KuweCustomizer').props.visible,false);
+  h.render().button('Customize Kuwe').props.onPress();
+  assert.equal(h.render().nodes.find(node=>node.type==='KuweCustomizer').props.visible,true);
   h.finance.transactions=[require('./fixtures.cjs').record({type:'INCOME',category:'Salary'})];
   view=h.render();
-  assert.ok(view.nodes.some(node=>node.type==='PeriodOverview'));
+  assert.ok(view.nodes.some(node=>node.type==='ProfileSpending'));
+  const dashboard=harness('screens/dashboards-screen.tsx').render();
+  assert.ok(dashboard.button('View money insights'));
+  assert.equal(dashboard.button('Add expense'),undefined);
+  assert.ok(!dashboard.nodes.some(node=>node.props.children==='Total money'));
   assert.equal(view.button('View dashboard'),undefined);
+});
+
+
+test('Home shares a period across income and spending, excludes future activity and transfers, and resets daily selection',()=>{
+ const {record}=require('./fixtures.cjs');
+ const h=harness('screens/home-screen.tsx',{accounts:[require('./fixtures.cjs').cash,{...require('./fixtures.cjs').cash,id:'bank'}],currentDate:'2026-12-05',transactions:[
+  record({id:'salary',type:'INCOME',category:'Salary',amount:10000,transactionDate:'2026-12-01'}),
+  record({id:'meal',amount:2500,transactionDate:'2026-12-01'}),
+  record({id:'future',type:'INCOME',category:'Salary',amount:90000,transactionDate:'2026-12-06'}),
+  record({id:'move',type:'TRANSFER',category:'Transfer',amount:50000,transactionDate:'2026-12-01',destinationAccountId:'bank'}),
+  record({id:'last-month',type:'INCOME',category:'Salary',amount:1000,transactionDate:'2026-11-20'})
+ ]});
+ const find=(view,type)=>view.nodes.find(node=>node.type===type);
+ let view=h.render();
+ assert.ok(find(view,'KuwePhotoWallet'));
+ assert.equal(find(view,'ProfileSpending').props.summaryTotal,2500);
+ assert.equal(find(view,'ProfileIncome').props.summaryTotal,10000);
+ assert.equal(find(view,'ProfileIncome').props.income,true);
+ find(view,'ProfileSpending').props.onSelectDate('2026-12-01');view=h.render();
+ assert.equal(find(view,'ProfileSpending').props.selectedDate,'2026-12-01');
+ find(view,'ProfileSpending').props.onSelectDate('2026-12-01');view=h.render();
+ assert.equal(find(view,'ProfileSpending').props.selectedDate,'');
+ find(view,'ProfilePeriod').props.onSelect('week');view=h.render();
+ assert.equal(find(view,'ProfileSpending').props.monthly,false);
+ assert.equal(find(view,'ProfileIncome').props.period,'week');
+ find(view,'ProfilePeriod').props.onSelect('custom');view=h.render();
+ find(view,'ProfileMonth').props.onChange('2026-11');view=h.render();
+ assert.equal(find(view,'ProfileSpending').props.summaryTotal,0);
+ assert.equal(find(view,'ProfileIncome').props.summaryTotal,1000);
+ assert.equal(find(view,'ProfileIncome').props.days[0].date,'2026-11-01');
 });
