@@ -32,10 +32,10 @@ export function KuwePhotoViewer({ photo, onClose, onReplace, onRemove }: { photo
         owned.current = null;
         onClose();
       }
-    } catch {
+    } catch (cause) {
       const next = owned.current; owned.current = null;
       if (next) await removeKuwePhoto(next).catch(() => {});
-      if (active.current) setError('Could not replace the image. Your previous image is still saved.');
+      if (active.current) setError((cause instanceof Error && cause.message.startsWith('Choose ') ? cause.message : 'Could not replace the image.') + ' Your previous image is still saved.');
     }
     finally { pending.current = false; if (active.current) setBusy(false); }
   }

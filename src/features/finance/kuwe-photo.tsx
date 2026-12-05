@@ -1,40 +1,84 @@
-import { Platform } from 'react-native';
+import { Image, Platform } from 'react-native';
 import * as FS from 'expo-file-system/legacy';
 import { isKuwePhoto } from './domain/kuwe-appearance';
+
+const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
 
 export function kuwePhotoUri(photo: string | null | undefined): string | undefined {
   if (!isKuwePhoto(photo)) return undefined;
   if (photo.startsWith('data:')) return photo;
   return FS.documentDirectory ? FS.documentDirectory + 'kuwe-photos/' + photo : undefined;
 }
-export async function chooseKuwePhoto(): Promise<string | null> {
-  const Picker = await import('expo-image-picker');
-  const picked = await Picker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, allowsMultipleSelection: false, quality: 1, exif: false });
-  if (picked.canceled || !picked.assets?.[0]) return null;
-  const asset = picked.assets[0];
-  const { ImageManipulator, SaveFormat } = await import('expo-image-manipulator');
-  const context = ImageManipulator.manipulate(asset.uri);
-  if (Math.max(asset.width, asset.height) > 1600) context.resize(asset.width >= asset.height ? { width: 1600 } : { height: 1600 });
-  try {
-    const image = await context.renderAsync();
-    try {
-    const result = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.85, base64: Platform.OS === 'web' });
-    if (Platform.OS === 'web') {
-      const photo = 'data:image/jpeg;base64,' + result.base64;
-      if (!isKuwePhoto(photo)) throw new Error('Choose a smaller photo.');
-      return photo;
-    }
-    if (!FS.documentDirectory) throw new Error('Photo storage is unavailable.');
-    const folder = FS.documentDirectory + 'kuwe-photos/';
-    await FS.makeDirectoryAsync(folder, { intermediates: true });
-    const { randomUUID } = await import('expo-crypto');
-    const filename = 'kuwe-photo-' + randomUUID() + '.jpg';
-    try { await FS.copyAsync({ from: result.uri, to: folder + filename }); }
-    catch (error) { await FS.deleteAsync(folder + filename, { idempotent: true }).catch(() => {}); throw error; }
-    return filename;
-    } finally { image.release(); }
-  } finally { context.release(); }
+
+async function checkDimensions(uri: string) {
+  const { width, height } = await Image.getSize(uri);
+  if (width <= 0 || height <= 0 || !Number.isFinite(width * height) || Math.max(width, height) > 4096 || width * height > 12_000_000) {
+    throw new Error('Choose a smaller photo, up to 4096 pixels per side and 12 megapixels.');
+  }
 }
+
+/** Uses only native modules already present in the existing APK. */
+export async function chooseKuwePhoto(): Promise<string | null> {
+  if (Platform.OS === 'web') {
+    const photo = await chooseBrowserPhoto();
+    if (photo) await checkDimensions(photo);
+    return photo;
+  }
+  const { File, Directory, Paths, FileMode } = await import('expo-file-system');
+  const selected = await File.pickFileAsync({ mimeTypes: ['image/jpeg', 'image/png'], multipleFiles: false });
+  if (selected.canceled) return null;
+  const source = selected.result;
+  let reportedSize: number | null = null;
+  try { reportedSize = source.size; } catch { /* Verify the private copy if the provider omits metadata. */ }
+  if (reportedSize !== null && reportedSize > MAX_PHOTO_BYTES) throw new Error('Choose a JPG or PNG photo up to 4 MB.');
+  const folder = new Directory(Paths.document, 'kuwe-photos');
+  folder.create({ intermediates: true, idempotent: true });
+  const { randomUUID } = await import('expo-crypto');
+  const id = randomUUID();
+  const file = new File(folder, 'kuwe-photo-' + id + '.tmp');
+  try {
+    await source.copy(file);
+    if (!file.size || file.size > MAX_PHOTO_BYTES) throw new Error('Choose a JPG or PNG photo up to 4 MB.');
+    const handle = file.open(FileMode.ReadOnly);
+    let header: Uint8Array;
+    try { header = handle.readBytes(12); } finally { handle.close(); }
+    const jpeg = header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff;
+    const png = [137, 80, 78, 71, 13, 10, 26, 10].every((value, index) => header[index] === value);
+    if (!jpeg && !png) throw new Error('Choose a JPG or PNG photo.');
+    await checkDimensions(file.uri);
+    const filename = 'kuwe-photo-' + id + (png ? '.png' : '.jpg');
+    await file.move(new File(folder, filename));
+    return filename;
+  } catch (error) {
+    try { if (file.exists) file.delete(); } catch { /* Do not replace the original selection or saved photo. */ }
+    throw error;
+  }
+}
+
+/** Browser file input keeps web support without adding a native dependency. */
+function chooseBrowserPhoto(): Promise<string | null> {
+  return new Promise((resolve, reject) => {
+    const input = document.createElement('input');
+    input.type = 'file'; input.accept = 'image/jpeg,image/png'; input.style.display = 'none';
+    function finish(photo: string | null, error?: Error) { input.remove(); if (error) reject(error); else resolve(photo); }
+    input.oncancel = () => finish(null);
+    input.onchange = () => {
+      const file = input.files?.[0];
+      if (!file) { finish(null); return; }
+      if (file.size > 1_490_000) { finish(null, new Error('Choose a smaller JPG or PNG photo for your browser.')); return; }
+      const reader = new FileReader();
+      reader.onerror = () => finish(null, new Error('Could not read this photo.'));
+      reader.onload = () => {
+        if (isKuwePhoto(reader.result)) finish(reader.result);
+        else finish(null, new Error('Choose a smaller JPG or PNG photo for your browser.'));
+      };
+      reader.readAsDataURL(file);
+    };
+    document.body.appendChild(input);
+    input.click();
+  });
+}
+
 export async function removeKuwePhoto(photo: string | null | undefined) {
   const uri = kuwePhotoUri(photo);
   if (uri?.startsWith('file://')) await FS.deleteAsync(uri, { idempotent: true });

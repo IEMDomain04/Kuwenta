@@ -48,7 +48,7 @@ export function KuweCustomizer({ visible, onClose, onSaved }: { visible: boolean
       const next = await chooseKuwePhoto();
       if (next && (!active.current || !isVisible.current)) { await removeKuwePhoto(next).catch(() => {}); return; }
       if (next) { temporaryPhotos.current.push(next); setDraftPhoto(next); setDraftCrop(DEFAULT_PHOTO_CROP); }
-    } catch { if (active.current) setError('Could not open this photo. Try choosing another image.'); }
+    } catch (cause) { if (active.current) setError(cause instanceof Error && cause.message.startsWith('Choose ') ? cause.message : 'Could not open this photo. Try choosing a JPG or PNG from your phone.'); }
     finally { pending.current = false; if (active.current) setPicking(false); }
   }
   function cancel() { if (pending.current) return; cleanDrafts(photo); onClose(); }

@@ -64,15 +64,7 @@
           "faceIDPermission": false
         }
       ],
-      "./plugins/with-private-backup",
-      [
-        "expo-image-picker",
-        {
-          "photosPermission": "Choose a photo to keep inside Kuwe.",
-          "cameraPermission": false,
-          "microphonePermission": false
-        }
-      ]
+      "./plugins/with-private-backup"
     ],
     "experiments": {
       "typedRoutes": true,
