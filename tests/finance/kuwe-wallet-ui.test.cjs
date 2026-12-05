@@ -84,7 +84,10 @@ test('wallet viewer has no clipping panel and replaces an image without a crop s
   throw Error(name);
  });
  const props={photo:'kuwe-photo-old.jpg',onClose:()=>closed++,onRemove(){},onReplace:next=>replaced.push(next)};
+ const embedded=nodes(h.render('KuwePhotoViewer',{...props,embedded:true}));
+ assert.ok(!embedded.some(node=>node.type==='Modal'));
  const all=nodes(h.render('KuwePhotoViewer',props));
+ assert.ok(all.some(node=>node.type==='Modal'));
  assert.ok(all.some(node=>node.props.collapsable===false&&node.props.style.overflow==='visible'));
  assert.ok(!all.some(node=>node.type==='Gradient'));
  assert.ok(all.some(node=>node.props.accessibilityLabel==='Reset zoom'));

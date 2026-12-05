@@ -10,12 +10,13 @@ import { useTheme } from '@/hooks/use-theme';
 import { chooseKuwePhoto, removeKuwePhoto, kuwePhotoUri } from '../../kuwe-photo';
 import { ActionButton } from './ui';
 
-export function KuwePhotoViewer({ photo, onClose, onReplace, onRemove }: { photo: string; onClose: () => void; onReplace: (photo: string, crop: PhotoCrop) => void | Promise<void>; onRemove: () => void | Promise<void> }) {
+export function KuwePhotoViewer({ photo, onClose, onReplace, onRemove, embedded = false, onBusyChange }: { embedded?: boolean; onBusyChange?: (busy: boolean) => void; photo: string; onClose: () => void; onReplace: (photo: string, crop: PhotoCrop) => void | Promise<void>; onRemove: () => void | Promise<void> }) {
   const theme = useTheme();
   const [failed, setFailed] = useState(false);
   const [frame, setFrame] = useState({ width: 1, height: 1 });
   const walletWidth = Math.max(1, Math.min(frame.width, frame.height * 1.6));
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
+  useEffect(() => { onBusyChange?.(busy); }, [busy, onBusyChange]);
   const owned = useRef<string | null>(null), active = useRef(true), pending = useRef(false);
   const limits = useCallback((scale: number) => ({ x: walletWidth * (scale - 1) / 2, y: walletWidth / 1.6 * (scale - 1) / 2 }), [walletWidth]);
   const { value, handlers, reset } = useWalletZoom(limits);
@@ -48,8 +49,7 @@ export function KuwePhotoViewer({ photo, onClose, onReplace, onRemove }: { photo
   }
   function close() { if (!pending.current) onClose(); }
   const uri = kuwePhotoUri(photo);
-  return <Modal visible transparent animationType="fade" onRequestClose={close}>
-    <SafeAreaView style={{ flex: 1, backgroundColor: theme.overlay, justifyContent: 'center', padding: 16, gap: 8, overflow: 'hidden' }}>
+  const content = <SafeAreaView style={{ flex: 1, backgroundColor: theme.overlay, justifyContent: 'center', padding: 16, gap: 8, overflow: 'hidden' }}>
       <Pressable accessibilityRole="button" accessibilityLabel="Close photo" disabled={busy} onPress={close} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} />
       <View accessibilityViewIsModal style={{ width: '100%', flex: 1, gap: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', zIndex: 2 }}>
@@ -84,6 +84,6 @@ export function KuwePhotoViewer({ photo, onClose, onReplace, onRemove }: { photo
         </View>
         </View>
       </View>
-    </SafeAreaView>
-  </Modal>;
+    </SafeAreaView>;
+  return embedded ? content : <Modal visible transparent animationType="fade" onRequestClose={close}>{content}</Modal>;
 }

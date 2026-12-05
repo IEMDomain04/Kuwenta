@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Pressable } from 'react-native';
+import { AccessibilityInfo, Animated, Pressable, View } from 'react-native';
 
 /** Finish one short press bounce before opening customization. */
 export function KuwePress({ onPress, children }: { onPress?: () => void; children: ReactNode }) {
@@ -41,6 +41,7 @@ export function KuwePress({ onPress, children }: { onPress?: () => void; childre
     ]);
     animation.current.start(({ finished }) => { if (finished) finish(); else pending.current = false; });
   }
+  if (!onPress) return <View style={{ flex: 1 }}>{children}</View>;
   return <Pressable accessibilityRole="button" accessibilityLabel="Customize Kuwe appearance" disabled={!onPress} onPress={press} style={{ flex: 1 }}>
     <Animated.View style={{ flex: 1, transform: [{ scale }] }}>{children}</Animated.View>
   </Pressable>;

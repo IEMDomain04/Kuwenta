@@ -195,3 +195,34 @@ test('color taps change poses with a photo and Save restores the selected previe
  all.find(node=>node.props.label==='Cancel').props.onPress();h.render();
  assert.equal(h.pose,selected);assert.equal(h.color,'emerald');
 });
+
+
+test('Customize opens the photo in one modal and returning preserves draft color and pose',()=>{
+ const h=customizer('kuwe-photo-test.jpg');h.render();let all=h.render();
+ all.find(node=>node.props.accessibilityLabel==='Emerald').props.onPress();all=h.render();
+ const preview=all.find(node=>node.type==='PhotoWallet').props;
+ preview.onPhotoPress();all=h.render();
+ const modal=all.find(node=>node.type==='Modal'),viewer=all.find(node=>node.type==='PhotoViewer');
+ assert.equal(all.filter(node=>node.type==='Modal').length,1);
+ assert.equal(modal.props.children.type,'PhotoViewer');assert.equal(viewer.props.embedded,true);
+ assert.equal(viewer.props.photo,'kuwe-photo-test.jpg');assert.ok(!all.some(node=>node.type==='PhotoWallet'));
+ viewer.props.onBusyChange(true);all=h.render();all.find(node=>node.type==='Modal').props.onRequestClose();
+ assert.ok(h.render().some(node=>node.type==='PhotoViewer'));
+ viewer.props.onBusyChange(false);all=h.render();all.find(node=>node.type==='Modal').props.onRequestClose();all=h.render();
+ assert.ok(!all.some(node=>node.type==='PhotoViewer'));
+ const restored=all.find(node=>node.type==='PhotoWallet').props;
+ assert.equal(restored.color,'emerald');assert.equal(restored.expression,preview.expression);assert.equal(restored.photo,preview.photo);
+ assert.equal(h.saved.length,0);assert.equal(h.deleted.length,0);
+});
+
+test('replacing a photo in Customize remains a draft and Cancel preserves the saved image',()=>{
+ const h=customizer('kuwe-photo-saved.jpg');h.render();let all=h.render();
+ all.find(node=>node.type==='PhotoWallet').props.onPhotoPress();all=h.render();
+ const viewer=all.find(node=>node.type==='PhotoViewer');
+ viewer.props.onReplace('kuwe-photo-next.jpg',{zoom:1,x:0,y:0});viewer.props.onClose();all=h.render();
+ assert.equal(all.find(node=>node.type==='PhotoWallet').props.photo,'kuwe-photo-next.jpg');
+ assert.equal(h.photo,'kuwe-photo-saved.jpg');
+ all.find(node=>node.props.label==='Cancel').props.onPress();h.render();
+ assert.ok(h.deleted.includes('kuwe-photo-next.jpg'));assert.ok(!h.deleted.includes('kuwe-photo-saved.jpg'));
+ assert.equal(h.photo,'kuwe-photo-saved.jpg');assert.equal(h.saved.length,0);
+});

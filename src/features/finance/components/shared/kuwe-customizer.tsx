@@ -25,6 +25,7 @@ export function KuweCustomizer({ visible, onClose, onSaved }: { visible: boolean
   const [draftPhoto,setDraftPhoto] = useState<string | null>(photo);
   const [draftCrop,setDraftCrop] = useState<PhotoCrop>(crop ?? DEFAULT_PHOTO_CROP);
   const [photoOpen,setPhotoOpen] = useState(false);
+  const [viewerBusy, setViewerBusy] = useState(false);
   const [picking,setPicking] = useState(false);
   const pending = useRef(false);
   const active = useRef(true);
@@ -63,7 +64,11 @@ export function KuweCustomizer({ visible, onClose, onSaved }: { visible: boolean
     } catch { setError("Could not save Kuwe's appearance. Please try again."); }
   }
   if(!visible) return null;
-  return <Modal visible transparent animationType="fade" onRequestClose={cancel}>
+  return <Modal visible transparent animationType="fade" onRequestClose={() => {
+    if (photoOpen && draftPhoto) { if (!viewerBusy) setPhotoOpen(false); }
+    else cancel();
+  }}>
+    {photoOpen && draftPhoto ? <KuwePhotoViewer embedded onBusyChange={setViewerBusy} photo={draftPhoto} onClose={() => setPhotoOpen(false)} onReplace={(next, nextCrop) => { temporaryPhotos.current.push(next); setDraftPhoto(next); setDraftCrop(nextCrop); }} onRemove={() => { setDraftPhoto(null); setDraftCrop(DEFAULT_PHOTO_CROP); }} /> : (
     <View style={{flex:1,justifyContent:'flex-end',backgroundColor:theme.overlay}}>
       <Pressable accessibilityRole="button" accessibilityLabel="Cancel Kuwe customization" disabled={picking} onPress={cancel} style={{flex:1}}/>
       <SafeAreaView edges={['bottom','left','right']} style={{maxHeight:height*0.9,borderTopLeftRadius:24,borderTopRightRadius:24,backgroundColor:theme.backgroundElement}}>
@@ -95,8 +100,8 @@ export function KuweCustomizer({ visible, onClose, onSaved }: { visible: boolean
             <View style={{flex:1}}><ActionButton compact primary label="Save" disabled={picking} onPress={save}/></View>
           </View>
         </View>
-        {photoOpen && draftPhoto ? <KuwePhotoViewer photo={draftPhoto} onClose={() => setPhotoOpen(false)} onReplace={(next, nextCrop) => { temporaryPhotos.current.push(next); setDraftPhoto(next); setDraftCrop(nextCrop); }} onRemove={() => { setDraftPhoto(null); setDraftCrop(DEFAULT_PHOTO_CROP); }} /> : null}
       </SafeAreaView>
     </View>
+    )}
   </Modal>;
 }
