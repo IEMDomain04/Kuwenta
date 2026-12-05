@@ -6,15 +6,15 @@ import { adjacentMonth, spendingByCategory } from './reporting';
 
 export function defaultRecapMonth(today: string, available: readonly string[] = []): string {
   if (!isValidDate(today)) throw new Error('Choose a valid date.');
-  const months = available.filter(month => isValidMonth(month) && month <= today.slice(0, 7)).sort().reverse();
+  const months = available.filter(month => isValidMonth(month) && month < today.slice(0, 7)).sort().reverse();
   if (months.length) return months.find(month => month < today.slice(0, 7)) ?? months[0];
   return today.startsWith('1900-01') ? '1900-01' : adjacentMonth(today.slice(0, 7), -1);
 }
-/** Only recorded income, spending or repayments make a month ready for a recap. */
+/** A completed calendar month with recorded income, spending or repayments is ready for a recap. */
 export function recapMonths(transactions: readonly Transaction[], payments: readonly DebtPayment[], today: string): string[] {
   if (!isValidDate(today)) throw new Error('Choose a valid date.');
   const dates = [...transactions.filter(row => row.type === 'INCOME' || row.type === 'EXPENSE'), ...payments];
-  return [...new Set(dates.filter(row => isValidDate(row.transactionDate) && row.transactionDate <= today)
+  return [...new Set(dates.filter(row => isValidDate(row.transactionDate) && row.transactionDate.slice(0, 7) < today.slice(0, 7))
     .map(row => row.transactionDate.slice(0, 7)))].sort().reverse();
 }
 export function recapPercentage(amount: number, total: number): string {
@@ -38,6 +38,9 @@ export function monthlyRecap(accounts: readonly Account[], transactions: readonl
   const last = new Date(month + '-01T12:00:00Z');
   last.setUTCMonth(last.getUTCMonth() + 1, 0);
   const end = month === today.slice(0, 7) ? today : last.toISOString().slice(0, 10);
+  const firstRecordedDate = [...transactions, ...payments]
+    .map(row => row.transactionDate).filter(date => isValidDate(date) && date <= end).sort()[0];
+  const recordedFrom = firstRecordedDate && firstRecordedDate > start ? firstRecordedDate : start;
   const throughEnd = transactions.filter(row => row.transactionDate <= end);
   const rows = throughEnd.filter(row => row.transactionDate >= start);
   const summary = calculateFinanceSummary(accounts, throughEnd, month);
@@ -61,7 +64,7 @@ export function monthlyRecap(accounts: readonly Account[], transactions: readonl
   // The transfer itself is not an income/expense entry; its fee or earnings is counted once.
   const incomeCount = rows.filter(row => row.type === 'INCOME').length;
   const expenseCount = rows.filter(row => row.type === 'EXPENSE').length;
-  return { month, monthLabel: readableReportingMonth(month), start, end,
+  return { month, monthLabel: readableReportingMonth(month), start, end, recordedFrom,
     periodLabel: month === today.slice(0, 7) ? 'Month so far' : 'Monthly recap',
     income: summary.monthlyIncome, expenses: summary.monthlyExpenses,
     difference: summary.monthlyIncome - summary.monthlyExpenses, fees,

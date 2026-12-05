@@ -1,5 +1,5 @@
 export const KUWE_COLORS = [
-  { id: 'blue', label: 'Original blue', hex: '#05BCE7' },
+  { id: 'blue', label: 'Original green', hex: '#A9C77C' },
   { id: 'emerald', label: 'Emerald', hex: '#179C71' },
   { id: 'teal', label: 'Teal', hex: '#0F9DAD' },
   { id: 'navy', label: 'Navy', hex: '#426A9C' },
@@ -11,9 +11,10 @@ export function isKuweColor(value: unknown): value is KuweColor {
 }
 export function readKuweColor(value: unknown): KuweColor { return isKuweColor(value) ? value : 'blue'; }
 
-// Select blue/cyan color areas, leaving white gloves, red mouths and dark outlines alone.
-export const KUWE_CYAN_MASK = [1,0,0,0,0, 0,1,0,0,0, 0,0,1,0,0, -3,3,0,0,-0.45];
-export const KUWE_BLUE_MASK = [1,0,0,0,0, 0,1,0,0,0, 0,0,1,0,0, -2.1,-3.9,6,0,-0.7];
+// Keep the legacy 'blue' preference key for the original appearance so saved settings remain valid.
+// Select the green wallet body, excluding cream hands, gold details, and dark outlines.
+export const KUWE_COLOR_MASK = [1,0,0,0,0, 0,1,0,0,0, 0,0,1,0,0, -12,12,0,0,-0.08];
+export const KUWE_LIGHT_MASK = [1,0,0,0,0, 0,1,0,0,0, 0,0,1,0,0, 1.5,3,1.5,0,-1.5];
 export function kuweTintMatrix(color: KuweColor): number[] {
   const hex = KUWE_COLORS.find(option => option.id === color)!.hex;
   const channels = [1,3,5].map(start => parseInt(hex.slice(start,start+2),16)/255/0.6);

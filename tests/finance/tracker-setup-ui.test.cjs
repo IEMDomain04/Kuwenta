@@ -28,7 +28,7 @@ function harness(file, initial={}, params={}) {
     if(name.endsWith('/provider'))return{useFinance:()=>finance};
     if(name.endsWith('/storage/tracker-setup'))return setupApi;
     if(name.endsWith('/reporting/home-visualizations'))return require('../../.expo/finance-tests/reporting/home-visualizations.js');
-    if(name.endsWith('/domain/money'))return require('../../.expo/finance-tests/domain/money.js');
+    if((name.endsWith('/domain/money') || name.endsWith('/domain/calculations')))return require('../../.expo/finance-tests/domain/'+name.split('/').pop()+'.js');
     if(name.endsWith('/ui'))return{ActionButton:'Action',FinanceScreen:'Screen',AddTransactionButton:'Add'};
     if(name.endsWith('/components/home/tracker-setup'))return{TrackerSetupChecklist:'TrackerSetupChecklist'};
     if(name.endsWith('/amount-visibility-button'))return{AmountVisibilityButton:'Visibility'};
@@ -135,7 +135,7 @@ test('Home keeps exchange outcomes explicitly labelled on the right, including a
  const bank={...require('./fixtures.cjs').cash,id:'bank',name:'MariBank'};
  const h=harness('screens/home-screen.tsx',{accounts:[require('./fixtures.cjs').cash,bank]});
  for(const [paid,received,label] of [[9500,10000,'Earnings: '],[10000,9500,'Loss: '],[10000,10000,'']]){
-  h.finance.transactions=exchangeRecords('sale',exchangeDraft('bank',{kind:'Service sale',paid,received,receivedAccountId:'cash',extraAccountId:'cash',earningsConfirmed:true},'2026-11-16','12:00:00'),'2026-11-16T04:00:00Z');
+  h.finance.transactions=exchangeRecords('sale',exchangeDraft('bank',{kind:'Service sale',paid,received,receivedAccountId:'cash',extraAccountId:'cash',earningsConfirmed:true},'2026-11-16','12:00:00'),'2026-11-16T04:00:00.000Z');
   const view=h.render();
   const summaries=view.nodes.filter(node=>node.props.testID==='recent-exchange-summary');
   assert.equal(summaries.length,1);
@@ -157,9 +157,33 @@ test('Home schedule previews work before the first transaction and do not create
 test('Home hides Monthly recap until there is recorded income, spending or a repayment', () => {
   const h = harness('screens/home-screen.tsx');
   assert.equal(h.render().button('Monthly recap'), undefined);
+  h.finance.transactions=[require('./fixtures.cjs').record({transactionDate:require('../../.expo/finance-tests/domain/dates.js').philippineDateTime(new Date()).transactionDate})];
+  assert.equal(h.render().button('Monthly recap'),undefined);
   h.finance.transactions = [require('./fixtures.cjs').record({ type: 'INCOME', category: 'Salary', transactionDate: '1900-01-01' })];
   assert.ok(h.render().button('Monthly recap'));
   h.finance.transactions = [];
   h.finance.debtPayments = [{ transactionDate: '1900-01-01' }];
   assert.ok(h.render().button('Monthly recap'));
+});
+
+
+test('Kuwe Home keeps entry actions and detailed visuals together with insights beside the mascot', () => {
+  const h=harness('screens/home-screen.tsx');
+  let view=h.render();
+  assert.ok(view.nodes.some(node=>node.props.children==='Total money'));
+  assert.ok(view.nodes.some(node=>node.props.children==='Available to spend'));
+  assert.ok(view.nodes.some(node=>node.type==='KuweImage' && node.props.expression==='friendly'));
+  assert.ok(view.button('View money insights'));
+  assert.ok(!view.nodes.some(node=>['PeriodOverview','BudgetOverview'].includes(node.type)));
+  view.button('Add expense').props.onPress();
+  view.button('Add income').props.onPress();
+  view.button('Transfer').props.onPress();
+  assert.equal(h.navigation[0].params.type,'EXPENSE');
+  assert.equal(h.navigation[1].params.type,'INCOME');
+  assert.equal(h.navigation[2],'/transfer');
+  assert.equal(view.button('Explain available money'),undefined);
+  h.finance.transactions=[require('./fixtures.cjs').record({type:'INCOME',category:'Salary'})];
+  view=h.render();
+  assert.ok(view.nodes.some(node=>node.type==='PeriodOverview'));
+  assert.equal(view.button('View dashboard'),undefined);
 });

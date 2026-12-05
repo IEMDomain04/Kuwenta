@@ -1,3 +1,5 @@
+import { KuweImage } from '../components/shared/kuwe-image';
+import { calculateCurrentMoney } from '../domain/calculations';
 import { UpdateNotice } from '../components/home/update-notice';
 import { recapMonths } from '../reporting/monthly-recap';
 import { NextIncomePreview, UpcomingPaymentsPreview } from '../components/home/scheduled-previews';
@@ -8,7 +10,6 @@ import { useAmountVisibility } from '@/hooks/amount-visibility';
 import { ThemedText } from "@/components/themed-text";
 import { useTheme } from "@/hooks/use-theme";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
-import { KuweImage } from '../components/shared/kuwe-image';
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
@@ -26,7 +27,7 @@ import { ActionButton, AddTransactionButton, FinanceScreen } from "../components
 import { dashboardGreeting, dashboardReport } from "../reporting/dashboard";
 import { formatTransactionDateTime, philippineDateTime } from "../domain/dates";
 import { exchangeLabel, exchangeSummary } from "../domain/exchanges";
-import { moneyInsightReaction, moneyInsights } from "../reporting/insights";
+import { moneyInsights } from "../reporting/insights";
 import { useFinance } from "../provider";
 
 
@@ -129,84 +130,60 @@ export default function HomeScreen() {
     }
   }, [accounts, transactions, budgets, goals, debts, debtPayments, debtAdditions, insightDate, comparisonMonth]);
   const insightMessage = insights[0]?.message ?? message;
-  // Expressions describe the displayed insight; they never change financial records.
-  const reaction = moneyInsightReaction(insightMessage);
+  const money = useMemo(() => calculateCurrentMoney(accounts, transactions), [accounts, transactions]);
   const reportingVisuals = homeVisualizations.filter(value => value !== "next-income" && value !== "upcoming-payments");
   return (
     <FinanceScreen
       scrollEnabled={!draggingBudget}
       floatingAction={<AddTransactionButton disabled={busy} />}
     >
-      <View style={styles.greeting}>
-        <ThemedText type="small" themeColor="textSecondary">
-          {dateLabel}
-        </ThemedText>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><ThemedText accessibilityRole="header" style={[styles.heading, { flex: 1 }]}>
-          {dashboardGreeting("", now).slice(0, -1)}{displayName?.trim() ? <>{", "}<ThemedText style={[styles.heading, { fontWeight: "700", color: theme.income }]}>{displayName.trim()}</ThemedText></> : null}!
-        </ThemedText><AmountVisibilityButton /></View>
+      <View style={[styles.greeting, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }]}>
+        <ThemedText type="small" themeColor="textSecondary" style={{ flex: 1 }}>{dateLabel}</ThemedText>
+        <AmountVisibilityButton />
       </View>
       <UpdateNotice busy={busy} />
-      <LinearGradient
-        colors={[theme.backgroundSelected, theme.background]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.insight}
-      >
-        <KuweImage expression={amountsHidden ? 'covering-eyes' : reaction} style={styles.mascot} />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="View money insights"
-          accessibilityHint="Opens full insight details"
-          onPress={() => setInsightsOpen(true)}
-          style={({ pressed }) => [
-            styles.bubble,
-            {
-              backgroundColor: theme.backgroundElement,
-              borderColor: theme.accent,
-              opacity: pressed ? 0.7 : 1,
-            },
-          ]}
-        >
-          <View
-            style={[
-              styles.bubbleTail,
-              {
-                backgroundColor: theme.backgroundElement,
-                borderColor: theme.accent,
-              },
-            ]}
-          />
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-            <ThemedText
-              type="smallBold"
-              style={{
-                flex: 1,
-                color: theme.income,
-                fontSize: 12,
-                lineHeight: 17,
-              }}
-            >
-              Kuwe
+        <LinearGradient colors={[theme.backgroundSelected, theme.background]} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={styles.hero}>
+          <ThemedText accessibilityRole="header" style={styles.heading} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+              {dashboardGreeting("", now).slice(0, -1)}{displayName?.trim() ? <>{", "}<ThemedText style={[styles.heading, { fontWeight: '700', color: theme.income }]}>{displayName.trim()}</ThemedText></> : null}!
             </ThemedText>
-            <Ionicons accessible={false} name={insights[0]?.icon ?? 'bulb-outline'} size={16} color={theme[insightAccent(insights[0] ?? unavailableInsight)]} />
-            <Ionicons
-              accessible={false}
-              name="chevron-forward"
-              size={14}
-              color={theme.textSecondary}
-            />
+          <View style={styles.heroRow}>
+          <KuweImage expression={amountsHidden ? 'covering-eyes' : 'friendly'} style={styles.kuwe} />
+          <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="View money insights" accessibilityHint="Opens full insight details" onPress={() => setInsightsOpen(true)} style={({ pressed }) => ({ gap: 8, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: theme.controlBorder, backgroundColor: theme.backgroundElement, opacity: pressed ? 0.7 : 1 })}>
+              <View style={{ position: 'absolute', left: -5, top: 24, width: 10, height: 10, borderLeftWidth: 1, borderBottomWidth: 1, borderColor: theme.controlBorder, backgroundColor: theme.backgroundElement, transform: [{ rotate: '45deg' }] }} />
+              <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
+                <Ionicons accessible={false} name={insights[0]?.icon ?? 'bulb-outline'} size={16} color={theme[insightAccent(insights[0] ?? unavailableInsight)]} />
+                <ThemedText type="smallBold" style={{ flex: 1, fontSize: 12 }}>Kuwe's insight</ThemedText>
+                <Ionicons accessible={false} name="chevron-forward" size={14} color={theme.textSecondary} />
+              </View>
+              <ThemedText type="small" style={{ fontSize: 12, lineHeight: 18 }} numberOfLines={fontScale > 1.3 ? undefined : 5}>{conceal(insightMessage.split('\n')[0])}</ThemedText>
+            </Pressable>
           </View>
-          <ThemedText
-            numberOfLines={fontScale > 1.3 ? undefined : 3}
-            ellipsizeMode="tail"
-            style={styles.message}
-          >
-            {conceal(insightMessage.split('\n')[0])}
-          </ThemedText>
-        </Pressable>
-      </LinearGradient>
+          </View>
+        </LinearGradient>
+        <View style={[styles.moneyCard, { backgroundColor: theme.backgroundElement }]}>
+          {[{ label: 'Available to spend', value: money.availableMoney, primary: true }, { label: 'Total money', value: money.totalMoney, primary: false }].map((item, index) => <View key={item.label} style={{ flex: item.primary ? 1.15 : 1, minWidth: 0, gap: 8, paddingLeft: index ? 8 : 0, borderLeftWidth: index ? 1 : 0, borderColor: theme.border }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <ThemedText type="small" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flexShrink: 1, fontSize: 12, lineHeight: 18, fontWeight: item.primary ? '600' : '400', color: item.primary ? theme.text : theme.textSecondary }}>{item.label}</ThemedText>
+
+            </View>
+            <ThemedText style={{ fontSize: item.primary ? (fontScale > 1.3 ? 22 : 26) : 20, lineHeight: 34, fontWeight: item.primary ? '700' : '500', color: item.primary ? theme.income : theme.text, fontVariant: ['tabular-nums'] }} adjustsFontSizeToFit minimumFontScale={0.65} numberOfLines={1}>{formatMoney(item.value)}</ThemedText>
+          </View>)}
+        </View>
+
+        <View style={styles.quickActions}>
+          {([
+            { label: 'Add expense', icon: 'remove-circle-outline', color: theme.expense, background: theme.expenseSurface, route: { pathname: '/transaction', params: { type: 'EXPENSE' } } },
+            { label: 'Add income', icon: 'add-circle-outline', color: theme.income, background: theme.incomeSurface, route: { pathname: '/transaction', params: { type: 'INCOME' } } },
+            { label: 'Transfer', icon: 'swap-horizontal', color: theme.transfer, background: theme.transferSurface, route: '/transfer' },
+          ] as const).map(item => <Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} disabled={busy} accessibilityState={{ disabled: busy }} onPress={() => router.push(item.route)} style={({ pressed }) => [styles.quickAction, { backgroundColor: item.background, opacity: pressed || busy ? 0.5 : 1 }]}>
+            <Ionicons accessible={false} name={item.icon} size={28} color={item.color} />
+            <ThemedText type="smallBold" style={{ color: item.color, textAlign: 'center', fontSize: 12 }}>{item.label}</ThemedText>
+          </Pressable>)}
+        </View>
       <InsightsSheet visible={insightsOpen} title="Money insights" insights={insights} onClose={() => setInsightsOpen(false)} />
       {recapAvailable ? <ActionButton label="Monthly recap" soft icon="calendar-outline" onPress={() => router.push("/monthly-recap")} /> : null}
+      {homeVisualizations.length === 0 ? <ActionButton label="Choose dashboard visuals" soft icon="options-outline" onPress={() => router.push({ pathname: '/settings', params: { section: 'visuals' } })} /> : null}
       {(reportingVisuals.includes("balances") || reportingVisuals.includes("debts")) || (hasActivity &&
       reportingVisuals.some(
         (value) => value !== "budgets" && value !== "balances",
@@ -403,31 +380,10 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   greeting: { gap: 0, paddingBottom: 4 },
   heading: { fontSize: 22, lineHeight: 30, fontWeight: "600" },
-  insight: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 10,
-    borderRadius: 22,
-    gap: 8,
-  },
-  mascot: { width: 80, height: 94, flexShrink: 0 },
-  bubble: {
-    flex: 1,
-    minWidth: 0,
-    padding: 12,
-    borderRadius: 18,
-    borderWidth: 1,
-    gap: 4,
-  },
-  bubbleTail: {
-    position: "absolute",
-    left: -5,
-    top: 24,
-    width: 10,
-    height: 10,
-    borderLeftWidth: 1,
-    borderBottomWidth: 1,
-    transform: [{ rotate: "45deg" }],
-  },
-  message: { fontSize: 12, lineHeight: 18 },
+  hero: { borderRadius: 24, padding: 12, gap: 8, overflow: 'hidden' },
+  heroRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  kuwe: { width: 96, height: 120, flexShrink: 0 },
+  moneyCard: { flexDirection: 'row', padding: 16, borderRadius: 20, gap: 8 },
+  quickActions: { flexDirection: 'row', gap: 8 },
+  quickAction: { flex: 1, minWidth: 0, minHeight: 88, borderRadius: 16, padding: 12, gap: 8, alignItems: 'center', justifyContent: 'center' },
 });

@@ -9,7 +9,7 @@ import { ActionButton } from '../shared/ui';
 import { DEFAULT_RECAP_SHARE_OPTIONS, RECAP_IMAGE_FORMATS, shareableRecap, type MonthlyRecap, type RecapImageFormat, type RecapShareOptions } from '../../reporting/monthly-recap';
 import { saveRecapImage, shareRecapImage } from '../../reporting/recap-image';
 
-const mascotSource = require('../../../../../assets/images/mascot/friendly.png');
+const mascotSource = require('../../../../../assets/images/Kuwe/happy.png');
 
 export function MonthlyRecapShare({ recap, onClose, onNotice }: {
   recap: MonthlyRecap; onClose: () => void; onNotice: (text: string, error?: boolean) => void;

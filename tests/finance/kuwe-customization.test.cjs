@@ -23,7 +23,7 @@ function provider(saved,failRead=false){
  return{render,read:()=>saved,fail:()=>failWrite=true};
 }
 
-test('Kuwe defaults to original blue and restores a valid saved color before rendering',()=>{
+test('Kuwe defaults to the original appearance and restores a valid saved color before rendering',()=>{
  for(const invalid of [null,'invalid','purple-script'])assert.equal(provider(invalid).render().color,'blue');
  assert.equal(provider('purple',true).render().color,'blue');
  for(const {id} of appearance.KUWE_COLORS)assert.equal(provider(id).render().color,id);
@@ -73,7 +73,7 @@ test('Restore original waits for Save, and a failed save keeps the customizer op
  h.fail();all.find(node=>node.props.label==='Save').props.onPress();all=h.render();assert.ok(all.some(node=>node.type==='Error'&&node.props.message));assert.equal(h.color,'purple');assert.equal(h.notices,0);
 });
 
-test('every Kuwe expression retains its original asset and selective recoloring keeps the original-blue path simple',()=>{
+test('all Kuwe expressions use the new artwork and preserve saved color choices',()=>{
  for(const color of appearance.KUWE_COLORS){
   const sandbox={exports:{},require(name){
    if(name==='react')return{useId:()=>':kuwe:'};
@@ -90,8 +90,17 @@ test('every Kuwe expression retains its original asset and selective recoloring 
   for(const expression of ['friendly','thinking','celebrating','encouraging','concerned','covering-eyes']){
    const all=nodes(sandbox.exports.KuweImage({expression,style:{width:80,height:94}}));
    const asset=all.find(node=>node.type===(color.id==='blue'?'OriginalImage':'ColoredImage'));
-   assert.ok((asset.props.source??asset.props.href).endsWith('/'+expression+'.png'));
+   const file=expression==='covering-eyes'?'covering_eyes':expression==='concerned'?'sad':'happy';
+   assert.ok((asset.props.source??asset.props.href).endsWith('/Kuwe/'+file+'.png'));
    assert.equal(all.some(node=>node.type==='Filter'),color.id!=='blue');
   }
  }
+});
+
+
+test('new Kuwe color masks select the wallet while preserving hands, gold details, and dark outlines',()=>{
+ const alpha=(matrix,[r,g,b])=>Math.max(0,Math.min(1,matrix[15]*r+matrix[16]*g+matrix[17]*b+matrix[19]));
+ const mask=rgb=>alpha(appearance.KUWE_COLOR_MASK,rgb)*alpha(appearance.KUWE_LIGHT_MASK,rgb);
+ assert.ok(mask([0.65,0.78,0.45])>0.9);
+ for(const rgb of [[1,0.75,0.05],[1,0.92,0.8],[0.1,0.15,0.03],[0.9,0.3,0.35]]) assert.equal(mask(rgb),0);
 });

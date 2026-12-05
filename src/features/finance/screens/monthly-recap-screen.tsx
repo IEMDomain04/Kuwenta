@@ -68,7 +68,7 @@ export default function MonthlyRecapScreen() {
   const recap = result.recap;
   const insights = useMemo(() => recap ? monthlyRecapInsights(recap) : [], [recap]);
   function chooseMonth(value: string) {
-    if (value > currentDate.slice(0, 7)) { showNotice('Choose this month or an earlier month.', true); return; }
+    if (value >= currentDate.slice(0, 7)) { showNotice("Choose an earlier month. This month's recap will be ready next month.", true); return; }
     setMonth(value);
   }
   return <FinanceScreen title="Monthly recap" tabScreen={false} headerAccessory={<AmountVisibilityButton />} scrollRef={scrollRef}>
@@ -84,7 +84,7 @@ export default function MonthlyRecapScreen() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1, gap: 4 }}>
           <ThemedText accessibilityRole="header" style={{ fontSize: 24, lineHeight: 32, fontWeight: '700' }}>{recap.monthLabel}</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">{recap.periodLabel === 'Month so far' ? 'Month so far / ' : ''}{dashboardDateRange(recap.start, recap.end)}</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">{recap.recordedFrom > recap.start ? 'Based on your records from ' : ''}{dashboardDateRange(recap.recordedFrom, recap.end)}</ThemedText>
         </View>
         <KuweImage expression={hidden ? 'covering-eyes' : 'friendly'} style={{ width: 64, height: 72 }} />
       </View>

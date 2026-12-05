@@ -131,9 +131,9 @@ test('recap availability excludes empty, future and transfer-only months and def
   assert.deepEqual(recapMonths(equal, [], today), []); assert.equal(recap(equal).hasActivity, false);
   const rows = [record({ transactionDate: '2026-10-09' }), record({ id: 'now', type: 'INCOME', category: 'Salary', transactionDate: today }), record({ id: 'future', transactionDate: '2026-12-02' })];
   const months = recapMonths(rows, [{ transactionDate: '2026-09-01' }], today);
-  assert.deepEqual(months, ['2026-12', '2026-10', '2026-09']);
+  assert.deepEqual(months, ['2026-10', '2026-09']);
   assert.equal(defaultRecapMonth(today, months), '2026-10');
-  assert.equal(defaultRecapMonth(today, ['2026-12']), '2026-12');
+  assert.equal(defaultRecapMonth(today, ['2026-12']), '2026-11');
   assert.deepEqual(recapMonths([rows[2]], [], today), []);
 });
 
@@ -144,4 +144,21 @@ test('recap insights explain actual income and spending without counting fees tw
   assert.ok(insights.some(row => row.kind === 'spending' && /Meals/.test(row.title) && /75%/.test(row.detail)));
   assert.ok(insights.some(row => /fees/.test(row.detail) && /already included/.test(row.detail)));
   assert.deepEqual(monthlyRecapInsights(recap()), []);
+});
+
+
+test('a partial first month becomes available on the first of the next month without daily entries', () => {
+ const rows=[record({id:'first',transactionDate:'2026-12-20',amount:9500}),record({id:'last',transactionDate:'2026-12-28',amount:500})];
+ assert.deepEqual(recapMonths(rows,[],'2026-12-20'),[]);
+ assert.deepEqual(recapMonths(rows,[],'2026-12-31'),[]);
+ assert.deepEqual(recapMonths(rows,[],'2027-01-01'),['2026-12']);
+ assert.equal(defaultRecapMonth('2027-01-01',recapMonths(rows,[],'2027-01-01')),'2026-12');
+ const result=recap(rows,[],[],[],'2026-12','2027-01-01');
+ assert.equal(result.recordedFrom,'2026-12-20');
+ assert.equal(result.end,'2026-12-31');
+ assert.equal(result.expenses,10000);
+ const withEarlierRecord=recap([record({id:'earlier',transactionDate:'2026-11-15'}),...rows],[],[],[],'2026-12','2027-01-01');
+ assert.equal(withEarlierRecord.recordedFrom,'2026-12-01');
+ assert.deepEqual(recapMonths([],[{transactionDate:'2026-12-20'}],'2026-12-31'),[]);
+ assert.deepEqual(recapMonths([],[{transactionDate:'2026-12-20'}],'2027-01-01'),['2026-12']);
 });

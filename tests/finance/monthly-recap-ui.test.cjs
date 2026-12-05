@@ -61,6 +61,9 @@ test('recap opens the last completed month, rejects future selection and does no
   assert.equal(h.exports.length, 0); assert.ok(!nodes.some(node => node.type === 'Preview'));
   nodes.find(node => node.type === 'Month').props.onChange('2027-01'); nodes = h.render();
   assert.equal(nodes.find(node => node.type === 'Month').props.value, '2026-11'); assert.match(h.notices[0], /earlier month/);
+  nodes.find(node => node.type === 'Month').props.onChange('2026-12'); nodes=h.render();
+  assert.equal(nodes.find(node => node.type === 'Month').props.value,'2026-11');
+  assert.match(h.notices.at(-1),/ready next month/);
   nodes.find(node => node.props.label === 'Share recap').props.onPress(); nodes = h.render();
   assert.ok(nodes.some(node => node.type === 'Preview')); assert.equal(h.exports.length, 0);
 });
@@ -155,10 +158,11 @@ test('recap tabs separate totals, breakdowns and explanations while keeping mont
   assert.ok(!nodes.some(node => node.props.label === 'Share recap'));
 });
 
-test('first current-month record opens Month so far instead of an empty previous month', () => {
+test('a current-month-only user cannot preview or share an unfinished recap', () => {
   const h = harness('screens/monthly-recap-screen.tsx', { transactions: [record({ transactionDate: '2026-12-01' })] });
   const nodes = h.render();
-  assert.equal(nodes.find(node => node.type === 'Month').props.value, '2026-12');
+  assert.equal(nodes.find(node => node.type === 'Month').props.value, '2026-11');
+  assert.ok(!nodes.some(node => node.props.label === 'Share recap'));
 });
 
 test('sharing can include three income sources and spending categories, with a centered layout and no amount switch', () => {
@@ -219,4 +223,12 @@ test('preview waits for a real layout and reports image failures without prevent
   assert.equal(h.exports.length, 0);
   nodes.find(node => node.props.label === 'Cancel').props.onPress();
   assert.equal(h.closed(), 1);
+});
+
+
+test('partial first-month recap clearly labels its recorded coverage',()=>{
+ const h=harness('screens/monthly-recap-screen.tsx');
+ const text=JSON.stringify(h.render().filter(node=>node.type==='Text').map(node=>node.props.children));
+ assert.match(text,/Based on your records from/);
+ assert.match(text,/Nov 9/);
 });
