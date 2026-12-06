@@ -1,3 +1,4 @@
+import { useRevealDuration } from './image-reveal';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Keyboard, Modal, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,6 +18,7 @@ const Context = createContext<Confirmation | null>(null);
 
 export function ConfirmationProvider({ children }: { children: ReactNode }) {
   const theme = useTheme();
+  const duration = useRevealDuration();
   const [request, setRequest] = useState<Request | null>(null);
   const active = useRef<Request | null>(null);
   const alive = useRef(true);
@@ -50,7 +52,7 @@ export function ConfirmationProvider({ children }: { children: ReactNode }) {
   const destructive = action?.style === 'destructive';
   return <Context.Provider value={confirmation}>
     {children}
-    <Modal visible={Boolean(request)} transparent animationType="fade" onRequestClose={() => choose(cancel)}>
+    <Modal visible={Boolean(request)} transparent animationType={duration ? 'fade' : 'none'} onRequestClose={() => choose(cancel)}>
       <SafeAreaView style={{ flex: 1, backgroundColor: theme.overlay, justifyContent: 'center', alignItems: 'center', padding: 16 }}>
         {request ? <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 420, maxHeight: '85%', backgroundColor: theme.backgroundElement, borderRadius: 24, borderWidth: 1, borderColor: theme.border, padding: 16, gap: 16 }}>
           <ScrollView contentContainerStyle={{ gap: 16 }} showsVerticalScrollIndicator={false}>

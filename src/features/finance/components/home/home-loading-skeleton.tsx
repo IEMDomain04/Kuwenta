@@ -9,7 +9,7 @@ export function HomeLoadingSkeleton() {
   const theme = useTheme();
   const { fontScale } = useWindowDimensions();
   return <View testID="home-loading-skeleton" accessibilityLabel="Loading your dashboard" accessibilityRole="progressbar" style={{ flex: 1 }}>
-    <FinanceScreen skeleton={false} title="Home" headerAccessory={<SkeletonBlock style={{ width: 44, height: 44, borderRadius: 14 }} />}>
+    <FinanceScreen title="Home" headerAccessory={<SkeletonBlock style={{ width: 44, height: 44, borderRadius: 14 }} />}>
       <View style={{ gap: 0 }}>
         <SkeletonBlock style={{ width: '50%', height: 18 * fontScale }} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: Math.max(44, 28 * fontScale) }}>

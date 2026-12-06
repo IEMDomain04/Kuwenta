@@ -14,6 +14,7 @@ function provider(saved,failRead=false){
  const sandbox={exports:{},localStorage,require(name){
   if(name==='expo-sqlite/localStorage/install')return{};
   if(name==='react')return{createContext:value=>({Provider:'Provider',value}),useContext:context=>tree?.props.value??context.value,useState:initial=>{const i=cursor++;if(!(i in hooks))hooks[i]=typeof initial==='function'?initial():initial;return[hooks[i],value=>hooks[i]=value];}};
+  if(name==='./image-reveal')return{useRevealDuration:()=>150,FadingImage:'OriginalImage'};
   if(name==='react/jsx-runtime')return{jsx,jsxs:jsx};
   if(name==='@/features/finance/domain/kuwe-photo-layout')return require('../../.expo/finance-tests/domain/kuwe-photo-layout.js');
   if(name==='@/features/finance/domain/kuwe-appearance')return appearance;
@@ -40,6 +41,7 @@ function customizer(initialPhoto=null){
  const hooks=[],effects=[],saved=[],deleted=[];let cursor=0,color='purple',photo=initialPhoto,savedPose='friendly',visible=true,notices=0,fail=false,pickCount=0;
  const sandbox={exports:{},require(name){
   if(name==='react')return{useRef:initial=>{const i=cursor++;return hooks[i]??(hooks[i]={current:initial});},useState:initial=>{const i=cursor++;if(!(i in hooks))hooks[i]=initial;return[hooks[i],value=>hooks[i]=value];},useEffect:(fn,deps)=>{const i=cursor++;if(!hooks[i]||deps.some((value,index)=>value!==hooks[i][index])){hooks[i]=deps;effects.push(fn);}}};
+  if(name==='./image-reveal')return{useRevealDuration:()=>150,FadingImage:'OriginalImage'};
   if(name==='react/jsx-runtime')return{jsx,jsxs:jsx};
   if(name==='react-native')return{View:'View',Pressable:'Button',Modal:'Modal',ScrollView:'Scroll',useWindowDimensions:()=>({height:800,width:390})};
   if(name==='react-native-safe-area-context')return{SafeAreaView:'SafeArea'};
@@ -90,10 +92,12 @@ test('all Kuwe expressions use the new artwork and preserve saved color choices'
  for(const color of appearance.KUWE_COLORS){
   const sandbox={exports:{},require(name){
    if(name==='react')return{useId:()=>':kuwe:',useState:initial=>[initial,()=>{}]};
-   if(name==='react/jsx-runtime')return{jsx,jsxs:jsx};
+   if(name==='./image-reveal')return{useRevealDuration:()=>150,FadingImage:'OriginalImage'};
+  if(name==='react/jsx-runtime')return{jsx,jsxs:jsx};
    if(name==='react-native')return{View:'View'};
    if(name==='./loading-skeleton')return{KuweSkeleton:'Skeleton'};
    if(name==='@/hooks/use-theme')return{useTheme:()=>({textSecondary:'#58665C'})};
+   if(name==='./image-reveal')return{FadingImage:'OriginalImage'};
    if(name==='expo-image')return{Image:'OriginalImage'};
    if(name==='react-native-svg')return{__esModule:true,default:'Svg',Defs:'Defs',Filter:'Filter',FeColorMatrix:'Matrix',FeComposite:'Composite',Image:'ColoredImage'};
    if(name==='@/hooks/kuwe-appearance')return{useKuweAppearance:()=>({color:color.id})};

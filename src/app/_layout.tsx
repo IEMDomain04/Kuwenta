@@ -1,3 +1,4 @@
+import { useRevealDuration } from '@/features/finance/components/shared/image-reveal';
 import { KuweAppearanceProvider } from '@/hooks/kuwe-appearance';
 import { AmountVisibilityProvider } from '@/hooks/amount-visibility';
 import { ConfirmationProvider } from '@/features/finance/components/shared/confirmation';
@@ -17,12 +18,13 @@ export default function RootLayout() {
 function AppContent() {
   const { scheme, ready } = useAppearance();
   const colors = useTheme();
+  const duration = useRevealDuration();
   if (!ready) return null;
 
 
   return <View style={{ flex: 1, backgroundColor: colors.background }} onLayout={() => { void SplashScreen.hideAsync(); }}><ThemeProvider value={{ ...(scheme === 'dark' ? DarkTheme : DefaultTheme), colors: { ...(scheme === 'dark' ? DarkTheme : DefaultTheme).colors, background: colors.background, card: colors.backgroundElement, text: colors.text, primary: colors.accent, border: colors.border } }}>
     <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-    <ConfirmationProvider><FinanceProvider><Stack screenOptions={{ headerShown: false }}>
+    <ConfirmationProvider><FinanceProvider><Stack screenOptions={{ headerShown: false, animation: duration ? 'slide_from_right' : 'none' }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="transaction" options={{ gestureEnabled: false }} />
       <Stack.Screen name="transfer" options={{ gestureEnabled: false }} />

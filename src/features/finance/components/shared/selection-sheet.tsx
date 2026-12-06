@@ -1,3 +1,4 @@
+import { useRevealDuration } from './image-reveal';
 import type { ReactNode, ComponentProps } from 'react';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
@@ -10,8 +11,9 @@ export function SelectionSheet({ visible, title, options, selected, disabled, on
   disabled: boolean; onSelect: (value: string) => void; onClose: () => void;
 }) {
   const theme = useTheme();
+  const duration = useRevealDuration();
   const { height } = useWindowDimensions();
-  return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+  return <Modal visible={visible} transparent animationType={duration ? 'slide' : 'none'} onRequestClose={onClose}>
     <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: theme.overlay }}>
       <Pressable accessibilityRole="button" accessibilityLabel="Close selection" onPress={onClose} style={{ flex: 1 }} />
       <SafeAreaView edges={['bottom', 'left', 'right']} style={{ maxHeight: height * 0.8, backgroundColor: theme.backgroundElement, borderTopLeftRadius: 24, borderTopRightRadius: 24 }}>

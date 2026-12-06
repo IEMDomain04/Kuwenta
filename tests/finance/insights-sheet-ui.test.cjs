@@ -9,6 +9,7 @@ function harness(hidden=false,dark=false) {
  const jsx=(type,props)=>({type,props});
  const sandbox={exports:{},require(name){
   if(name==='react')return{useState:initial=>{const i=cursor++;if(!(i in hooks))hooks[i]=initial;return[hooks[i],value=>hooks[i]=value];},useEffect:(callback)=>effects.push(callback)};
+  if(name==='./image-reveal')return{useRevealDuration:()=>150,FadingImage:'OriginalImage'};
   if(name==='react/jsx-runtime')return{jsx,jsxs:jsx};
   if(name==='react-native')return{View:'View',Pressable:'Button',Modal:'Modal',ScrollView:'Scroll',useWindowDimensions:()=>({height:800})};
   if(name==='react-native-safe-area-context')return{SafeAreaView:'SafeArea'};

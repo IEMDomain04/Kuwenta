@@ -14,6 +14,7 @@ function mascot(color){
   if(name==='react/jsx-runtime')return{jsx,jsxs:jsx};
   if(name==='react-native')return{View:'View'};
   if(name==='@/hooks/use-theme')return{useTheme:()=>({textSecondary:'#58665C'})};
+  if(name==='./image-reveal')return{FadingImage:'Image'};
   if(name==='expo-image')return{Image:'Image'};
   if(name==='react-native-svg')return{__esModule:true,default:'Svg',Defs:'Defs',Filter:'Filter',FeColorMatrix:'Matrix',FeComposite:'Composite',Image:'SvgImage'};
   if(name==='./loading-skeleton')return{KuweSkeleton:'Skeleton'};
@@ -26,17 +27,13 @@ function mascot(color){
  return{render:props=>{cursor=0;return sandbox.exports.KuweImage(props);},remount:()=>{slots=[];}};
 }
 
-test('plain and tinted Kuwe keep the same frame while replacing their loading skeleton',()=>{
+test('bundled Kuwe keeps a fixed frame without a backdrop that can linger behind artwork',()=>{
  for(const color of ['blue','teal']){
   const h=mascot(color),style={width:80,height:94};
-  let tree=h.render({style});let all=nodes(tree);assert.ok(all.some(node=>node.type==='Skeleton'));
-  const image=all.find(node=>node.type===(color==='blue'?'Image':'SvgImage'));
-  if(color==='blue')image.props.onDisplay();else image.props.onLoad();
-  tree=h.render({style});assert.equal(tree.props.style,style);assert.ok(!nodes(tree).some(node=>node.type==='Skeleton'));
-  const next=h.render({style,expression:'thinking'});assert.ok(nodes(next).some(node=>node.type==='Skeleton'));
-  image.props.onDisplay?.();image.props.onLoad?.();
-  assert.ok(nodes(h.render({style,expression:'thinking'})).some(node=>node.type==='Skeleton'));
-  h.remount();assert.ok(!nodes(h.render({style})).some(node=>node.type==='Skeleton'));
+  for(const expression of ['friendly','thinking','covering-eyes']){
+   const tree=h.render({style,expression});assert.equal(tree.props.style,style);
+   assert.ok(!nodes(tree).some(node=>node.type==='Skeleton'));
+  }
  }
 });
 

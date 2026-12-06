@@ -1,3 +1,4 @@
+import { useRevealDuration } from './image-reveal';
 import { KuweImage } from './kuwe-image';
 import { KuwePhotoViewer } from './kuwe-photo-viewer';
 import { DEFAULT_PHOTO_CROP, type PhotoCrop } from '../../domain/kuwe-photo-layout';
@@ -23,6 +24,7 @@ const previewPoses: { id: KuwePose; label: string }[] = [
 
 export function KuweCustomizer({ visible, onClose, onSaved }: { visible: boolean; onClose: () => void; onSaved: () => void }) {
   const theme = useTheme();
+  const duration = useRevealDuration();
   const { height, width } = useWindowDimensions();
   const previewSize = Math.min(260, Math.max(140, height * 0.28), Math.max(100, width - 108));
   const poseListHeight = Math.min(previewSize * 0.88, 190);
@@ -71,7 +73,7 @@ export function KuweCustomizer({ visible, onClose, onSaved }: { visible: boolean
     } catch { setError("Could not save Kuwe's appearance. Please try again."); }
   }
   if(!visible) return null;
-  return <Modal visible transparent animationType="fade" onRequestClose={() => {
+  return <Modal visible transparent animationType={duration ? 'slide' : 'none'} onRequestClose={() => {
     if (photoOpen && draftPhoto) { if (!viewerBusy) setPhotoOpen(false); }
     else cancel();
   }}>

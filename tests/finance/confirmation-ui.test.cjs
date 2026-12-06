@@ -11,7 +11,8 @@ function harness(dark = false) {
   const jsx = (type, props) => ({ type, props });
   const sandbox = { exports: {}, require(name) {
     if (name === 'react') return { createContext: () => ({ Provider: 'Provider' }), useContext: () => null, useState: state, useRef: value => state(() => ({ current: value }))[0], useMemo: factory => state(factory)[0], useEffect: effect => { state(() => { effects.push(effect()); return true; }); } };
-    if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
+    if(name==='./image-reveal')return{useRevealDuration:()=>150,FadingImage:'OriginalImage'};
+  if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
     if (name === 'react-native') return { Keyboard: { dismiss() { dismissed++; } }, Modal: 'Modal', Pressable: 'Pressable', ScrollView: 'ScrollView', View: 'View' };
     if (name === 'react-native-safe-area-context') return { SafeAreaView: 'SafeAreaView' };
     if (name === '@react-native-vector-icons/ionicons') return { Ionicons: 'Icon' };

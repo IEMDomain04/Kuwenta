@@ -1,3 +1,4 @@
+import { useRevealDuration } from './image-reveal';
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,6 +14,7 @@ export function InsightsSheet({ visible, insights, onClose, title = 'Your money,
   visible: boolean; insights: readonly FinancialInsight[]; onClose: () => void; title?: string;
 }) {
   const theme = useTheme();
+  const duration = useRevealDuration();
   const { conceal } = useAmountVisibility();
   const { height } = useWindowDimensions();
   const { setMonth } = useFinance();
@@ -31,7 +33,7 @@ export function InsightsSheet({ visible, insights, onClose, title = 'Your money,
     close();
     router.push({ pathname, params });
   }
-  return <Modal visible={visible} transparent animationType="fade" onRequestClose={backOrClose}>
+  return <Modal visible={visible} transparent animationType={duration ? 'slide' : 'none'} onRequestClose={backOrClose}>
     <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: theme.overlay }}>
       <View accessibilityElementsHidden={calculationOpen} importantForAccessibility={calculationOpen ? 'no-hide-descendants' : 'auto'} pointerEvents={calculationOpen ? 'none' : 'auto'} style={{ flex: 1, justifyContent: 'flex-end' }}>
       <Pressable accessibilityRole="button" accessibilityLabel="Close insights" onPress={close} style={{ flex: 1 }} />
