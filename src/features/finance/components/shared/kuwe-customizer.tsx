@@ -1,3 +1,4 @@
+import { KuweImage } from './kuwe-image';
 import { KuwePhotoViewer } from './kuwe-photo-viewer';
 import { DEFAULT_PHOTO_CROP, type PhotoCrop } from '../../domain/kuwe-photo-layout';
 import { KuwePhotoWallet } from './kuwe-photo-wallet';
@@ -14,11 +15,17 @@ import { KUWE_COLORS, type KuweColor, type KuwePose } from '../../domain/kuwe-ap
 import { ActionButton } from './ui';
 import { FieldError } from './field-error';
 
-const previewPoses: KuwePose[] = ['celebrating', 'coin-wink', 'waving', 'thinking', 'holding-coin'];
+const previewPoses: { id: KuwePose; label: string }[] = [
+  { id: 'friendly', label: 'Smile' }, { id: 'celebrating', label: 'Celebrate' },
+  { id: 'coin-wink', label: 'Wink' }, { id: 'waving', label: 'Wave' },
+  { id: 'thinking', label: 'Think' }, { id: 'holding-coin', label: 'Sitting' },
+];
 
 export function KuweCustomizer({ visible, onClose, onSaved }: { visible: boolean; onClose: () => void; onSaved: () => void }) {
   const theme = useTheme();
-  const { height } = useWindowDimensions();
+  const { height, width } = useWindowDimensions();
+  const previewSize = Math.min(260, Math.max(140, height * 0.28), Math.max(100, width - 108));
+  const poseListHeight = Math.min(previewSize * 0.88, 190);
   const { color, photo, crop, pose: savedPose = 'friendly', saveAppearance } = useKuweAppearance();
   const [pose, setPose] = useState<KuwePose>(savedPose);
   const [draft,setDraft] = useState<KuweColor>(color);
@@ -74,10 +81,26 @@ export function KuweCustomizer({ visible, onClose, onSaved }: { visible: boolean
       <SafeAreaView edges={['bottom','left','right']} style={{maxHeight:height*0.9,borderTopLeftRadius:24,borderTopRightRadius:24,backgroundColor:theme.backgroundElement}}>
         <View accessibilityViewIsModal style={{padding:16,gap:8}}>
           <View style={{flexDirection:'row',alignItems:'center'}}><ThemedText type="smallBold" accessibilityRole="header" style={{flex:1}}>Customize Kuwe</ThemedText><Pressable accessibilityRole="button" accessibilityLabel="Cancel Kuwe customization" disabled={picking} onPress={cancel} style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}><Ionicons name="close" size={20} color={theme.text}/></Pressable></View>
-          <ScrollView style={{maxHeight:height*0.65}} contentContainerStyle={{gap:8,paddingBottom:8}}>
-            <KuweTransform appearance={draft + ':' + draftPhoto + ':' + pose}>
-              <KuwePhotoWallet photo={draftPhoto} color={draft} expression={pose} crop={draftCrop} compact size={Math.min(260, Math.max(140, height * 0.28))} onPhotoPress={() => setPhotoOpen(true)} />
-            </KuweTransform>
+          <ScrollView nestedScrollEnabled style={{maxHeight:height*0.65}} contentContainerStyle={{gap:8,paddingBottom:8}}>
+            <View style={{flexDirection:'row',alignItems:'center',gap:12,width:'100%'}}>
+              <View style={{width:64,gap:4}}>
+                <ThemedText type="smallBold" style={{fontSize:11,textAlign:'center'}}>Pose</ThemedText>
+                <ScrollView testID="kuwe-pose-picker" nestedScrollEnabled showsVerticalScrollIndicator style={{height:poseListHeight}} contentContainerStyle={{gap:8}}
+                  contentOffset={{x:0,y:Math.min(previewPoses.findIndex(item=>item.id===savedPose)*76,Math.max(0,previewPoses.length*76-8-poseListHeight))}}>
+                  {previewPoses.map(option=><Pressable key={option.id} accessibilityRole="radio" accessibilityLabel={'Choose pose: ' + option.label} accessibilityState={{checked:pose===option.id}} disabled={picking}
+                    onPress={()=>{setPose(option.id);setError('');}}
+                    style={({pressed})=>({width:64,height:68,alignItems:'center',justifyContent:'center',gap:2,borderRadius:12,borderWidth:2,borderColor:pose===option.id?theme.textSecondary:'transparent',opacity:pressed?0.65:1})}>
+                    <KuweImage outline expression={option.id} style={{width:44,height:44}} />
+                    <ThemedText type={pose===option.id?'smallBold':'small'} themeColor="textSecondary" numberOfLines={1} style={{fontSize:9,lineHeight:12}}>{option.label}</ThemedText>
+                  </Pressable>)}
+                </ScrollView>
+              </View>
+              <View style={{flex:1,minWidth:0,alignItems:'center'}}>
+                <KuweTransform appearance={draft + ':' + draftPhoto + ':' + pose}>
+                  <KuwePhotoWallet photo={draftPhoto} color={draft} expression={pose} crop={draftCrop} compact size={previewSize} onPhotoPress={() => setPhotoOpen(true)} />
+                </KuweTransform>
+              </View>
+            </View>
             {!draftPhoto ? <ActionButton primary label={picking ? 'Opening photos...' : 'Add image'} icon="image-outline" disabled={picking} onPress={() => { void pickPhoto(); }} /> : null}
             <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
               <ThemedText type="smallBold">Color</ThemedText>
@@ -85,8 +108,6 @@ export function KuweCustomizer({ visible, onClose, onSaved }: { visible: boolean
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8,paddingBottom:4}}>
               {KUWE_COLORS.map(option=><Pressable key={option.id} accessibilityRole="radio" accessibilityLabel={option.label} accessibilityState={{checked:draft===option.id}} disabled={picking} onPress={()=>{
-                  const choices = previewPoses.filter(item => item !== pose);
-                  setPose(choices[Math.floor(Math.random() * choices.length)]);
                 setDraft(option.id); setError('');
               }} style={{width:64,minHeight:64,alignItems:'center',justifyContent:'center',gap:4,borderRadius:12,backgroundColor:draft===option.id?theme.backgroundSelected:theme.background}}>
                 <View accessible={false} style={{width:32,height:32,borderRadius:16,backgroundColor:option.hex,alignItems:'center',justifyContent:'center'}}>{draft===option.id?<View style={{width:18,height:18,borderRadius:9,backgroundColor:theme.backgroundElement,alignItems:'center',justifyContent:'center'}}><Ionicons name="checkmark" size={12} color={theme.accent}/></View>:null}</View>

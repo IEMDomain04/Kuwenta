@@ -35,3 +35,9 @@ export function isKuwePose(value: unknown): value is KuwePose {
   return KUWE_POSES.some(pose => pose === value);
 }
 export function readKuwePose(value: unknown): KuwePose { return isKuwePose(value) ? value : 'friendly'; }
+
+/** Keep dark linework and make the wallet fill transparent for pose thumbnails. */
+export function kuweOutlineMatrix(hex: string): number[] {
+  const [red, green, blue] = [1,3,5].map(start => parseInt(hex.slice(start,start+2),16) / 255);
+  return [0,0,0,0,red, 0,0,0,0,green, 0,0,0,0,blue, -4,-4,-4,3,0];
+}

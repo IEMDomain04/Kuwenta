@@ -41,7 +41,7 @@ function customizer(initialPhoto=null){
  const sandbox={exports:{},require(name){
   if(name==='react')return{useRef:initial=>{const i=cursor++;return hooks[i]??(hooks[i]={current:initial});},useState:initial=>{const i=cursor++;if(!(i in hooks))hooks[i]=initial;return[hooks[i],value=>hooks[i]=value];},useEffect:(fn,deps)=>{const i=cursor++;if(!hooks[i]||deps.some((value,index)=>value!==hooks[i][index])){hooks[i]=deps;effects.push(fn);}}};
   if(name==='react/jsx-runtime')return{jsx,jsxs:jsx};
-  if(name==='react-native')return{View:'View',Pressable:'Button',Modal:'Modal',ScrollView:'Scroll',useWindowDimensions:()=>({height:800})};
+  if(name==='react-native')return{View:'View',Pressable:'Button',Modal:'Modal',ScrollView:'Scroll',useWindowDimensions:()=>({height:800,width:390})};
   if(name==='react-native-safe-area-context')return{SafeAreaView:'SafeArea'};
   if(name==='@react-native-vector-icons/ionicons')return{Ionicons:'Icon'};
   if(name==='@/components/themed-text')return{ThemedText:'Text'};
@@ -67,7 +67,7 @@ function customizer(initialPhoto=null){
 test('Kuwe previews are draft-only, Cancel discards them, and Save applies one color to all expressions',()=>{
  const h=customizer();let all=h.render();
  all.find(node=>node.props.accessibilityLabel==='Emerald').props.onPress();all=h.render();
- assert.ok(['celebrating','coin-wink','waving','thinking','holding-coin'].includes(all.find(node=>node.type==='PhotoWallet').props.expression));
+ assert.equal(all.find(node=>node.type==='PhotoWallet').props.expression,'friendly');
  assert.equal(h.color,'purple');assert.ok(all.filter(node=>node.type==='PhotoWallet').every(node=>node.props.color==='emerald'));
  all.find(node=>node.props.label==='Cancel').props.onPress();h.render();assert.equal(h.color,'purple');assert.equal(h.saved.length,0);
  h.open();h.render();all=h.render();assert.ok(all.filter(node=>node.type==='PhotoWallet').every(node=>node.props.color==='purple'));
@@ -93,6 +93,7 @@ test('all Kuwe expressions use the new artwork and preserve saved color choices'
    if(name==='react/jsx-runtime')return{jsx,jsxs:jsx};
    if(name==='react-native')return{View:'View'};
    if(name==='./loading-skeleton')return{KuweSkeleton:'Skeleton'};
+   if(name==='@/hooks/use-theme')return{useTheme:()=>({textSecondary:'#58665C'})};
    if(name==='expo-image')return{Image:'OriginalImage'};
    if(name==='react-native-svg')return{__esModule:true,default:'Svg',Defs:'Defs',Filter:'Filter',FeColorMatrix:'Matrix',FeComposite:'Composite',Image:'ColoredImage'};
    if(name==='@/hooks/kuwe-appearance')return{useKuweAppearance:()=>({color:color.id})};
@@ -111,6 +112,11 @@ test('all Kuwe expressions use the new artwork and preserve saved color choices'
    assert.ok((asset.props.source??asset.props.href).endsWith('/Kuwe/'+file+'.png'));
    assert.equal(all.some(node=>node.type==='Filter'),color.id!=='blue');
   }
+  const outlined=nodes(sandbox.exports.KuweImage({outline:true,expression:'waving',style:{width:44,height:44}}));
+  assert.equal(outlined.some(node=>node.type==='OriginalImage'),false);
+  assert.equal(outlined.filter(node=>node.type==='Matrix').length,1);
+  assert.equal(outlined.some(node=>node.type==='Composite'),false);
+  assert.ok(outlined.find(node=>node.type==='ColoredImage').props.href.endsWith('/waving.png'));
  }
 });
 
@@ -163,12 +169,12 @@ test('crop metadata survives restart and old photos receive a centered crop',()=
 });
 
 
-test('tapping the selected color again picks a different preview pose without saving',()=>{
+test('color taps preserve the selected preview pose without saving',()=>{
  const h=customizer();h.render();let all=h.render();
  all.find(node=>node.props.accessibilityLabel==='Emerald').props.onPress();all=h.render();
  const first=all.find(node=>node.type==='PhotoWallet').props.expression;
  all.find(node=>node.props.accessibilityLabel==='Emerald').props.onPress();all=h.render();
- assert.notEqual(all.find(node=>node.type==='PhotoWallet').props.expression,first);
+ assert.equal(all.find(node=>node.type==='PhotoWallet').props.expression,first);
  assert.equal(h.color,'purple');assert.equal(h.saved.length,0);
 });
 
@@ -183,12 +189,13 @@ test('pose, color and photo survive restart together and replacing a photo prese
  assert.throws(()=>h.render().saveAppearance('teal',null,undefined,'invalid'));
 });
 
-test('color taps change poses with a photo and Save restores the selected preview on reopening',()=>{
+test('pose selection with a photo is saved and restored independently of color',()=>{
  const h=customizer('kuwe-photo-test.jpg');h.render();let all=h.render();
  all.find(node=>node.props.accessibilityLabel==='Emerald').props.onPress();all=h.render();
  const first=all.find(node=>node.type==='PhotoWallet').props.expression;
  all.find(node=>node.props.accessibilityLabel==='Emerald').props.onPress();all=h.render();
- const selected=all.find(node=>node.type==='PhotoWallet').props.expression;assert.notEqual(selected,first);
+ all.find(node=>node.props.accessibilityLabel==='Choose pose: Sitting').props.onPress();all=h.render();
+ const selected=all.find(node=>node.type==='PhotoWallet').props.expression;assert.equal(selected,'holding-coin');
  all.find(node=>node.props.label==='Save').props.onPress();h.render();
  assert.equal(h.pose,selected);assert.equal(h.photo,'kuwe-photo-test.jpg');
  h.open();h.render();all=h.render();assert.equal(all.find(node=>node.type==='PhotoWallet').props.expression,selected);
@@ -226,4 +233,26 @@ test('replacing a photo in Customize remains a draft and Cancel preserves the sa
  all.find(node=>node.props.label==='Cancel').props.onPress();h.render();
  assert.ok(h.deleted.includes('kuwe-photo-next.jpg'));assert.ok(!h.deleted.includes('kuwe-photo-saved.jpg'));
  assert.equal(h.photo,'kuwe-photo-saved.jpg');assert.equal(h.saved.length,0);
+});
+
+
+test('the vertical picker has outline thumbnails and pose selection survives color changes',()=>{
+ const h=customizer();h.render();let all=h.render();
+ const picker=all.find(node=>node.props.testID==='kuwe-pose-picker');
+ assert.equal(picker.props.horizontal,undefined);assert.equal(picker.props.nestedScrollEnabled,true);assert.ok(picker.props.style.height<=190);
+ const thumbnails=all.filter(node=>node.type==='Kuwe');assert.equal(thumbnails.length,6);assert.ok(thumbnails.every(node=>node.props.outline===true));
+ all.find(node=>node.props.accessibilityLabel==='Choose pose: Think').props.onPress();all=h.render();
+ all.find(node=>node.props.accessibilityLabel==='Navy').props.onPress();all=h.render();
+ assert.equal(all.find(node=>node.type==='PhotoWallet').props.expression,'thinking');assert.equal(all.find(node=>node.type==='PhotoWallet').props.color,'navy');
+ assert.equal(all.find(node=>node.props.accessibilityLabel==='Choose pose: Think').props.accessibilityState.checked,true);
+ all.find(node=>node.props.label==='Cancel').props.onPress();h.render();assert.equal(h.pose,'friendly');assert.equal(h.color,'purple');
+});
+
+test('pose outline filters remove body colors and keep linework visible in both themes',()=>{
+ for(const color of ['#58665C','#B2BDB4']){
+  const matrix=appearance.kuweOutlineMatrix(color);
+  const alpha=([r,g,b,a])=>Math.max(0,Math.min(1,matrix[15]*r+matrix[16]*g+matrix[17]*b+matrix[18]*a));
+  assert.equal(alpha([0.65,0.78,0.45,1]),0);assert.equal(alpha([1,0.75,0.05,1]),0);assert.equal(alpha([0,0,0,0]),0);assert.equal(alpha([0.1,0.15,0.03,1]),1);
+  assert.ok(matrix[4]>0&&matrix[9]>0&&matrix[14]>0);
+ }
 });

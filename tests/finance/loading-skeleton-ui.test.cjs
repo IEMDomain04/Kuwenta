@@ -13,6 +13,7 @@ function mascot(color){
   if(name==='react')return{useId:()=>':kuwe:',useState:initial=>{const i=cursor++;if(!(i in slots))slots[i]=initial;return[slots[i],value=>slots[i]=value];}};
   if(name==='react/jsx-runtime')return{jsx,jsxs:jsx};
   if(name==='react-native')return{View:'View'};
+  if(name==='@/hooks/use-theme')return{useTheme:()=>({textSecondary:'#58665C'})};
   if(name==='expo-image')return{Image:'Image'};
   if(name==='react-native-svg')return{__esModule:true,default:'Svg',Defs:'Defs',Filter:'Filter',FeColorMatrix:'Matrix',FeComposite:'Composite',Image:'SvgImage'};
   if(name==='./loading-skeleton')return{KuweSkeleton:'Skeleton'};
