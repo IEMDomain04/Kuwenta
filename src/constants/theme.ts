@@ -6,13 +6,13 @@ import { Platform } from 'react-native';
 
 // Neutral surfaces keep green focused on actions and financial indicators.
 const palette = {
-  text: '#17221B', background: '#E9EEE8', backgroundElement: '#F5F7F3', backgroundInput: '#F0F3EE',
-  backgroundSelected: '#D7E5D5', textSecondary: '#58665C',
+  text: '#17221B', background: '#E2E8DF', backgroundElement: '#FAFBF7', backgroundInput: '#F0F3EE',
+  backgroundSelected: '#D7E5D5', textSecondary: '#536157',
   accent: '#477A50', accentPressed: '#365F3E', onAccent: '#FFFFFF',
   navy: '#314C60', secondary: '#456579', budget: '#8B5263', navigationInactive: '#58665C',
   expectedIncome: '#456579', paymentsDue: '#85601D', transfer: '#32666A', savings: '#705181',
   transferSurface: '#E6F0EF', savingsSurface: '#EEE7F2',
-  income: '#406E48', expense: '#B74450', border: '#D7E0D6', controlBorder: '#748476',
+  income: '#406E48', expense: '#B74450', border: '#C9D3C7', controlBorder: '#748476',
   incomeSurface: '#EDF3EC', incomeEnd: '#DFEBDF',
   expenseSurface: '#FAEFF0', expenseEnd: '#F1DDE0', balanceEnd: '#456579',
   warning: '#85601D', warningSurface: '#FAF3E3',
@@ -21,6 +21,8 @@ const palette = {
   error: '#B74450', errorSurface: '#FAEFF0',
   secondaryBackground: '#DDE3DC',
   disabledBackground: '#EDF0EC', disabledText: '#58665C',
+  balanceSurface: '#E3EDDF', paymentsDueSurface: '#F5E9DD', expectedIncomeSurface: '#E7F0E2',
+  cardShadow: '0 2px 8px rgba(23, 34, 27, 0.07)',
   overlay: '#17221B66',
 } as const;
 const darkPalette = {
@@ -37,6 +39,8 @@ const darkPalette = {
   success: '#9BC5A0', successSurface: '#25382B',
   info: '#A3BDCF', infoSurface: '#27343F',
   error: '#ECA0A8', errorSurface: '#38292E',
+  balanceSurface: '#1C2620', paymentsDueSurface: '#1C2620', expectedIncomeSurface: '#1C2620',
+  cardShadow: 'none',
   secondaryBackground: '#334038',
   disabledBackground: '#29342D', disabledText: '#A4B1A7', overlay: '#00000099',
 } as const;

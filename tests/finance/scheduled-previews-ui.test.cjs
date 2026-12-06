@@ -81,7 +81,8 @@ test('Home Coming up keeps only the nearest unpaid payment and active income, hi
  const buttons=nodes.filter(node=>node.type==='Button');
  assert.equal(buttons.length,2);
  buttons.forEach(node=>node.props.onPress());
- assert.deepEqual(h.navigation.map(row=>row.params.section),['payments','income']);
+ assert.deepEqual(h.navigation.map(row=>row.pathname),['/payment-due','/scheduled-income']);
+ assert.deepEqual(h.navigation.map(row=>row.params.id),['water','salary']);
  const hidden=harness(true).render('HomeComingUp');
  assert.ok(!JSON.stringify(hidden).includes('\u20b1'));
  assert.match(texts(hidden),/hidden/);

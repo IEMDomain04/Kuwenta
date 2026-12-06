@@ -96,20 +96,19 @@ export function HomeComingUp({ today }: { today: string }) {
   const income = nextScheduledIncome(scheduledIncome);
   const payment = upcomingPayments(paymentsDue)[0];
   const rows = [
-    payment ? { section: 'payments', label: 'Payment due', name: payment.name, amount: payment.amount, date: payment.dueDate, timing: paymentTiming(payment.dueDate, today), icon: 'calendar-outline' as const, color: theme.paymentsDue } : null,
-    income ? { section: 'income', label: 'Expected income', name: income.name, amount: income.amount, date: income.nextDate, timing: incomeTiming(income.nextDate, today), icon: 'cash-outline' as const, color: theme.expectedIncome } : null,
+    payment ? { id: payment.id, route: '/payment-due' as const, label: 'Payment due', name: payment.name, amount: payment.amount, date: payment.dueDate, timing: paymentTiming(payment.dueDate, today), icon: 'calendar-outline' as const, color: theme.paymentsDue, surface: theme.paymentsDueSurface } : null,
+    income ? { id: income.id, route: '/scheduled-income' as const, label: 'Expected income', name: income.name, amount: income.amount, date: income.nextDate, timing: incomeTiming(income.nextDate, today), icon: 'cash-outline' as const, color: theme.expectedIncome, surface: theme.expectedIncomeSurface } : null,
   ].filter(row => row !== null);
   if (!rows.length) return null;
-  return <View testID="home-coming-up" style={{ ...card, gap: 4, backgroundColor: theme.backgroundElement }}>
+  return <View testID="home-coming-up" style={{ padding: 16, gap: 8, borderRadius: 20, backgroundColor: theme.backgroundElement, boxShadow: theme.cardShadow }}>
     <ThemedText type="smallBold" accessibilityRole="header" style={{ fontSize: 14, lineHeight: 20 }}>Coming up</ThemedText>
-    {rows.map((row, index) => <Pressable key={row.section} accessibilityRole="button" accessibilityLabel={conceal(row.label + ': ' + row.name + ', ' + formatAmount(row.amount) + ', ' + row.timing)}
-      onPress={() => router.push({ pathname: '/(tabs)/plans', params: { section: row.section } })}
-      style={({ pressed }) => ({ minHeight: 64, paddingVertical: 8, borderTopWidth: index ? 1 : 0, borderTopColor: theme.border, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.7 : 1 })}>
-      <Ionicons accessible={false} name={row.icon} size={18} color={row.color} />
+    {rows.map(row => <Pressable key={row.route} accessibilityRole="button" accessibilityLabel={conceal(row.label + ': ' + row.name + ', ' + formatAmount(row.amount) + ', ' + row.timing)}
+      onPress={() => router.push({ pathname: row.route, params: { id: row.id } })}
+      style={({ pressed }) => ({ minHeight: 64, padding: 8, borderRadius: 12, backgroundColor: row.surface, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.7 : 1 })}>
+      <View style={{ width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.backgroundElement }}><Ionicons accessible={false} name={row.icon} size={18} color={row.color} /></View>
       <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-        <ThemedText type="small" style={{ fontSize: 11, lineHeight: 16, color: row.color }}>{row.label}</ThemedText>
         <ThemedText type="smallBold" numberOfLines={1}>{conceal(row.name)}</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 11, lineHeight: 16 }}>{row.timing}</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 11, lineHeight: 16 }}>{row.label + ' - ' + row.timing}</ThemedText>
       </View>
       <View style={{ maxWidth: '42%', alignItems: 'flex-end', gap: 4 }}>
         <ThemedText type="smallBold" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 18, lineHeight: 24, fontVariant: ['tabular-nums'], color: row.color }}>{formatAmount(row.amount)}</ThemedText>

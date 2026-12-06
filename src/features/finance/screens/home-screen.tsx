@@ -19,7 +19,7 @@ import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 import { useAmountVisibility } from '@/hooks/amount-visibility';
 import { useFinance } from '../provider';
-import { dashboardGreeting, dashboardReport } from '../reporting/dashboard';
+import { dashboardGreeting } from '../reporting/dashboard';
 import { FinanceScreen, TransactionRow } from '../components/shared/ui';
 import { AmountVisibilityButton } from '../components/shared/amount-visibility-button';
 
@@ -35,7 +35,6 @@ export default function HomeScreen() {
   const pose = useHomeKuwePose(!hidden && !kuweOpen && !photoOpen, savedPose);
   const now = useMemo(() => new Date(currentDate + 'T12:00:00+08:00'), [currentDate]);
   const records = useMemo(() => transactions.filter(row => row.transactionDate <= currentDate), [transactions, currentDate]);
-  const report = useMemo(() => dashboardReport(records, 'month', currentDate.slice(0, 7), now), [records, currentDate, now]);
   const recent = useMemo(() => groupExchangeTransactions(records.filter(row => row.type !== 'EXTERNAL'), records)
     .sort((a,b) => b.transactionDate.localeCompare(a.transactionDate) || b.transactionTime.localeCompare(a.transactionTime) || b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)).slice(0,3), [records]);
   return <FinanceScreen title="Home" headerAccessory={<SettingsButton />}>
@@ -62,17 +61,6 @@ export default function HomeScreen() {
     }} /> : null}
     <KuweCustomizer visible={kuweOpen} onClose={() => setKuweOpen(false)} onSaved={() => showNotice('Kuwe updated.')} />
     <View style={styles.overview}>
-        <View style={[styles.moneyCard, { backgroundColor: theme.backgroundElement }]}><View style={{flexDirection:'row',gap:8}}>
-          {[{ label: 'Available to spend', value: money.availableMoney, primary: true }, { label: 'Total money', value: money.totalMoney, primary: false }].map((item, index) => <View key={item.label} style={{ flex: item.primary ? 1.15 : 1, minWidth: 0, gap: 4, paddingLeft: index ? 8 : 0, borderLeftWidth: index ? 1 : 0, borderColor: theme.border }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <ThemedText type="small" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flexShrink: 1, fontSize: 12, lineHeight: 18, fontWeight: item.primary ? '600' : '400', color: item.primary ? theme.text : theme.textSecondary }}>{item.label}</ThemedText>
-
-            </View>
-            <ThemedText style={{ fontSize: item.primary ? (fontScale > 1.3 ? 24 : 28) : 20, lineHeight: 36, fontWeight: item.primary ? '700' : '500', color: item.primary ? theme.income : theme.text, fontVariant: ['tabular-nums'] }} adjustsFontSizeToFit minimumFontScale={0.65} numberOfLines={1}>{formatMoney(item.value)}</ThemedText>
-          </View>)}</View>
-          <ThemedText type="small" themeColor="textSecondary" style={styles.supportingText}>Budgets and upcoming payments are not deducted.</ThemedText>
-        </View>
-
         <View style={styles.quickActions}>
           {([
             { label: 'Add expense', icon: 'remove-circle-outline', color: theme.expense, background: theme.expenseSurface, route: { pathname: '/transaction', params: { type: 'EXPENSE' } } },
@@ -84,22 +72,22 @@ export default function HomeScreen() {
           </Pressable>)}
         </View>
 
+      <View testID="home-money" style={[styles.moneyCard, { backgroundColor: theme.balanceSurface, boxShadow: theme.cardShadow }]}>
+        <View style={styles.balanceGroup}>
+          <ThemedText type="small" themeColor="textSecondary" style={styles.balanceLabel}>Available to spend</ThemedText>
+          <ThemedText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ textAlign: 'left', fontSize: fontScale > 1.3 ? 28 : 32, lineHeight: 40, fontWeight: '700', color: theme.income, fontVariant: ['tabular-nums'] }}>{formatMoney(money.availableMoney)}</ThemedText>
+        </View>
+        <View style={styles.balanceGroup}>
+          <ThemedText type="small" themeColor="textSecondary" style={styles.balanceLabel}>Total money</ThemedText>
+          <ThemedText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ textAlign: 'left', fontSize: 20, lineHeight: 28, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{formatMoney(money.totalMoney)}</ThemedText>
+        </View>
+        <ThemedText type="small" themeColor="textSecondary" style={styles.supportingText}>Budgets and upcoming payments are not deducted.</ThemedText>
+      </View>
+
     <HomeComingUp today={currentDate} />
-    <View testID="home-month-summary" style={[styles.sectionCard, {backgroundColor:theme.backgroundElement}]}>
+    <View testID="home-recent-activity" style={[styles.sectionCard, {backgroundColor:theme.backgroundElement, boxShadow:theme.cardShadow}]}>
       <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
-        <ThemedText type="smallBold" accessibilityRole="header" style={styles.sectionTitle}>This month</ThemedText>
-        <Pressable accessibilityRole="button" accessibilityLabel="View dashboard" onPress={()=>router.push('/dashboards')} style={{minHeight:44,paddingHorizontal:8,justifyContent:'center'}}><ThemedText type="small" themeColor="accent">View more</ThemedText></Pressable>
-      </View>
-      <View style={{flexDirection:'row',gap:16}}>
-        {[{label:'Income',amount:report.income,color:theme.income},{label:'Spending',amount:report.expenses,color:theme.expense}].map(item=><View key={item.label} style={{flex:1,minWidth:0,gap:4}}>
-          <ThemedText type="small" themeColor="textSecondary">{item.label}</ThemedText>
-          <ThemedText numberOfLines={1} adjustsFontSizeToFit style={{fontSize:22,lineHeight:28,fontWeight:'700',fontVariant:['tabular-nums'],color:item.color}}>{formatMoney(item.amount)}</ThemedText>
-        </View>)}
-      </View>
-    </View>
-    <View testID="home-recent-activity" style={[styles.sectionCard, {backgroundColor:theme.backgroundElement}]}>
-      <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
-        <ThemedText type="smallBold" accessibilityRole="header" style={styles.sectionTitle}>Recent activity</ThemedText>
+        <ThemedText type="smallBold" accessibilityRole="header" style={styles.sectionTitle}>Latest activity</ThemedText>
         <Pressable accessibilityRole="button" accessibilityLabel="View all transactions" onPress={()=>router.push('/transactions')} style={{minHeight:44,paddingHorizontal:8,justifyContent:'center'}}><ThemedText type="small" themeColor="accent">View all</ThemedText></Pressable>
       </View>
       {recent.length ? <View style={styles.activityList}>{recent.map((transaction, index)=><View key={transaction.id} style={{borderTopWidth:index ? 1 : 0,borderTopColor:theme.border}}><TransactionRow transaction={transaction} showDate disabled={busy}
@@ -113,7 +101,9 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  overview: { gap: 8 },
+  overview: { gap: 16 },
+  balanceGroup: { gap: 4, alignItems: 'stretch' },
+  balanceLabel: { fontSize: 12, lineHeight: 18, fontWeight: '600', textAlign: 'left' },
   moneyCard: { padding: 16, borderRadius: 20, gap: 8 },
   sectionCard: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16, borderRadius: 20, gap: 4 },
   sectionTitle: { flex: 1, fontSize: 14, lineHeight: 20 },
