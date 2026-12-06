@@ -86,3 +86,37 @@ export function UpcomingPaymentsPreview({ today }: { today: string }) {
     {payments.length ? <ThemedText type="small" themeColor="textSecondary">Your balance changes only when you confirm payment.</ThemedText> : null}
   </View>;
 }
+
+
+/** Home shows only the next item of each kind; full lists remain in Plans. */
+export function HomeComingUp({ today }: { today: string }) {
+  const { scheduledIncome = [], paymentsDue = [] } = useFinance();
+  const theme = useTheme();
+  const { formatAmount, conceal } = useAmountVisibility();
+  const income = nextScheduledIncome(scheduledIncome);
+  const payment = upcomingPayments(paymentsDue)[0];
+  const rows = [
+    payment ? { section: 'payments', label: 'Payment due', name: payment.name, amount: payment.amount, date: payment.dueDate, timing: paymentTiming(payment.dueDate, today), icon: 'calendar-outline' as const, color: theme.paymentsDue } : null,
+    income ? { section: 'income', label: 'Expected income', name: income.name, amount: income.amount, date: income.nextDate, timing: incomeTiming(income.nextDate, today), icon: 'cash-outline' as const, color: theme.expectedIncome } : null,
+  ].filter(row => row !== null);
+  if (!rows.length) return null;
+  return <View testID="home-coming-up" style={{ ...card, gap: 4, backgroundColor: theme.backgroundElement }}>
+    <ThemedText type="smallBold" accessibilityRole="header" style={{ fontSize: 14, lineHeight: 20 }}>Coming up</ThemedText>
+    {rows.map((row, index) => <Pressable key={row.section} accessibilityRole="button" accessibilityLabel={conceal(row.label + ': ' + row.name + ', ' + formatAmount(row.amount) + ', ' + row.timing)}
+      onPress={() => router.push({ pathname: '/(tabs)/plans', params: { section: row.section } })}
+      style={({ pressed }) => ({ minHeight: 64, paddingVertical: 8, borderTopWidth: index ? 1 : 0, borderTopColor: theme.border, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.7 : 1 })}>
+      <Ionicons accessible={false} name={row.icon} size={18} color={row.color} />
+      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+        <ThemedText type="small" style={{ fontSize: 11, lineHeight: 16, color: row.color }}>{row.label}</ThemedText>
+        <ThemedText type="smallBold" numberOfLines={1}>{conceal(row.name)}</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 11, lineHeight: 16 }}>{row.timing}</ThemedText>
+      </View>
+      <View style={{ maxWidth: '42%', alignItems: 'flex-end', gap: 4 }}>
+        <ThemedText type="smallBold" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 18, lineHeight: 24, fontVariant: ['tabular-nums'], color: row.color }}>{formatAmount(row.amount)}</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 11, lineHeight: 16 }}>{readableTransactionDate(row.date)}</ThemedText>
+      </View>
+      <Ionicons accessible={false} name="chevron-forward" size={14} color={theme.textSecondary} />
+    </Pressable>)}
+    {income ? <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 11, lineHeight: 16 }}>Expected income is not in your balance yet.</ThemedText> : null}
+  </View>;
+}

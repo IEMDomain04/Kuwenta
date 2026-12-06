@@ -29,12 +29,12 @@ function harness(file, initial={}, params={}) {
     if(name.endsWith('/storage/tracker-setup'))return setupApi;
     if(name.endsWith('/reporting/home-visualizations'))return require('../../.expo/finance-tests/reporting/home-visualizations.js');
     if((name.endsWith('/domain/money') || name.endsWith('/domain/calculations')))return require('../../.expo/finance-tests/domain/'+name.split('/').pop()+'.js');
-    if(name.endsWith('/ui'))return{ActionButton:'Action',FinanceScreen:'Screen',AddTransactionButton:'Add'};
+    if(name.endsWith('/ui'))return{ActionButton:'Action',FinanceScreen:'Screen',AddTransactionButton:'Add',TransactionRow:'TransactionRow'};
     if(name.endsWith('/components/home/tracker-setup'))return{TrackerSetupChecklist:'TrackerSetupChecklist'};
     if(name.endsWith('/amount-visibility-button'))return{AmountVisibilityButton:'Visibility'};
     if(name.endsWith('/budget-overview'))return{BudgetOverview:'BudgetOverview'};
     if(name.endsWith('/update-notice'))return{UpdateNotice:'UpdateNotice'};
-    if(name.endsWith('/scheduled-previews'))return{NextIncomePreview:'NextIncomePreview',UpcomingPaymentsPreview:'UpcomingPaymentsPreview'};
+    if(name.endsWith('/scheduled-previews'))return{HomeComingUp:'HomeComingUp',NextIncomePreview:'NextIncomePreview',UpcomingPaymentsPreview:'UpcomingPaymentsPreview'};
     if(name.endsWith('/daily-spending-chart'))return{DailySpendingChart:'ProfileSpending'};
     if(name.endsWith('/dashboard-charts'))return{SpendingTrend:'ProfileIncome'};
     if(name.endsWith('/home-month-picker'))return{HomeMonthPicker:'ProfileMonth'};
@@ -201,16 +201,16 @@ test('Home contains the money summary and entry actions while Dashboards contain
   assert.equal(h.render().nodes.find(node=>node.type==='KuweCustomizer').props.visible,true);
   h.finance.transactions=[require('./fixtures.cjs').record({type:'INCOME',category:'Salary'})];
   view=h.render();
-  assert.ok(view.nodes.some(node=>node.type==='ProfileSpending'));
+  assert.ok(view.nodes.some(node=>node.props.testID==='home-month-summary'));
   const dashboard=harness('screens/dashboards-screen.tsx').render();
   assert.ok(dashboard.button('View money insights'));
   assert.equal(dashboard.button('Add expense'),undefined);
   assert.ok(!dashboard.nodes.some(node=>node.props.children==='Total money'));
-  assert.equal(view.button('View dashboard'),undefined);
+  assert.ok(view.button('View dashboard'));
 });
 
 
-test('Home shares a period across income and spending, excludes future activity and transfers, and resets daily selection',()=>{
+test('Home shows current-month totals and three recent records with working navigation',()=>{
  const {record}=require('./fixtures.cjs');
  const h=harness('screens/home-screen.tsx',{accounts:[require('./fixtures.cjs').cash,{...require('./fixtures.cjs').cash,id:'bank'}],currentDate:'2026-12-05',transactions:[
   record({id:'salary',type:'INCOME',category:'Salary',amount:10000,transactionDate:'2026-12-01'}),
@@ -219,22 +219,20 @@ test('Home shares a period across income and spending, excludes future activity 
   record({id:'move',type:'TRANSFER',category:'Transfer',amount:50000,transactionDate:'2026-12-01',destinationAccountId:'bank'}),
   record({id:'last-month',type:'INCOME',category:'Salary',amount:1000,transactionDate:'2026-11-20'})
  ]});
- const find=(view,type)=>view.nodes.find(node=>node.type===type);
- let view=h.render();
- assert.ok(find(view,'KuwePhotoWallet'));
- assert.equal(find(view,'ProfileSpending').props.summaryTotal,2500);
- assert.equal(find(view,'ProfileIncome').props.summaryTotal,10000);
- assert.equal(find(view,'ProfileIncome').props.income,true);
- find(view,'ProfileSpending').props.onSelectDate('2026-12-01');view=h.render();
- assert.equal(find(view,'ProfileSpending').props.selectedDate,'2026-12-01');
- find(view,'ProfileSpending').props.onSelectDate('2026-12-01');view=h.render();
- assert.equal(find(view,'ProfileSpending').props.selectedDate,'');
- find(view,'ProfilePeriod').props.onSelect('week');view=h.render();
- assert.equal(find(view,'ProfileSpending').props.monthly,false);
- assert.equal(find(view,'ProfileIncome').props.period,'week');
- find(view,'ProfilePeriod').props.onSelect('custom');view=h.render();
- find(view,'ProfileMonth').props.onChange('2026-11');view=h.render();
- assert.equal(find(view,'ProfileSpending').props.summaryTotal,0);
- assert.equal(find(view,'ProfileIncome').props.summaryTotal,1000);
- assert.equal(find(view,'ProfileIncome').props.days[0].date,'2026-11-01');
+ const view=h.render();
+ const money=require('../../.expo/finance-tests/domain/money.js').formatMoney;
+ assert.ok(view.nodes.some(node=>node.props.children===money(10000)));
+ assert.ok(view.nodes.some(node=>node.props.children===money(2500)));
+ assert.ok(!view.nodes.some(node=>['ProfileSpending','ProfileIncome','ProfilePeriod','ProfileMonth'].includes(node.type)));
+ const rows=view.nodes.filter(node=>node.type==='TransactionRow');
+ assert.equal(rows.length,3);
+ assert.ok(rows.some(node=>node.props.transaction.id==='move'));
+ assert.ok(!rows.some(node=>node.props.transaction.id==='future'));
+ view.button('View dashboard').props.onPress();
+ view.button('View all transactions').props.onPress();
+ rows[0].props.onEdit();
+ assert.equal(h.navigation[0],'/dashboards');
+ assert.equal(h.navigation[1],'/transactions');
+ assert.equal(h.navigation[2].pathname,'/transaction');
+ assert.equal(h.navigation[2].params.id,rows[0].props.transaction.id);
 });

@@ -68,3 +68,23 @@ test('expected income stays blue while payments use amber with red reserved for 
  const upcoming=payments.find(node=>node.type==='Text'&&node.props.children==='Due tomorrow');
  assert.equal(upcoming.props.style.color,'amber');
 });
+
+
+test('Home Coming up keeps only the nearest unpaid payment and active income, hides when empty, and masks amounts',()=>{
+ const h=harness();
+ h.finance.paymentsDue.unshift({id:'done',name:'Paid bill',amount:10000,dueDate:'2026-11-01',completed:true});
+ h.finance.scheduledIncome.unshift({id:'paused',name:'Paused income',amount:10000,nextDate:'2026-11-01',paused:true});
+ const nodes=h.render('HomeComingUp');
+ assert.match(texts(nodes),/Water/);assert.match(texts(nodes),/Monthly salary/);
+ assert.doesNotMatch(texts(nodes),/Paid bill|Paused income|Internet|Rent/);
+ assert.match(texts(nodes),/Overdue by 1 day/);
+ const buttons=nodes.filter(node=>node.type==='Button');
+ assert.equal(buttons.length,2);
+ buttons.forEach(node=>node.props.onPress());
+ assert.deepEqual(h.navigation.map(row=>row.params.section),['payments','income']);
+ const hidden=harness(true).render('HomeComingUp');
+ assert.ok(!JSON.stringify(hidden).includes('\u20b1'));
+ assert.match(texts(hidden),/hidden/);
+ h.finance.paymentsDue=[];h.finance.scheduledIncome=[];
+ assert.equal(h.render('HomeComingUp').length,0);
+});

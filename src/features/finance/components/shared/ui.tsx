@@ -46,31 +46,31 @@ export function IconButton({ icon, label, onPress, disabled = false, destructive
     <View style={{ width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: destructive ? theme.errorSurface : theme.infoSurface }}><Ionicons name={icon} size={19} color={destructive ? theme.error : theme.secondary} /></View>
   </Pressable>;
 }
-export function TransactionRow({ transaction, accountName, destinationName, disabled, onEdit, onDelete, showDate = false }: { transaction: Transaction; accountName: string; destinationName?: string; disabled: boolean; onEdit: () => void; onDelete?: () => void; showDate?: boolean }) {
+export function TransactionRow({ transaction, accountName, destinationName, disabled, onEdit, onDelete, showDate = false, formatAmount = formatMoney, conceal = (text: string) => text }: { transaction: Transaction; accountName: string; destinationName?: string; disabled: boolean; onEdit: () => void; onDelete?: () => void; showDate?: boolean; formatAmount?: typeof formatMoney; conceal?: (text: string) => string }) {
   const theme = useTheme();
   const income = transaction.type === 'INCOME';
   return <ThemedView type="backgroundElement" style={{ flexDirection: 'row', alignItems: 'center', paddingRight: 4 }}>
-    <Pressable accessibilityRole="button" accessibilityLabel={(transaction.type === 'ADJUSTMENT' ? 'View account for ' : 'Edit ') + transaction.category + ', ' + formatMoney(transaction.amount) + ', ' + formatTransactionDateTime(transaction.transactionDate, transaction.transactionTime)}
+    <Pressable accessibilityRole="button" accessibilityLabel={(transaction.type === 'ADJUSTMENT' ? 'View account for ' : 'Edit ') + transaction.category + ', ' + formatAmount(transaction.amount) + ', ' + formatTransactionDateTime(transaction.transactionDate, transaction.transactionTime)}
       accessibilityState={{ disabled }} disabled={disabled} onPress={onEdit}
       style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, opacity: pressed || disabled ? 0.5 : 1 })}>
       <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
         <CategoryIcon category={transaction.exchange ? exchangeLabel(transaction.exchange.kind) : transaction.category} income={income} compact />
         <View style={{ flex: 1, minWidth: 90, gap: 1 }}>
-          <ThemedText type="smallBold" numberOfLines={1} style={{ fontSize: 12, lineHeight: 18 }}>{transaction.notes || (transaction.exchange ? exchangeLabel(transaction.exchange.kind) : transaction.category)}</ThemedText>
+          <ThemedText type="smallBold" numberOfLines={1} style={{ fontSize: 12, lineHeight: 18 }}>{conceal(transaction.notes || (transaction.exchange ? exchangeLabel(transaction.exchange.kind) : transaction.category))}</ThemedText>
           {transaction.type === 'TRANSFER' ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <ThemedText type="small" numberOfLines={1} themeColor="textSecondary" style={{ flexShrink: 1, fontSize: 11, lineHeight: 16 }}>{accountName}</ThemedText>
             <Ionicons accessible={false} name="arrow-forward" size={12} color={theme.textSecondary} />
             <ThemedText type="small" numberOfLines={1} themeColor="textSecondary" style={{ flexShrink: 1, fontSize: 11, lineHeight: 16 }}>{destinationName}</ThemedText>
           </View> : <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 11, lineHeight: 16 }}>{transaction.category + " | " + accountName}</ThemedText>}
-          {transaction.exchange ? <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 11, lineHeight: 16 }}>{formatMoney(transaction.exchange.paid, true)} paid / {formatMoney(transaction.exchange.received, true)} received</ThemedText> : null}
+          {transaction.exchange ? <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 11, lineHeight: 16 }}>{formatAmount(transaction.exchange.paid, true)} paid / {formatAmount(transaction.exchange.received, true)} received</ThemedText> : null}
           <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 11, lineHeight: 16 }}>{showDate ? formatTransactionDateTime(transaction.transactionDate, transaction.transactionTime) : formatTransactionDateTime(transaction.transactionDate, transaction.transactionTime).split(' · ')[1]}</ThemedText>
         </View>
         <ThemedText type="smallBold" style={{ color: transaction.exchange ? transaction.exchange.received > transaction.exchange.paid ? theme.income : transaction.exchange.received < transaction.exchange.paid ? theme.expense : theme.text : income ? theme.income : theme.text, fontVariant: ['tabular-nums'], flexShrink: transaction.exchange ? 0 : 1, fontSize: 14, lineHeight: 20 }}>
-          {transaction.exchange ? exchangeSummary(transaction.exchange) : <>{transaction.type === 'TRANSFER' ? '' : (income || transaction.type === 'ADJUSTMENT' && transaction.adjustmentDirection === 'increase') ? '+' : '-'}{formatMoney(transaction.amount)}</>}
+          {transaction.exchange ? conceal(exchangeSummary(transaction.exchange)) : <>{transaction.type === 'TRANSFER' ? '' : (income || transaction.type === 'ADJUSTMENT' && transaction.adjustmentDirection === 'increase') ? '+' : '-'}{formatAmount(transaction.amount)}</>}
         </ThemedText>
       </View>
     </Pressable>
-    {onDelete ? <Pressable accessibilityRole="button" accessibilityLabel={'Delete ' + transaction.category + ', ' + formatMoney(transaction.amount)}
+    {onDelete ? <Pressable accessibilityRole="button" accessibilityLabel={'Delete ' + transaction.category + ', ' + formatAmount(transaction.amount)}
       accessibilityState={{ disabled }} disabled={disabled} onPress={onDelete}
       style={({ pressed }) => ({ width: 44, minHeight: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed || disabled ? 0.5 : 1 })}>
       <Ionicons name="trash-outline" size={18} color={theme.textSecondary} />
