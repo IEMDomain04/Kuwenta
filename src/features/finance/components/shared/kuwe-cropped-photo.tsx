@@ -27,6 +27,6 @@ export function KuweCroppedPhoto({ photo, crop = DEFAULT_PHOTO_CROP, onError }: 
   function fail() { setFailedUri(size?.uri ?? ''); onError?.(); }
   return <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ width: '100%', aspectRatio: KUWE_POCKET_RATIO, overflow: 'hidden' }}>
     {!failed && (!placement || displayedUri !== size?.uri) ? <SkeletonBlock style={{position:'absolute',inset:0}} /> : null}
-    {!failed && placement && size ? <Image source={{ uri: size.uri }} contentFit="fill" recyclingKey={size.uri} onLoad={() => setDisplayedUri(size.uri)} onDisplay={() => setDisplayedUri(size.uri)} onError={fail} style={{ position: 'absolute', width: placement.width, height: placement.height, left: placement.left, top: placement.top }} /> : null}
+    {!failed && placement && size ? <Image source={{ uri: size.uri }} contentFit="contain" recyclingKey={size.uri} onLoad={() => setDisplayedUri(size.uri)} onDisplay={() => setDisplayedUri(size.uri)} onError={fail} style={{ position: 'absolute', width: placement.width, height: placement.height, left: placement.left, top: placement.top }} /> : null}
   </View>;
 }

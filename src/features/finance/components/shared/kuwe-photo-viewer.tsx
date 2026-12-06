@@ -1,7 +1,7 @@
 import { useWalletZoom } from './use-wallet-zoom';
 import { DEFAULT_PHOTO_CROP, type PhotoCrop } from '../../domain/kuwe-photo-layout';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
@@ -36,7 +36,7 @@ export function KuwePhotoViewer({ photo, onClose, onReplace, onRemove, embedded 
     } catch (cause) {
       const next = owned.current; owned.current = null;
       if (next) await removeKuwePhoto(next).catch(() => {});
-      if (active.current) setError((cause instanceof Error && cause.message.startsWith('Choose ') ? cause.message : 'Could not replace the image.') + ' Your previous image is still saved.');
+      if (active.current) setError((cause instanceof Error && cause.message.startsWith('Choose ') ? cause.message : 'Could not open this photo. Choose a JPG, PNG or WebP image.') + ' Your previous image is still saved.');
     }
     finally { pending.current = false; if (active.current) setBusy(false); }
   }
@@ -76,6 +76,7 @@ export function KuwePhotoViewer({ photo, onClose, onReplace, onRemove, embedded 
             <ThemedText type="small" themeColor="textSecondary" style={{fontSize:10}}>Pinch to zoom, then drag to move.</ThemedText>
             <Pressable accessibilityRole="button" accessibilityLabel="Reset zoom" disabled={busy} onPress={reset} hitSlop={6} style={{minHeight:32,paddingHorizontal:4,justifyContent:'center'}}><ThemedText type="smallBold" themeColor="accent" style={{fontSize:10}}>Reset</ThemedText></Pressable>
           </View>
+          {busy ? <View accessibilityRole="progressbar" accessibilityLabel="Updating photo" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}><ActivityIndicator size="small" color={theme.accent} /><ThemedText type="small" themeColor="textSecondary">Updating photo...</ThemedText></View> : null}
           {error ? <ThemedText type="small" accessibilityRole="alert" themeColor="error">{error}</ThemedText> : null}
         {failed || !uri ? <ThemedText type="small" accessibilityRole="alert">This photo is unavailable. You can choose another one.</ThemedText> : null}
         <View style={{flexDirection:'row',gap:8}}>

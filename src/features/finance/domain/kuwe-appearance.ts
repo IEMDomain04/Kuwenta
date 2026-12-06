@@ -24,8 +24,8 @@ export function kuweTintMatrix(color: KuweColor): number[] {
 
 /** Store private photo filenames, not device-specific absolute paths. */
 export function isKuwePhoto(value: unknown): value is string {
-  return typeof value === 'string' && (/^kuwe-photo-[a-zA-Z0-9-]+\.(?:jpg|png)$/.test(value) ||
-    value.length <= 2_000_000 && /^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(value));
+  return typeof value === 'string' && (/^kuwe-photo-[a-zA-Z0-9-]+\.(?:jpg|png|webp)$/.test(value) ||
+    value.length <= 2_000_000 && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value));
 }
 
 /** Only selectable poses are persisted; privacy and financial reactions stay temporary. */

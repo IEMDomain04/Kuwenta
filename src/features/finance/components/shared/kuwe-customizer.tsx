@@ -6,7 +6,7 @@ import { KuwePhotoWallet } from './kuwe-photo-wallet';
 import { chooseKuwePhoto, removeKuwePhoto } from '../../kuwe-photo';
 import { KuweTransform } from './kuwe-transform';
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { ThemedText } from '@/components/themed-text';
@@ -58,7 +58,7 @@ export function KuweCustomizer({ visible, onClose, onSaved }: { visible: boolean
       const next = await chooseKuwePhoto();
       if (next && (!active.current || !isVisible.current)) { await removeKuwePhoto(next).catch(() => {}); return; }
       if (next) { temporaryPhotos.current.push(next); setDraftPhoto(next); setDraftCrop(DEFAULT_PHOTO_CROP); }
-    } catch (cause) { if (active.current) setError(cause instanceof Error && cause.message.startsWith('Choose ') ? cause.message : 'Could not open this photo. Try choosing a JPG or PNG from your phone.'); }
+    } catch (cause) { if (active.current) setError(cause instanceof Error && cause.message.startsWith('Choose ') ? cause.message : 'Could not open this photo. Try choosing a JPG, PNG or WebP from your phone.'); }
     finally { pending.current = false; if (active.current) setPicking(false); }
   }
   function cancel() { if (pending.current) return; cleanDrafts(photo); onClose(); }
@@ -117,6 +117,7 @@ export function KuweCustomizer({ visible, onClose, onSaved }: { visible: boolean
               </Pressable>)}
             </ScrollView>
             <FieldError message={error}/>
+            {picking ? <View accessibilityRole="progressbar" accessibilityLabel="Opening photo" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><ActivityIndicator size="small" color={theme.accent} /><ThemedText type="small" themeColor="textSecondary">Opening photo...</ThemedText></View> : null}
           </ScrollView>
           <View style={{flexDirection:'row',gap:8}}>
             <View style={{flex:1}}><ActionButton compact secondary label="Cancel" disabled={picking} onPress={cancel}/></View>
