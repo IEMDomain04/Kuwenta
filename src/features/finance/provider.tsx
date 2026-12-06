@@ -1,3 +1,5 @@
+import { ThemedView } from '@/components/themed-view';
+import { HomeLoadingSkeleton } from './components/home/home-loading-skeleton';
 import type { PaymentDue } from './domain/payments-due';
 import { listPaymentsDue, savePaymentDue, deletePaymentDue, processPaymentDue } from './storage/payments-due';
 import type { ScheduledIncome } from './domain/scheduled-income';
@@ -9,7 +11,6 @@ import { validateDebtRecords } from './domain/debts';
 import type { Debt, DebtPayment, DebtAddition } from './domain/types';
 import type { AccountBalanceChange } from './storage/accounts';
 import { loadHomeVisualizations, saveHomeVisualizations as saveHomeVisualizationsRecord, type HomeVisualization } from './reporting/home-visualizations';
-import { Image } from 'expo-image';
 import { syncWidgets } from './integrations/widgets';
 import { syncNotifications, observeNotificationTaps } from './integrations/notifications';
 import { formatMoney } from './domain/money';
@@ -21,7 +22,6 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { AppState, KeyboardAvoidingView, Platform } from 'react-native';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { calculateFinanceSummary, calculateCurrentMoney } from './domain/calculations';
 import { isValidMonth, philippineDateTime } from './domain/dates';
 import { BackupImportPreview } from './components/backup/backup-import-preview';
@@ -248,9 +248,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       void running.finally(async () => { await connection?.closeAsync(); }).catch(() => {});
     };
   }, []);
-  if (!snapshot && (!error || (busy && !canRecover))) return <ThemedView accessibilityLabel="Opening Kuwenta" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.background }}>
-    <Image source={require('../../../assets/images/kuwenta-app-icon.png')} contentFit="contain" accessible={false} style={{ width: 96, height: 96, borderRadius: 22 }} />
-  </ThemedView>;
+  if (!snapshot && (!error || (busy && !canRecover))) return <HomeLoadingSkeleton />;
   if (!snapshot) return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}><FinanceScreen title="Kuwenta">
     <ThemedText accessibilityRole="alert">{error}</ThemedText>
     <ActionButton label="Retry" disabled={busy} onPress={() => { void actions.current?.refresh(); }} />

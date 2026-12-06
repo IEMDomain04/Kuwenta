@@ -89,9 +89,10 @@ test('Green is a regular color choice and a failed save keeps the preview open',
 test('all Kuwe expressions use the new artwork and preserve saved color choices',()=>{
  for(const color of appearance.KUWE_COLORS){
   const sandbox={exports:{},require(name){
-   if(name==='react')return{useId:()=>':kuwe:'};
+   if(name==='react')return{useId:()=>':kuwe:',useState:initial=>[initial,()=>{}]};
    if(name==='react/jsx-runtime')return{jsx,jsxs:jsx};
    if(name==='react-native')return{View:'View'};
+   if(name==='./loading-skeleton')return{KuweSkeleton:'Skeleton'};
    if(name==='expo-image')return{Image:'OriginalImage'};
    if(name==='react-native-svg')return{__esModule:true,default:'Svg',Defs:'Defs',Filter:'Filter',FeColorMatrix:'Matrix',FeComposite:'Composite',Image:'ColoredImage'};
    if(name==='@/hooks/kuwe-appearance')return{useKuweAppearance:()=>({color:color.id})};

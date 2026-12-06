@@ -28,6 +28,7 @@ function harness({ id = 'bank', archived = false, movements = [] } = {}) {
   const jsx = (type, props) => ({ type, props });
   const sandbox = { exports: {}, require(name) {
     if (name === 'react') return { useState: state, useRef: value => state(() => ({ current: value }))[0], useEffect() {} };
+    if (name === './screen-layout') return { ScreenLayout: 'ScreenLayout' };
     if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx, Fragment: 'Fragment' };
     if (name === '../components/shared/confirmation') return { useConfirmation: () => ({ alert: (title, message, buttons, options) => { confirmation = { title, message, buttons, options }; } }) };
     if (name.endsWith('/field-error')) return { FieldError: 'FieldError' };

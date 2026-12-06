@@ -20,6 +20,7 @@ function harness(dark=false,params={}){
   if(name==='@/hooks/use-theme')return{useTheme:()=>({accent:'green',accentPressed:'strong-green',onAccent:dark?'black':'white',backgroundSelected:'gray',text:dark?'white':'black',backgroundElement:dark?'black':'white'})};
   if(name==='../provider')return{useFinance:()=>finance};
   if(name.endsWith('/confirmation'))return{useConfirmation:()=>({alert(){}})};
+  if(name.endsWith('/shared/loading-skeleton'))return{SkeletonBlock:'Skeleton'};
   if(name.endsWith('/shared/ui'))return{FinanceScreen:'Screen',TransactionRow:'Row',ActionButton:'Action',AddTransactionButton:'Add'};
   if(name.endsWith('/home-month-picker'))return{HomeMonthPicker:'MonthPicker'};
   if(name.startsWith('../domain/')||name.startsWith('../reporting/'))return require('../../.expo/finance-tests/'+name.slice(3)+'.js');
@@ -86,4 +87,18 @@ test('insight navigation applies both account and type filters and clears its ro
  assert.equal(nodes.find(node=>node.props.accessibilityLabel==='Bank').props.accessibilityState.selected,true);
  assert.equal(params.accountId,undefined);assert.equal(params.type,undefined);
  nodes=h.render();assert.equal(nodes.find(node=>node.props.accessibilityLabel==='Bank').props.accessibilityState.selected,true);
+});
+
+
+test('History reserves account-strip and scroll-track height before measurement',()=>{
+ const h=harness();let all=h.render();
+ const strip=all.find(node=>node.props.testID==='history-account-strip');
+ assert.equal(strip.props.style.height,44);assert.equal(strip.props.style.opacity,0);
+ assert.ok(all.some(node=>node.props.testID==='history-accounts-loading'));
+ assert.equal(all.find(node=>node.props.testID==='history-account-scroll-track').props.style.height,3);
+ strip.props.onLayout({nativeEvent:{layout:{width:330}}});all=h.render();
+ assert.equal(all.find(node=>node.props.testID==='history-account-strip').props.style.height,44);
+ assert.equal(all.find(node=>node.props.testID==='history-account-strip').props.style.opacity,1);
+ assert.ok(!all.some(node=>node.props.testID==='history-accounts-loading'));
+ assert.equal(all.find(node=>node.props.testID==='history-account-scroll-track').props.style.height,3);
 });

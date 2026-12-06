@@ -60,7 +60,7 @@ export function KuwePhotoViewer({ photo, onClose, onReplace, onRemove, embedded 
           </Pressable>
         </View>
         <View style={{ flex: 1, justifyContent: 'center', gap: 8 }} onLayout={event => setFrame({ width: event.nativeEvent.layout.width, height: event.nativeEvent.layout.height })}>
-        <View collapsable={false} {...handlers} style={{ width: walletWidth, maxWidth: '100%', alignSelf: 'center', aspectRatio: 1.6, overflow: 'visible' }}>
+        <View collapsable={false} {...handlers} style={{ width: frame.width > 1 ? walletWidth : '100%', maxWidth: '100%', alignSelf: 'center', aspectRatio: 1.6, overflow: 'visible' }}>
           <View pointerEvents="none" style={{ width: '100%', height: '100%', transform: [{ translateX: value.x }, { translateY: value.y }, { scale: value.scale }] }}>
           <View style={{ position: 'absolute', width: '109.04%', height: '174.17%', left: '-4.35%', top: '-37.5%' }}>
             <Image accessible={false} source={require('../../../../../assets/images/Kuwe/wallet-open-base.png')} contentFit="contain" style={{ position: 'absolute', width: '100%', height: '100%' }} />

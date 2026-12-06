@@ -14,12 +14,12 @@ function harness(){
   throw new Error(name);
  }};
  vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/features/finance/components/shared/kuwe-entrance.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,sandbox);
- sandbox.exports.KuweEntrance({children:'Kuwe'});const cleanup=effect();
- return{resolve:value=>resolve(value),cleanup,reduce:()=>listener(true),values,get starts(){return starts;},get removed(){return removed;},get stops(){return stops;}};
+ const tree=sandbox.exports.KuweEntrance({children:'Kuwe'});const cleanup=effect();
+ return{tree,resolve:value=>resolve(value),cleanup,reduce:()=>listener(true),values,get starts(){return starts;},get removed(){return removed;},get stops(){return stops;}};
 }
-test('Kuwe entrance animates once and stops when reduced motion is enabled',async()=>{
+test('Kuwe stays visible in its final position while its entrance finishes',async()=>{
  const h=harness();h.resolve(false);await new Promise(setImmediate);
- assert.equal(h.starts,1);assert.ok(h.values.includes(0));
+ assert.equal(h.starts,1);assert.ok(h.values.every(value=>value>=0.85));assert.equal(h.tree.props.style.transform,undefined);
  h.reduce();assert.equal(h.values.at(-1),1);assert.ok(h.stops>0);
  h.cleanup();assert.equal(h.removed,true);
 });

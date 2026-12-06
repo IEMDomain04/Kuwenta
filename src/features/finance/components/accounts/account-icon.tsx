@@ -1,4 +1,4 @@
-import { Image } from 'react-native';
+import { Image, View } from 'react-native';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import type { Account } from '../../domain/types';
 const assets = {
@@ -10,6 +10,7 @@ const assets = {
 };
 export function AccountIcon({ account, size = 24, color }: { account: Pick<Account, 'icon' | 'purpose'>; size?: number; color: string }) {
   const icon = account.icon;
-  if (icon && icon in assets) return <Image source={assets[icon as keyof typeof assets]} accessibilityIgnoresInvertColors style={{ width: size, height: size, borderRadius: size / 5 }} resizeMode="contain" />;
-  return <Ionicons name={icon === 'bank' ? 'business-outline' : !icon && account.purpose === 'savings' ? 'shield-checkmark-outline' : 'wallet-outline'} size={size} color={color} />;
+  return <View style={{width:size,height:size,flexShrink:0,alignItems:'center',justifyContent:'center'}}>
+  {icon && icon in assets ? <Image source={assets[icon as keyof typeof assets]} accessibilityIgnoresInvertColors style={{ width: size, height: size, borderRadius: size / 5 }} resizeMode="contain" /> : <Ionicons name={icon === 'bank' ? 'business-outline' : !icon && account.purpose === 'savings' ? 'shield-checkmark-outline' : 'wallet-outline'} size={size} color={color} />}
+  </View>;
 }

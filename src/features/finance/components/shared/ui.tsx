@@ -1,3 +1,4 @@
+import { ScreenLayout } from './screen-layout';
 import { exchangeLabel, exchangeSummary } from '../../domain/exchanges';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { router } from 'expo-router';
@@ -14,14 +15,16 @@ import { useTheme } from '@/hooks/use-theme';
 import { formatMoney } from '../../domain/money';
 import type { Transaction } from '../../domain/types';
 
-export function FinanceScreen({ title, titleSingleLine = false, children, scroll = true, scrollEnabled = true, tabScreen = true, headerAccessory, headerLeading, floatingAction, centeredTitle = false, scrollRef, onContentSizeChange }: { scrollRef?: Ref<ScrollView>; onContentSizeChange?: (width: number, height: number) => void; title?: string; titleSingleLine?: boolean; children: ReactNode; scroll?: boolean; scrollEnabled?: boolean; tabScreen?: boolean; headerAccessory?: ReactNode; headerLeading?: ReactNode; floatingAction?: ReactNode; centeredTitle?: boolean }) {
+export function FinanceScreen({ title, titleSingleLine = false, children, scroll = true, scrollEnabled = true, tabScreen = true, headerAccessory, headerLeading, floatingAction, centeredTitle = false, skeleton = true, scrollRef, onContentSizeChange }: { skeleton?: boolean; scrollRef?: Ref<ScrollView>; onContentSizeChange?: (width: number, height: number) => void; title?: string; titleSingleLine?: boolean; children: ReactNode; scroll?: boolean; scrollEnabled?: boolean; tabScreen?: boolean; headerAccessory?: ReactNode; headerLeading?: ReactNode; floatingAction?: ReactNode; centeredTitle?: boolean }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const content = <>{title || headerAccessory || headerLeading || !tabScreen ? <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: headerAccessory ? 'nowrap' : 'wrap', gap: 8, ...(centeredTitle ? { justifyContent: 'center' } : {}) }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1, minWidth: 0, ...(headerAccessory ? { flex: 1 } : {}) }}>{headerLeading ?? (!tabScreen ? <BackButton /> : null)}{title ? <ThemedText type="subtitle" numberOfLines={titleSingleLine ? 1 : undefined} adjustsFontSizeToFit={titleSingleLine} minimumFontScale={0.75} style={!tabScreen || centeredTitle || titleSingleLine ? { fontSize: 20, lineHeight: 28, flexShrink: 1 } : undefined} accessibilityRole="header">{title}</ThemedText> : null}</View>{headerAccessory ? <View style={{ flexShrink: 0 }}>{headerAccessory}</View> : null}</View> : null}{children}</>;
   return <SafeAreaView edges={tabScreen ? ['top', 'left', 'right'] : ['top', 'bottom', 'left', 'right']} style={[styles.safe, { backgroundColor: theme.background }]}>
+    <ScreenLayout title={title} tabScreen={tabScreen} skeleton={skeleton}>
     {scroll ? <ScrollView ref={scrollRef} onContentSizeChange={onContentSizeChange} scrollEnabled={scrollEnabled} style={{ flex: 1 }} bounces={false} overScrollMode="never" keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, !!floatingAction && { paddingBottom: 90 }, !tabScreen && { paddingBottom: 32 }]}>{content}</ScrollView>
       : <ThemedView style={[styles.content, styles.fill, !tabScreen && { paddingBottom: 16 }]}>{content}</ThemedView>}
     {floatingAction && <View style={{ position: 'absolute', right: Math.max(insets.right, 16), bottom: tabScreen ? 16 : Math.max(insets.bottom, 16) }}>{floatingAction}</View>}
+    </ScreenLayout>
   </SafeAreaView>;
 }
 export function ActionButton({ label, onPress, disabled = false, selected, primary = false, secondary = true, destructive = false, link = false, compact = false, soft = false, bordered = false, icon }: { bordered?: boolean; icon?: ComponentProps<typeof Ionicons>['name']; label: string; onPress: () => void; disabled?: boolean; selected?: boolean; primary?: boolean; secondary?: boolean; destructive?: boolean; link?: boolean; compact?: boolean; soft?: boolean }) {

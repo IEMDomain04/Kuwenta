@@ -1,3 +1,4 @@
+import { SkeletonBlock } from '../components/shared/loading-skeleton';
 import { SettingsButton } from '../components/shared/ui';
 import { AccountIcon } from '../components/accounts/account-icon';
 import { accountCardColor } from '../domain/account-colors';
@@ -72,7 +73,7 @@ export default function TransactionsScreen() {
     <View style={{ width: '100%', gap: 8 }}>
       <View testID="history-type-filters" style={{ flexDirection: 'row', width: '100%', gap: 4 }}>
         {(['ALL', 'INCOME', 'EXPENSE', 'TRANSFER'] as const).map((value) => <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: filter === value }} onPress={() => setFilter(value)}
-          style={({ pressed }) => ({ minHeight: 44, flex: 1, paddingHorizontal: 6, borderRadius: 12, flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: filter === value ? theme.accentPressed : theme.infoSurface, opacity: pressed ? 0.5 : 1 })}>
+          style={({ pressed }) => ({ minHeight: 44, flex: 1, minWidth: 0, paddingHorizontal: 6, borderRadius: 12, flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: filter === value ? theme.accentPressed : theme.infoSurface, opacity: pressed ? 0.5 : 1 })}>
           {filter === value ? <Ionicons accessible={false} name="checkmark" size={14} color={theme.onAccent} /> : null}
           <ThemedText type="small" numberOfLines={1} style={{ flexShrink: 1, fontSize: 11, color: filter === value ? theme.onAccent : theme.text }}>{value === 'ALL' ? 'All' : value === 'INCOME' ? 'Income' : value === 'TRANSFER' ? 'Transfers' : 'Expenses'}</ThemedText>
         </Pressable>)}
@@ -80,10 +81,11 @@ export default function TransactionsScreen() {
       <HomeMonthPicker fullWidth />
     </View>
     <View style={{ gap: 6 }}>
+    <View style={{height:44}}>
     <ScrollView testID="history-account-strip" horizontal showsHorizontalScrollIndicator={false}
       onLayout={event => setAccountStripWidth(event.nativeEvent.layout.width)}
       onScroll={event => setAccountScroll(event.nativeEvent.contentOffset.x)} scrollEventThrottle={32}
-      style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 6 }}>
+      style={{ flexGrow: 0, flexShrink: 0, height: 44, opacity: accountStripWidth > 0 ? 1 : 0 }} contentContainerStyle={{ gap: 6 }}>
       {[{ id: null, name: 'All accounts', archived: false }, ...accounts].map((account) => {
         const savedAccount = account.id === null ? undefined : accounts.find(row => row.id === account.id);
         const color = savedAccount ? accountCardColor(savedAccount, dark) : theme.accent;
@@ -96,7 +98,9 @@ export default function TransactionsScreen() {
         </Pressable>;
       })}
     </ScrollView>
-    {accountCount > 1 && accountStripWidth > 0 ? <View testID="history-account-scroll-track" accessible={false} pointerEvents="none" style={{ height: 3, borderRadius: 2, backgroundColor: theme.backgroundSelected, overflow: 'hidden' }}>
+    {accountStripWidth <= 0 ? <View testID="history-accounts-loading" pointerEvents="none" style={{position:'absolute',inset:0,flexDirection:'row',gap:6}}>{[0,1,2].map(key=><SkeletonBlock key={key} style={{flex:1,height:44,borderRadius:12}} />)}</View> : null}
+    </View>
+    {accountCount > 1 ? <View testID="history-account-scroll-track" accessible={false} pointerEvents="none" style={{ height: 3, borderRadius: 2, backgroundColor: theme.backgroundSelected, overflow: 'hidden' }}>
       <View testID="history-account-scroll-thumb" style={{ height: 3, borderRadius: 2, width: accountThumbWidth, backgroundColor: theme.accent, transform: [{ translateX: accountScrollProgress * (accountStripWidth - accountThumbWidth) }] }} />
     </View> : null}
     {accountFilter !== null && <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 11, lineHeight: 16 }}>Account: {accounts.find((account) => account.id === accountFilter)?.name ?? 'Unavailable account'}</ThemedText>}

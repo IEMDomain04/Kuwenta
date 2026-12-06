@@ -1,3 +1,4 @@
+import { SkeletonBlock } from '../shared/loading-skeleton';
 import { HIDDEN_AMOUNT, useAmountVisibility } from '@/hooks/amount-visibility';
 import { useMemo, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
@@ -50,6 +51,7 @@ export function CategorySpending({ transactions, start, end, period, label }: { 
     </View>
     {total ? <>
       <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ height: 184, borderRadius: 12, overflow: 'hidden' }}>
+        {width <= 0 ? <SkeletonBlock style={{height:184,width:'100%'}} /> : null}
         {blocks.map(block => {
           const color = categoryVisual(block.category, false, dark).color;
           const readable = block.width >= 76 * fontScale && block.height >= 52 * fontScale;

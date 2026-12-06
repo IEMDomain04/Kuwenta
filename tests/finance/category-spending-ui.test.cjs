@@ -17,6 +17,7 @@ function mount(hidden = false, dark = false) {
     if (name === '@/hooks/use-theme') return { useTheme: () => ({ backgroundElement: '#FFFFFF', background: '#EEEEEE', text: '#000000', backgroundSelected: '#DDFFDD' }) };
     if (name === '@/components/themed-text') return { ThemedText: 'Text' };
     if (name === '../shared/category-visual') return { categoryVisual: () => ({ color: dark ? '#99CC99' : '#225522' }) };
+    if (name === '../shared/loading-skeleton') return { SkeletonBlock: 'Skeleton' };
     if (name === '../shared/ui') return { ActionButton: 'Button' };
     if (['../../reporting/dashboard', '../../domain/dates', '../../reporting/spending-blocks'].includes(name)) return require('../../.expo/finance-tests/' + name.replace(/^(?:\.\.?\/)+/, '') + '.js');
     throw new Error(name);

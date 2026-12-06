@@ -1,3 +1,4 @@
+import { SkeletonBlock } from '../shared/loading-skeleton';
 import { SpendingDayDetails } from './spending-day-details';
 import type { Transaction } from '../../domain/types';
 import { ThemedText } from "@/components/themed-text";
@@ -79,7 +80,7 @@ export function DailySpendingChart({
           key={periodKey}
           horizontal
           scrollEnabled={monthly}
-          style={{ flex: 1, minWidth: 0 }}
+          style={{ flex: 1, minWidth: 0, opacity: plotWidth > 0 ? 1 : 0 }}
           showsHorizontalScrollIndicator={false}
           onLayout={event => setPlotWidth(event.nativeEvent.layout.width)}
           onScroll={monthly ? event => setScroll({ key: periodKey, offset: event.nativeEvent.contentOffset.x }) : undefined}
@@ -124,6 +125,7 @@ export function DailySpendingChart({
             );
           })}
         </ScrollView>
+        {plotWidth <= 0 ? <View testID="daily-spending-loading" pointerEvents="none" style={{ position: 'absolute', left: 72, right: 0, top: 0, height: BAR_HEIGHT }}><SkeletonBlock style={{ width: '100%', height: '100%' }} /></View> : null}
       </View>
       {monthly ? (
         <View testID="daily-spending-scroll-track" accessible={false} pointerEvents="none" style={{ marginLeft: 72, height: 3, borderRadius: 2, backgroundColor: theme.backgroundSelected, overflow: "hidden" }}>

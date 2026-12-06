@@ -27,6 +27,7 @@ function render(visible, transactions = [], now = new Date('2026-11-03T04:00:00Z
       return component.exports;
     }
     if(name==='./home-month-picker')return{HomeMonthPicker:'MonthPicker'};
+    if(name==='../shared/loading-skeleton')return{SkeletonBlock:'Skeleton'};
     if(name==='../shared/ui')return{ActionButton:'ActionButton'};
     if(name==='../shared/selection-sheet')return{SelectionSheet:'SelectionSheet'};
     if(name==='./dashboard-charts')return{SpendingTrend:'Trend',IncomeExpenseChart:'Comparison'};
@@ -421,4 +422,15 @@ test('Home month selection updates comparison insights and resets them for weekl
  assert.equal(months.at(-1),'2026-08');
  h.nodes.find(node=>node.type==='SelectionSheet').props.onSelect('week');h=h.rerender();
  assert.equal(months.at(-1),undefined);
+});
+
+
+test('daily bars reserve their frame and show a skeleton until the plot width is measured',()=>{
+ let h=render(['daily-spending']);
+ assert.ok(h.nodes.some(node=>node.props.testID==='daily-spending-loading'));
+ const before=h.nodes.filter(node=>node.props.testID?.startsWith('daily-spending-bar-')).map(node=>node.props.style.height);
+ h.nodes.find(node=>node.type==='ScrollView').props.onLayout({nativeEvent:{layout:{width:330}}});h=h.rerender();
+ assert.ok(!h.nodes.some(node=>node.props.testID==='daily-spending-loading'));
+ assert.deepEqual(h.nodes.filter(node=>node.props.testID?.startsWith('daily-spending-bar-')).map(node=>node.props.style.height),before);
+ assert.equal(h.nodes.find(node=>node.type==='ScrollView').props.style.opacity,1);
 });
