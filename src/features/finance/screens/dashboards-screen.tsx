@@ -1,3 +1,4 @@
+import { HOME_VISUALIZATIONS } from '../reporting/home-visualizations';
 import { SettingsButton } from '../components/shared/ui';
 import { KuweImage } from '../components/shared/kuwe-image';
 import { UpdateNotice } from '../components/home/update-notice';
@@ -160,7 +161,14 @@ export default function DashboardsScreen() {
         </LinearGradient>
       <InsightsSheet visible={insightsOpen} title="Money insights" insights={insights} onClose={() => setInsightsOpen(false)} />
       {recapAvailable ? <ActionButton label="Monthly recap" soft icon="calendar-outline" onPress={() => router.push("/monthly-recap")} /> : null}
-      {homeVisualizations.length === 0 ? <ActionButton label="Choose dashboard visuals" soft icon="options-outline" onPress={() => router.push({ pathname: '/settings', params: { section: 'visuals' } })} /> : null}
+      {homeVisualizations.length === 0 ? <View style={{ gap: 8 }}>
+        <ThemedText type="small" themeColor="textSecondary">Choose the charts and summaries you want on your dashboard.</ThemedText>
+        <ActionButton label="Add visuals" soft icon="options-outline" onPress={() => router.push({ pathname: '/settings', params: { section: 'visuals' } })} />
+      </View> : null}
+      {!hasActivity ? HOME_VISUALIZATIONS.filter(option => reportingVisuals.some(value => value === option.id) && !['balances', 'debts', 'budgets'].includes(option.id)).map(option => <View key={option.id} testID={'empty-visual-' + option.id} style={{ padding: 16, gap: 8, borderRadius: 20, backgroundColor: theme.backgroundElement }}>
+        <ThemedText type="smallBold" accessibilityRole="header">{option.label}</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">{option.id === 'income-sources' ? 'No income recorded yet.' : ['summary', 'comparison'].includes(option.id) ? 'No income or spending recorded yet.' : 'No spending recorded yet.'}</ThemedText>
+      </View>) : null}
       {(reportingVisuals.includes("balances") || reportingVisuals.includes("debts")) || (hasActivity &&
       reportingVisuals.some(
         (value) => value !== "budgets" && value !== "balances",
@@ -169,7 +177,10 @@ export default function DashboardsScreen() {
       ) : null}
       {homeVisualizations.includes("next-income") ? <NextIncomePreview today={insightDate} /> : null}
       {homeVisualizations.includes("upcoming-payments") ? <UpcomingPaymentsPreview today={insightDate} /> : null}
-      {homeVisualizations.includes("budgets") ? (
+      {homeVisualizations.includes("budgets") && budgets.length === 0 ? <View testID="empty-visual-budgets" style={{ padding: 16, gap: 8, borderRadius: 20, backgroundColor: theme.backgroundElement }}>
+        <ThemedText type="smallBold" accessibilityRole="header">Budget overview</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">No budgets added yet.</ThemedText>
+      </View> : homeVisualizations.includes("budgets") ? (
         <BudgetOverview
           compact
           onDraggingChange={setDraggingBudget}

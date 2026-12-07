@@ -233,3 +233,20 @@ test('Home keeps monthly analysis in Dashboards and shows three recent records w
  assert.equal(h.navigation[1].pathname,'/transaction');
  assert.equal(h.navigation[1].params.id,rows[0].props.transaction.id);
 });
+
+
+test('selected Dashboard visuals stay visible without records and populate after the first transaction',()=>{
+ const selected=['activity','summary','categories','daily-spending','trend','comparison','income-sources','budgets'];
+ const h=harness('screens/dashboards-screen.tsx',{homeVisualizations:selected,transactions:[]});
+ let view=h.render();
+ for(const id of selected)assert.ok(view.nodes.some(node=>node.props.testID==='empty-visual-'+id),id);
+ assert.equal(view.button('Add visuals'),undefined);
+ assert.ok(!view.nodes.some(node=>node.type==='PeriodOverview'));
+ h.finance.transactions=[require('./fixtures.cjs').record({transactionDate:'2026-12-01'})];
+ view=h.render();
+ assert.ok(view.nodes.some(node=>node.type==='PeriodOverview'));
+ assert.ok(!view.nodes.some(node=>node.props.testID==='empty-visual-activity'));
+ const empty=harness('screens/dashboards-screen.tsx',{homeVisualizations:[]});
+ empty.render().button('Add visuals').props.onPress();
+ assert.equal(empty.navigation[0].params.section,'visuals');
+});
