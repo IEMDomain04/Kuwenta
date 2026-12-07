@@ -14,6 +14,9 @@ function harness(file, { params = {}, accounts = [cash], transactions = [], goal
   const jsx = (type, props) => ({ type, props });
   const theme = { text: '#0A1129', border: '#D7E0D6', controlBorder: '#7D8D80', accent: '#06633E', error: '#B4233C' };
   const sandbox = { Error, localStorage: { getItem:key=>favoriteStore.get(key)??null, setItem:(key,value)=>favoriteStore.set(key,value) }, exports: {}, require(name) {
+  if(name.endsWith('/contextual-tip'))return{ContextualTip:'ContextualTip'};
+  if(name.endsWith('/integrations/notifications'))return{offerScheduleReminders:async(_confirmation,done)=>done()};
+  if(name.endsWith('/notification-settings'))return{NotificationSettingsPanel:'Notifications',ReminderSettingsLink:'ReminderSettingsLink'};
     name = name.replace(/^(?:\.\.\/)+/, '../');
     if(name==='expo-sqlite/localStorage/install')return{};
     if(name.endsWith('/domain/category-favorites'))return require('../../.expo/finance-tests/domain/category-favorites.js');

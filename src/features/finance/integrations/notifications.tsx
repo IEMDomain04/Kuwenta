@@ -1,9 +1,10 @@
+import { loadGuidance, saveGuidance } from '../domain/guidance';
 import { budgetPeriodKey, isBudgetPeriodKey } from '../domain/budget-periods';
 import 'expo-sqlite/localStorage/install';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import type { NotificationResponse } from 'expo-notifications';
 
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { budgetAlertPlan, reminderPlan } from './notification-plan';
 import { philippineDateTime } from '../domain/dates';
 import type { Budget, Transaction } from '../domain/types';
@@ -42,6 +43,8 @@ export async function saveNotificationSettings(settings: NotificationSettings) {
   if (settings.enabled) {
     await channel();
     if (!await permitted()) {
+      const permission = await Notifications.getPermissionsAsync();
+      if (permission.canAskAgain === false) throw new Error('Notifications are off in your phone settings.');
       const result = await Notifications.requestPermissionsAsync();
       if (!result.granted && result.ios?.status !== Notifications.IosAuthorizationStatus.PROVISIONAL) throw new Error('Notifications are not allowed. You can enable them in your phone settings.');
     }
@@ -109,4 +112,24 @@ export function observeNotificationTaps(onTap: (screen: 'home' | 'budgets', scop
   handle(Notifications.getLastNotificationResponse());
   const subscription = Notifications.addNotificationResponseReceivedListener(handle);
   return () => subscription.remove();
+}
+
+
+/** Ask after a schedule has been saved; declining never discards the schedule. */
+export async function offerScheduleReminders(confirmation: { alert: (title: string, message: string, buttons: { text: string; style?: 'cancel' | 'default'; onPress?: () => void }[]) => void }, done: () => void, onError: (message: string) => void, records?: { budgets: readonly Budget[]; transactions: readonly Transaction[] }) {
+  try {
+    const state = loadGuidance();
+    if (!Notifications || state.reminderOfferSeen || getNotificationSettings().enabled || localStorage.getItem(key) !== null) { done(); return; }
+    const permission = await Notifications.getPermissionsAsync();
+    saveGuidance({ ...state, reminderOfferSeen: true });
+    confirmation.alert('Turn on reminders?', permission.canAskAgain === false
+      ? 'Notifications are off in your phone settings. Your schedule is saved.'
+      : 'Get tracking reminders and budget alerts. Your schedule is already saved.', [
+      { text: 'Later', style: 'cancel', onPress: done },
+      { text: permission.canAskAgain === false ? 'Open phone settings' : 'Enable reminders', onPress: () => {
+        const action = permission.canAskAgain === false ? Linking.openSettings() : saveNotificationSettings({ ...getNotificationSettings(), enabled: true }).then(() => records ? syncNotifications(records.budgets, records.transactions) : undefined);
+        void action.catch(() => onError('Reminders are off. You can turn them on in Settings.')).finally(done);
+      } },
+    ]);
+  } catch { done(); }
 }

@@ -1,3 +1,4 @@
+import { ContextualTip } from '../shared/contextual-tip';
 import { AccountIcon } from '../accounts/account-icon';
 import { FieldError } from '../shared/field-error';
 import { useRef, useState } from 'react';
@@ -12,7 +13,7 @@ import { ActionButton } from '../shared/ui';
 export function QuickEntry({ disabled, accountId, onReview, onCancel }: { disabled: boolean; accountId?: string; onReview: (draft: TransactionDraft, warnings: string[]) => void; onCancel: () => void }) {
   const theme = useTheme();
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const { accounts, lastEntryAccount, showNotice } = useFinance();
+  const { accounts, transactions, lastEntryAccount, showNotice } = useFinance();
   const [selectedAccount, setSelectedAccount] = useState(accountId ?? (accounts.some((row) => row.id === lastEntryAccount && !row.archived) ? lastEntryAccount : accounts.find((row) => !row.archived)?.id));
   const input = useRef<TextInput>(null);
   const [text, setText] = useState('');
@@ -23,6 +24,7 @@ export function QuickEntry({ disabled, accountId, onReview, onCancel }: { disabl
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not understand the phrase.'); input.current?.focus(); }
   }
   return <View style={{ gap: 12, padding: 14, backgroundColor: theme.backgroundElement, borderRadius: 16 }}>
+    <ContextualTip id="quick" used={(transactions ?? []).length > 0} />
     <ThemedText type="smallBold">Quick Entry</ThemedText>
     <ThemedText type="small" themeColor="textSecondary">Try: Mobile load 100 from Cash</ThemedText>
     <ThemedText type="small">Account</ThemedText>

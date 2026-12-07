@@ -1,3 +1,5 @@
+import { router } from 'expo-router';
+import { loadGuidance } from '../domain/guidance';
 import { useState } from 'react';
 import { Linking, Switch, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
@@ -32,4 +34,10 @@ export function NotificationSettingsPanel({ onboarding = false, onChanged }: { o
     </> : null}
     {error ? <><ThemedText type="small" themeColor="error" accessibilityRole="alert">{error}</ThemedText><ActionButton compact label="Open phone settings" onPress={() => { void Linking.openSettings(); }} /></> : null}
   </View>;
+}
+
+
+export function ReminderSettingsLink() {
+  if (!notificationsAvailable || !loadGuidance().reminderOfferSeen || getNotificationSettings().enabled) return null;
+  return <ActionButton compact link label="Turn on reminders in Settings" onPress={() => router.push('/settings')} />;
 }

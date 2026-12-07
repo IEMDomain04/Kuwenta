@@ -13,6 +13,11 @@ function harness(file, initial={}, params={}) {
   const state=initial=>{const i=cursor++;if(!(i in hooks))hooks[i]=typeof initial==='function'?initial():initial;return[hooks[i],value=>hooks[i]=typeof value==='function'?value(hooks[i]):value];};
   const jsx=(type,props)=>({type,props});
   const sandbox={exports:{},require(name){
+  if(name.endsWith('/step-reveal'))return{StepReveal:'View'};
+  if(name.endsWith('/getting-started'))return{GettingStartedCard:'GettingStartedCard',GettingStartedSettings:'GettingStartedSettings'};
+  if(name.endsWith('/contextual-tip'))return{ContextualTip:'ContextualTip'};
+  if(name.endsWith('/integrations/notifications'))return{offerScheduleReminders:async(_confirmation,done)=>done()};
+  if(name.endsWith('/notification-settings'))return{NotificationSettingsPanel:'Notifications',ReminderSettingsLink:'ReminderSettingsLink'};
     if(name==='react')return{useMemo:factory=>factory(),useState:state,useRef:initial=>state(()=>({current:initial}))[0],useEffect:(callback,deps)=>{const i=cursor++;const previous=hooks[i];if(!previous||!deps||deps.some((value,index)=>value!==previous[index])){hooks[i]=deps;effects.push(callback);}}};
     if(name==='react/jsx-runtime')return{jsx,jsxs:jsx};
     if(name==='react-native')return{View:'View',Pressable:'Pressable',ScrollView:'ScrollView',Modal:'Modal',TextInput:'Input',KeyboardAvoidingView:'AvoidingView',Platform:{OS:'android'},StyleSheet:{create:value=>value},AppState:{currentState:'background',addEventListener:()=>({remove(){}})},useWindowDimensions:()=>({height:800,fontScale:1}),Keyboard:{dismiss(){},addListener:()=>({remove(){}})},BackHandler:{addEventListener:()=>({remove(){}})}};
@@ -72,20 +77,17 @@ function harness(file, initial={}, params={}) {
   return{render,finance,saved,navigation,finished};
 }
 
-test('onboarding requires a name, accepts a blank zero balance, and introduces Home visuals before finishing',async()=>{
-  const h=harness('components/shared/cash-setup.tsx');
-  h.render().button('Next').props.onPress();
-  h.render().button('Next').props.onPress();
-  assert.ok(h.render().nodes.some(node=>node.props.message==='Enter your name.'));
-  h.render().button('Your name').props.onChangeText('Ana');
-  for(let i=0;i<4;i++)h.render().button('Next').props.onPress();
-  assert.ok(h.render().nodes.some(node=>node.type==='Notifications'));
-  h.render().button('Next').props.onPress();
-  assert.ok(h.render().nodes.some(node=>node.props.children==='Make Home yours'));
-  assert.equal(h.render().button('Start tracking'),undefined);
-  h.render().button('Next').props.onPress();
-  h.render().button('Start tracking').props.onPress();await settle();
-  assert.equal(JSON.stringify(h.finished),JSON.stringify([[0,'Ana','Cash',false]]));
+test('onboarding requires a name then saves a blank current balance atomically without a slideshow',async()=>{
+ const h=harness('components/shared/cash-setup.tsx');
+ h.render().button('Next').props.onPress();
+ assert.ok(h.render().nodes.some(node=>node.props.message?.startsWith('Enter your name')));
+ h.render().button('Your name').props.onChangeText('Ana');
+ h.render().button('Next').props.onPress();
+ assert.ok(h.render().button('Current balance in pesos'));
+ assert.ok(!h.render().nodes.some(node=>node.type==='Notifications'));
+ assert.equal(h.finished.length,0);
+ h.render().button('Start tracking').props.onPress();await settle();
+ assert.equal(JSON.stringify(h.finished),JSON.stringify([[0,'Ana','Cash',false]]));
 });
 
 test('Home checklist guides the next action, permits optional skips, and hides after completion or dismissal',async()=>{
@@ -128,13 +130,11 @@ test('Home does not show the tracker checklist',()=>{
 test('onboarding distinguishes an explicitly entered zero or amount from a cleared balance',async()=>{
   for(const [value,cents,confirmed] of [['0',0,true],['125.50',12550,true],['',0,false]]){
     const h=harness('components/shared/cash-setup.tsx');
-    h.render().button('Next').props.onPress();
     h.render().button('Your name').props.onChangeText('Ana');
-    for(let i=0;i<3;i++)h.render().button('Next').props.onPress();
-    const field=h.render().button('Starting balance in pesos');
+    h.render().button('Next').props.onPress();
+    const field=h.render().button('Current balance in pesos');
     field.props.onValueChange('100');
     field.props.onValueChange(value);
-    for(let i=0;i<3;i++)h.render().button('Next').props.onPress();
     h.render().button('Start tracking').props.onPress();await settle();
     assert.equal(JSON.stringify(h.finished),JSON.stringify([[cents,'Ana','Cash',confirmed]]));
   }
@@ -249,4 +249,13 @@ test('selected Dashboard visuals stay visible without records and populate after
  const empty=harness('screens/dashboards-screen.tsx',{homeVisualizations:[]});
  empty.render().button('Add visuals').props.onPress();
  assert.equal(empty.navigation[0].params.section,'visuals');
+});
+
+
+test('Home keeps the optional guide after quick actions and avoids a duplicate empty activity section',()=>{
+ const h=harness('screens/home-screen.tsx');
+ const view=h.render();
+ assert.ok(view.nodes.some(node=>node.type==='GettingStartedCard'));
+ assert.ok(!view.nodes.some(node=>node.props.testID==='home-recent-activity'));
+ assert.ok(view.nodes.findIndex(node=>node.props.accessibilityLabel==='Transfer')<view.nodes.findIndex(node=>node.type==='GettingStartedCard'));
 });

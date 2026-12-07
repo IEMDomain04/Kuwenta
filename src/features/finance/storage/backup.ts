@@ -1,3 +1,5 @@
+import { loadGuidance, saveGuidance, readGuidance } from '../domain/guidance';
+import { readHomeVisualizations } from '../reporting/home-visualizations';
 import { listPaymentsDue, writePaymentsDue } from './payments-due';
 import { listScheduledIncome, writeIncomeSchedules } from './scheduled-income';
 import { listDebts, listDebtPayments, listDebtAdditions } from './debts';
@@ -12,7 +14,7 @@ import type { FinanceDatabase } from './database';
 export async function readBackupJson(db: FinanceDatabase): Promise<string> {
   let json: string | undefined;
   await db.withExclusiveTransactionAsync(async (transaction) => {
-    json = serializeBackup(await listAccounts(transaction), await listTransactions(transaction), new Date().toISOString(), await listGoals(transaction), await listBudgets(transaction), await listDebts(transaction), await listDebtPayments(transaction), await listDebtAdditions(transaction), await listScheduledIncome(transaction), await listPaymentsDue(transaction));
+    json = serializeBackup(await listAccounts(transaction), await listTransactions(transaction), new Date().toISOString(), await listGoals(transaction), await listBudgets(transaction), await listDebts(transaction), await listDebtPayments(transaction), await listDebtAdditions(transaction), await listScheduledIncome(transaction), await listPaymentsDue(transaction), { version: 1, displayName: (await transaction.getFirstAsync<{value:string}>("SELECT value FROM preferences WHERE key = 'displayName'"))?.value, homeVisualizations: readHomeVisualizations((await transaction.getFirstAsync<{value:string}>("SELECT value FROM preferences WHERE key = 'homeVisualizations'"))?.value), guidance: loadGuidance() });
   });
   if (json === undefined) throw new Error('Could not read financial records for backup.');
   return json;
@@ -24,7 +26,13 @@ export async function restoreBackup(db: FinanceDatabase, backup: FinanceBackup, 
     await transaction.runAsync('DELETE FROM debt_additions');
     await transaction.runAsync('DELETE FROM debt_payments');
     await transaction.runAsync('DELETE FROM debts');
+    const previousName = await transaction.getFirstAsync<{value:string}>("SELECT value FROM preferences WHERE key = 'displayName'");
+    const previousVisuals = await transaction.getFirstAsync<{value:string}>("SELECT value FROM preferences WHERE key = 'homeVisualizations'");
     await transaction.runAsync('DELETE FROM preferences');
+    const name = needsSetup ? undefined : validated.preferences?.displayName ?? previousName?.value;
+    const visuals = needsSetup ? undefined : validated.preferences?.homeVisualizations === undefined ? previousVisuals?.value : JSON.stringify(validated.preferences.homeVisualizations);
+    if (name !== undefined) await transaction.runAsync("INSERT INTO preferences(key, value) VALUES ('displayName', ?)", name);
+    if (visuals !== undefined) await transaction.runAsync("INSERT INTO preferences(key, value) VALUES ('homeVisualizations', ?)", visuals);
     await transaction.runAsync("INSERT INTO preferences(key, value) VALUES ('cashSetupComplete', ?)", needsSetup ? '0' : '1');
     await transaction.runAsync('DELETE FROM budgets');
     await transaction.runAsync('DELETE FROM goals');
@@ -49,6 +57,7 @@ export async function restoreBackup(db: FinanceDatabase, backup: FinanceBackup, 
         goal.id, goal.name, goal.accountId, goal.targetAmount, goal.targetDate ?? null, goal.createdAt, goal.updatedAt);
     }
   });
+  try { saveGuidance(needsSetup ? readGuidance(null) : validated.preferences?.guidance ?? loadGuidance()); } catch { /* Financial records have already been restored. */ }
 }
 /** Start fresh using the existing validated, atomic replacement path. */
 export async function resetFinancialData(db: FinanceDatabase): Promise<void> {

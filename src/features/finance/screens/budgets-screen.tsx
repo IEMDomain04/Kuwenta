@@ -1,3 +1,4 @@
+import { ContextualTip } from '../components/shared/contextual-tip';
 import { ThemedText } from "@/components/themed-text";
 import { useAmountVisibility } from "@/hooks/amount-visibility";
 import { useTheme } from "@/hooks/use-theme";
@@ -420,6 +421,7 @@ export default function BudgetsScreen() {
           </View>
         }
       >
+        <ContextualTip id="budgets" used={finance.budgets.length > 0} />
         {!editor ? (
           <BudgetPeriodPicker
             period={period}

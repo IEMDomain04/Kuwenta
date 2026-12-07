@@ -82,3 +82,10 @@ test('ZIP expansion and worksheet dimensions are bounded before restoration', ()
  assert.throws(() => parseExcelBackup(mutate(bytes, wb => { wb.Sheets.Goals['!ref'] = 'A1:G50002'; })), /oversized/);
  assert.throws(() => parseExcelBackup(bytes.slice(0, -10)), /valid Kuwenta/);
 });
+
+
+test('Excel round trip preserves version 18 dashboard and guidance preferences',()=>{
+ const preferences={version:1,displayName:'Ana',homeVisualizations:['activity'],guidance:{version:1,seenTips:['budgets'],reminderOfferSeen:true,gettingStarted:{dismissed:false,skipped:['income','payment'],balanceReviewed:true}}};
+ const backup=parseBackup(serializeBackup(cash,[],stamp,[],[],[],[],[],[],[],preferences));
+ assert.deepEqual(parseExcelBackup(createExcelBackup(backup)).preferences,preferences);
+});

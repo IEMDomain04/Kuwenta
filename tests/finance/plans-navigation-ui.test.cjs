@@ -8,6 +8,9 @@ function harness({section,storage={value:null},busy=false}={}) {
  const params={section},hooks=[],effects=[],scrolls=[];let cursor=0;
  const jsx=(type,props)=>({type,props});
  const sandbox={exports:{},localStorage:{getItem:()=>{if(storage.failRead)throw new Error('unavailable');return storage.value;},setItem:(_,value)=>{if(storage.failWrite)throw new Error('unavailable');storage.value=value;}},require(name){
+  if(name.endsWith('/contextual-tip'))return{ContextualTip:'ContextualTip'};
+  if(name.endsWith('/integrations/notifications'))return{offerScheduleReminders:async(_confirmation,done)=>done()};
+  if(name.endsWith('/notification-settings'))return{NotificationSettingsPanel:'Notifications',ReminderSettingsLink:'ReminderSettingsLink'};
   if(name==='expo-sqlite/localStorage/install')return{};
   if(name==='react')return{
    useState:initial=>{const i=cursor++;if(!(i in hooks))hooks[i]=typeof initial==='function'?initial():initial;return[hooks[i],value=>hooks[i]=value];},

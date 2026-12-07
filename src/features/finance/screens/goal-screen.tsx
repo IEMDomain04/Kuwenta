@@ -1,3 +1,4 @@
+import { ContextualTip } from '../components/shared/contextual-tip';
 import { AccountIcon } from '../components/accounts/account-icon';
 import { FieldError } from '../components/shared/field-error';
 import { useConfirmation } from '../components/shared/confirmation';
@@ -94,6 +95,7 @@ export default function GoalScreen() {
   if (id && !original) return <FinanceScreen title="Goal unavailable" tabScreen={false}><ThemedText>This goal no longer exists.</ThemedText><ActionButton label="Back" onPress={leave} /></FinanceScreen>;
   return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
     <FinanceScreen title={original ? 'Edit savings goal' : 'Add savings goal'} tabScreen={false} headerAccessory={original ? <IconButton icon="trash-outline" destructive label="Delete goal" disabled={locked} onPress={remove} /> : undefined} headerLeading={<BackButton disabled={locked} onPress={() => { if (!pending.current) leave(); }} />}>
+      <ContextualTip id="goals" used={finance.goals.length > 0} />
       <ThemedText type="smallBold">Goal name</ThemedText>
       <TextInput ref={nameInput} selectionColor={theme.accent} cursorColor={theme.accent} selectionHandleColor={theme.accent} underlineColorAndroid="transparent" accessibilityLabel="Goal name" value={name} onChangeText={value => { setName(value); setFieldErrors({}); }} editable={!locked} placeholder="Emergency fund" placeholderTextColor={theme.textSecondary} style={[inputStyle, { borderColor: fieldErrors.name ? theme.error : theme.controlBorder }]} />
       <FieldError message={fieldErrors.name} />

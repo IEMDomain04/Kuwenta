@@ -1,3 +1,4 @@
+import { GettingStartedCard } from '../components/home/getting-started';
 import { HomeComingUp } from '../components/home/scheduled-previews';
 import { groupExchangeTransactions } from '../domain/exchanges';
 import { useHomeKuwePose } from '../components/shared/use-home-kuwe-pose';
@@ -72,6 +73,7 @@ export default function HomeScreen() {
           </Pressable>)}
         </View>
 
+      <GettingStartedCard />
       <View testID="home-money" style={[styles.moneyCard, { backgroundColor: theme.balanceSurface, boxShadow: theme.cardShadow }]}>
         <View style={styles.balanceGroup}>
           <ThemedText type="small" themeColor="textSecondary" style={styles.balanceLabel}>Available to spend</ThemedText>
@@ -85,17 +87,18 @@ export default function HomeScreen() {
       </View>
 
     <HomeComingUp today={currentDate} />
-    <View testID="home-recent-activity" style={[styles.sectionCard, {backgroundColor:theme.backgroundElement, boxShadow:theme.cardShadow}]}>
+    {transactions.length ? <View testID="home-recent-activity" style={[styles.sectionCard, {backgroundColor:theme.backgroundElement, boxShadow:theme.cardShadow}]}>
       <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
         <ThemedText type="smallBold" accessibilityRole="header" style={styles.sectionTitle}>Latest activity</ThemedText>
-        <Pressable accessibilityRole="button" accessibilityLabel="View all transactions" onPress={()=>router.push('/transactions')} style={{minHeight:44,paddingHorizontal:8,justifyContent:'center'}}><ThemedText type="small" themeColor="accent">View all</ThemedText></Pressable>
+        {transactions.length ? <Pressable accessibilityRole="button" accessibilityLabel="View all transactions" onPress={()=>router.push('/transactions')} style={{minHeight:44,paddingHorizontal:8,justifyContent:'center'}}><ThemedText type="small" themeColor="accent">View all</ThemedText></Pressable> : null}
       </View>
       {recent.length ? <View style={styles.activityList}>{recent.map((transaction, index)=><View key={transaction.id} style={{borderTopWidth:index ? 1 : 0,borderTopColor:theme.border}}><TransactionRow transaction={transaction} showDate disabled={busy}
         accountName={accounts.find(row=>row.id===transaction.accountId)?.name ?? 'Unknown account'} destinationName={accounts.find(row=>row.id===transaction.destinationAccountId)?.name}
         formatAmount={formatMoney} conceal={conceal}
         onEdit={()=>router.push({pathname:transaction.type==='ADJUSTMENT'?'/account':'/transaction',params:{id:transaction.type==='ADJUSTMENT'?transaction.accountId:transaction.id}})} /></View>)}</View>
-        : <ThemedText type="small" themeColor="textSecondary">No activity yet. Add your first income or expense.</ThemedText>}
-    </View>
+        : <ThemedText type="small" themeColor="textSecondary">No recent activity to show.</ThemedText>}
+
+    </View> : null}
     </View>
   </FinanceScreen>;
 }

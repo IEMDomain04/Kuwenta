@@ -13,7 +13,7 @@ import { formatMoney } from '../domain/money';
 import { useFinance } from '../provider';
 
 export default function AccountScreen() {
-  const { id, purpose } = useLocalSearchParams<{ id?: string; purpose?: string }>();
+  const { id, purpose, edit } = useLocalSearchParams<{ id?: string; purpose?: string; edit?: string }>();
   const accountId = typeof id === 'string' ? id : undefined;
   const finance = useFinance();
   const theme = useTheme();
@@ -21,7 +21,7 @@ export default function AccountScreen() {
   const account = finance.accounts.find((row) => row.id === accountId);
   const history = finance.transactions.filter((row) => row.accountId === accountId || row.destinationAccountId === accountId).sort((a, b) => b.transactionDate.localeCompare(a.transactionDate) || b.transactionTime.localeCompare(a.transactionTime) || b.createdAt.localeCompare(a.createdAt));
   const balance = account ? calculateAccountSummary(account, finance.transactions, finance.month).balance : 0;
-  const [mode, setMode] = useState<'details' | 'edit'>('details');
+  const [mode, setMode] = useState<'details' | 'edit'>(edit === '1' && accountId ? 'edit' : 'details');
   const [optionsOpen, setOptionsOpen] = useState(false);
   function setError(message: string) { if (message) finance.showNotice(message, true); }
   const [working, setWorking] = useState(false);

@@ -10,6 +10,9 @@ function harness(file,params={},hidden=false) {
  const finance={paymentsDue:[{id:'bill',name:'Internet bill',amount:150000,category:'Bills',accountId:'cash',dayOfMonth:5,dueDate:'2026-12-05',frequency:'once'}],savePaymentPlan:async(...args)=>plansSaved.push(args),payPlannedPayment:async(...args)=>paid.push(args),removePaymentPlan:async id=>plansDeleted.push(id),scheduledIncome:[schedule],accounts:[cash],debts:[],debtPayments:[],debtAdditions:[],currentDate:'2026-11-27',busy:false,showNotice(){},newSubmissionId:async()=>'new-id',saveIncomeSchedule:async(...args)=>saved.push(args),receiveScheduledIncome:async(...args)=>received.push(args),removeIncomeSchedule:async id=>deleted.push(id)};
  const jsx=(type,props)=>({type,props});
  const sandbox={exports:{},require(name){
+  if(name.endsWith('/contextual-tip'))return{ContextualTip:'ContextualTip'};
+  if(name.endsWith('/integrations/notifications'))return{offerScheduleReminders:async(_confirmation,done)=>done()};
+  if(name.endsWith('/notification-settings'))return{NotificationSettingsPanel:'Notifications',ReminderSettingsLink:'ReminderSettingsLink'};
   if(name==='react')return{useState:initial=>{const i=cursor++;if(!(i in hooks))hooks[i]=typeof initial==='function'?initial():initial;return[hooks[i],value=>hooks[i]=typeof value==='function'?value(hooks[i]):value];},useRef:initial=>{const i=cursor++;return hooks[i]??(hooks[i]={current:initial});}};
   if(name==='react/jsx-runtime')return{jsx,jsxs:jsx};
   if(name==='react-native')return{View:'View',Pressable:'Pressable',TextInput:'Input',KeyboardAvoidingView:'Keyboard',Platform:{OS:'android'}};

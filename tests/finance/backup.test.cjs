@@ -165,3 +165,13 @@ test('colored backups retain version 8 financial fields and older backups keep d
   assert.equal(legacy.version, 6);
   assert.equal(legacy.accounts[0].color, undefined);
 });
+
+
+test('version 18 preserves the name, an intentionally empty visual selection, and versioned guidance while older backups remain valid',()=>{
+ const preferences={version:1,displayName:'Ana',homeVisualizations:[],guidance:{version:1,seenTips:['transfer','quick'],reminderOfferSeen:true,gettingStarted:{dismissed:false,skipped:['income','payment'],balanceReviewed:true}}};
+ const result=parseBackup(serializeBackup(cash,[record()],exportedAt,[],[],[],[],[],[],[],preferences));
+ assert.equal(result.version,18);assert.deepEqual(result.preferences,preferences);
+ assert.equal(parseBackup(serializeBackup(cash,[],exportedAt)).preferences,undefined);
+ const bad=JSON.parse(JSON.stringify(result));bad.preferences.homeVisualizations=['made-up'];
+ assert.throws(()=>parseBackup(JSON.stringify(bad)));
+});

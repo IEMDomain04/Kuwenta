@@ -1,3 +1,4 @@
+import { GettingStartedSettings } from '../components/home/getting-started';
 import { router, useLocalSearchParams } from 'expo-router';
 import { HOME_VISUALIZATIONS, type HomeVisualization } from '../reporting/home-visualizations';
 import { useConfirmation } from '../components/shared/confirmation';
@@ -43,7 +44,7 @@ export default function SettingsScreen() {
     if (busy || visualizationPending.current) return;
     visualizationPending.current = true;
     try { await saveHomeVisualizations(selected); }
-    catch (cause) { showNotice(cause instanceof Error ? cause.message : 'Could not save Home visualizations.', true); }
+    catch (cause) { showNotice(cause instanceof Error ? cause.message : 'Could not save Dashboard visuals.', true); }
     finally { visualizationPending.current = false; }
   }
   const section = { padding: 16, borderRadius: 18, backgroundColor: theme.backgroundElement, gap: 8 };
@@ -84,8 +85,8 @@ export default function SettingsScreen() {
       </Pressable>)}
     </View> : null}
 
-    <ThemedText type="smallBold">Home visualizations</ThemedText>
-    <Pressable accessibilityRole="button" accessibilityLabel="Home visualizations" accessibilityState={{ expanded: visualizationsOpen }} onPress={() => { router.setParams({ section: undefined }); setVisualizationsOpen(value => !value); }}
+    <ThemedText type="smallBold">Dashboard visuals</ThemedText>
+    <Pressable accessibilityRole="button" accessibilityLabel="Dashboard visuals" accessibilityState={{ expanded: visualizationsOpen }} onPress={() => { router.setParams({ section: undefined }); setVisualizationsOpen(value => !value); }}
       style={{ minHeight: 48, paddingHorizontal: 12, borderRadius: 12, backgroundColor: theme.background, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <ThemedText type="small" style={{ flex: 1 }}>{homeVisualizations.length ? homeVisualizations.length + ' selected' : 'None selected'}</ThemedText>
       <Ionicons name={visualizationsOpen ? 'chevron-up' : 'chevron-down'} size={16} color={theme.textSecondary} />
@@ -127,6 +128,8 @@ export default function SettingsScreen() {
     <ThemedText type="small" themeColor="textSecondary">Back up or replace your financial records.</ThemedText>
     <BackupExport disabled={busy} />
     <BackupImportPreview busy={busy} onRestore={restoreBackup} onNotice={showNotice} />
+    </View><View style={section}>
+    <GettingStartedSettings />
     </View><View style={section}>
     <ThemedText type="smallBold" accessibilityRole="header">Reset App</ThemedText>
     <ThemedText type="small" themeColor="textSecondary">Permanently clear Kuwenta records on this device and restart with Cash at zero. Export a backup above before resetting. There is no Undo.</ThemedText>

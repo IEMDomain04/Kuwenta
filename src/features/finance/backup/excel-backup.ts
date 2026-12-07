@@ -86,8 +86,9 @@ export function createExcelBackup(backup: FinanceBackup): Uint8Array {
     XLSX.utils.book_append_sheet(workbook, sheet, table.name);
   }
   XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
-    ['Key', 'Value'], ['format', 'kuwenta-excel'], ['workbookVersion', validated.version === 17 ? 9 : validated.version === 16 ? 8 : validated.version === 15 ? 7 : validated.version === 14 ? 6 : validated.version === 13 ? 5 : validated.version === 12 ? 4 : 3], ['backupVersion', validated.version],
+    ['Key', 'Value'], ['format', 'kuwenta-excel'], ['workbookVersion', validated.version >= 17 ? 9 : validated.version === 16 ? 8 : validated.version === 15 ? 7 : validated.version === 14 ? 6 : validated.version === 13 ? 5 : validated.version === 12 ? 4 : 3], ['backupVersion', validated.version],
     ['currency', validated.currency], ['timezone', validated.timezone], ['exportedAt', validated.exportedAt],
+    ...(validated.preferences ? [['preferences', JSON.stringify(validated.preferences)]] : []),
   ]), 'Kuwenta');
   const bytes = new Uint8Array(XLSX.write(workbook, { type: 'array', bookType: 'xlsx', compression: true }));
   if (bytes.length > MAX_BYTES) throw new Error('Backup files must be 10 MB or smaller.');
@@ -140,6 +141,10 @@ export function parseExcelBackup(bytes: Uint8Array): FinanceBackup {
   const expected = [...activeTables.map(table => table.name), 'Kuwenta'];
   if (workbook.SheetNames.length !== expected.length || expected.some(name => !workbook.Sheets[name])) throw new Error('Choose an Excel backup exported by Kuwenta, with all backup sheets.');
   const result: Record<string, unknown> = { format: 'kuwenta-finance', version: info.backupVersion, currency: info.currency, timezone: info.timezone, exportedAt: info.exportedAt };
+  if (info.backupVersion === 18) {
+    if (cell(metadata, 7, 0) !== 'preferences' || typeof cell(metadata, 7, 1) !== 'string') throw new Error('Missing backup preferences.');
+    result.preferences = JSON.parse(cell(metadata, 7, 1) as string);
+  }
   for (const original of activeTables) {
     const originalColumns = { ...original, columns: original.columns.filter(([key]) => ((info.workbookVersion === 5 || info.workbookVersion === 6 || (info.workbookVersion === 7 || (info.workbookVersion === 8 || info.workbookVersion === 9))) || key !== 'existing') && ((info.workbookVersion === 7 || (info.workbookVersion === 8 || info.workbookVersion === 9)) || key !== 'repeat')) };
     const table = info.workbookVersion === 1 ? { ...originalColumns, columns: originalColumns.columns.filter(([key]) => key !== 'icon' && !(original.key === 'budgets' && key.startsWith('_')) && !['exchange','exchangeParentId'].includes(key)) } : info.workbookVersion === 2 ? { ...originalColumns, columns: originalColumns.columns.filter(([key]) => !['exchange','exchangeParentId'].includes(key)) } : originalColumns;

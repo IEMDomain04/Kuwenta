@@ -1,3 +1,4 @@
+import { ContextualTip } from '../components/shared/contextual-tip';
 import { SettingsButton } from '../components/shared/ui';
 import 'expo-sqlite/localStorage/install';
 import { PaymentsDueOverview } from '../components/payments/payments-due-overview';
@@ -18,7 +19,7 @@ import { FinanceScreen, AddTransactionButton } from '../components/shared/ui';
 
 export default function PlansScreen() {
   const [draggingBudget, setDraggingBudget] = useState(false);
-  const { busy } = useFinance();
+  const { busy, budgets, goals } = useFinance();
   const theme = useTheme();
   const params = useLocalSearchParams<{ section?: string }>();
   const scrollRef = useRef<ScrollView>(null);
@@ -53,6 +54,7 @@ export default function PlansScreen() {
       </Pressable>)}
     </View>
     <View accessible={false} style={{ height: 1, backgroundColor: theme.border, marginVertical: 4 }} />
+    {selected === 'budgets' || selected === 'savings' ? <ContextualTip key={selected} id={selected === 'budgets' ? 'budgets' : 'goals'} used={selected === 'budgets' ? (budgets ?? []).length > 0 : (goals ?? []).length > 0} /> : null}
     {selected === 'budgets' ? <BudgetOverview reportingMonth={month} onDraggingChange={setDraggingBudget} /> : null}
     {selected === 'savings' ? <SavingsOverview reportingMonth={month} /> : null}
     {selected === 'income' ? <ScheduledIncomeOverview /> : null}

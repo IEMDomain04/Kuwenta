@@ -56,7 +56,7 @@ function notificationHarness(existingStore = new Map(), expoGo = false) {
   const scheduled = new Map();
   const delivered = [];
   const scheduledCalls = [];
-  let allowed = true;
+  let allowed = true, canAskAgain = true, settingsOpened = 0;
   let requests = 0;
   let tapListener;
   const native = {
@@ -65,7 +65,7 @@ function notificationHarness(existingStore = new Map(), expoGo = false) {
     clearLastNotificationResponseAsync: async () => {},
     addNotificationResponseReceivedListener: listener => { tapListener = listener; return { remove() { tapListener = undefined; } }; },
     setNotificationChannelAsync: async () => {},
-    getPermissionsAsync: async () => ({ granted: allowed }),
+    getPermissionsAsync: async () => ({ granted: allowed, canAskAgain }),
     requestPermissionsAsync: async () => { requests++; return { granted: allowed }; },
     getAllScheduledNotificationsAsync: async () => [...scheduled.values()],
     cancelScheduledNotificationAsync: async id => { scheduled.delete(id); },
@@ -87,7 +87,8 @@ function notificationHarness(existingStore = new Map(), expoGo = false) {
   }, require(name) {
     if (name === 'expo-notifications') { if (expoGo) throw new Error('Push module loaded in Expo Go'); return native; }
     if (name === 'expo-constants') return { __esModule: true, default: { executionEnvironment: expoGo ? 'storeClient' : 'standalone' }, ExecutionEnvironment: { StoreClient: 'storeClient' } };
-    if (name === 'react-native') return { Platform: { OS: 'android' } };
+    if (name === 'react-native') return { Platform: { OS: 'android' }, Linking: { openSettings: async () => { settingsOpened++; } } };
+    if (name === '../domain/guidance') { const child = { ...sandbox, exports: {} }; vm.runInNewContext(fs.readFileSync('.expo/finance-tests/domain/guidance.js','utf8'), child); return child.exports; }
     if (name === 'expo-sqlite/localStorage/install') return {};
     if (name === './notification-plan') return { reminderPlan, budgetAlertPlan };
     if (name === '../domain/budget-periods') return require('../../.expo/finance-tests/domain/budget-periods.js');
@@ -95,7 +96,7 @@ function notificationHarness(existingStore = new Map(), expoGo = false) {
     throw new Error('Unexpected dependency: ' + name);
   } };
   vm.runInNewContext(source, sandbox);
-  return { tap: data => tapListener({ notification: { request: { content: { data } } } }), api: sandbox.exports, store: existingStore, scheduled, delivered, scheduledCalls, deny: () => { allowed = false; }, requestCount: () => requests };
+  return { tap: data => tapListener({ notification: { request: { content: { data } } } }), api: sandbox.exports, store: existingStore, scheduled, delivered, scheduledCalls, deny: () => { allowed = false; }, block: () => { allowed = false; canAskAgain = false; }, settingsOpened: () => settingsOpened, requestCount: () => requests };
 }
 test('notification bridge cancels logged-day reminders, avoids duplicates, and respects disabling', async () => {
   const h = notificationHarness();
@@ -214,4 +215,29 @@ test('budget notification taps open their period and discard malformed scope dat
  h.tap({screen:'budgets',scope:'weekly:not-a-date'});
  assert.deepEqual(taps,[['budgets','weekly:2026-10-12'],['budgets','daily:2026-10-13'],['budgets',undefined]]);
  stop();
+});
+
+
+test('schedule reminder offer explains first, respects dismissal, and handles permanent OS denial',async()=>{
+ const h=notificationHarness();let prompt,done=0;
+ const confirmation={alert:(title,message,buttons)=>{prompt={title,message,buttons};}};
+ await h.api.offerScheduleReminders(confirmation,()=>done++,assert.fail);
+ assert.match(prompt.message,/schedule is already saved/);assert.equal(h.requestCount(),0);
+ prompt.buttons[0].onPress();assert.equal(done,1);
+ prompt=null;await h.api.offerScheduleReminders(confirmation,()=>done++,assert.fail);assert.equal(prompt,null);
+ const blocked=notificationHarness();blocked.block();
+ await blocked.api.offerScheduleReminders(confirmation,()=>done++,assert.fail);
+ assert.equal(prompt.buttons[1].text,'Open phone settings');
+ prompt.buttons[1].onPress();await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(blocked.settingsOpened(),1);assert.equal(blocked.requestCount(),0);
+});
+
+test('granting the schedule reminder offer enables reminders; declining OS permission preserves records and avoids repeated offers',async()=>{
+ for(const denied of [false,true]){
+  const h=notificationHarness();if(denied)h.deny();let buttons,done=false;const errors=[];
+  await h.api.offerScheduleReminders({alert:(_title,_message,value)=>{buttons=value;}},()=>{done=true;},message=>errors.push(message));
+  buttons[1].onPress();await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(done,true);assert.equal(h.api.getNotificationSettings().enabled,!denied);assert.equal(errors.length,denied?1:0);
+  let repeat=false;await h.api.offerScheduleReminders({alert:()=>{repeat=true;}},()=>{},assert.fail);assert.equal(repeat,false);
+ }
 });
