@@ -1,5 +1,5 @@
 import { philippineDateTime } from '../domain/dates';
-import { budgetPeriodKey } from '../domain/budget-periods';
+import { activeBudgetScopes } from '../domain/budget-periods';
 import { budgetReport } from '../domain/budgets';
 import type { Budget, Transaction } from '../domain/types';
 
@@ -29,8 +29,8 @@ export function reminderPlan(now: Date, transactions: readonly Transaction[]) {
 }
 
 export function budgetAlertPlan(budgets: readonly Budget[], transactions: readonly Transaction[], month: string, date = philippineDateTime().transactionDate) {
-  const keys = date.slice(0, 7) === month ? [month, budgetPeriodKey('daily', date), budgetPeriodKey('weekly', date)] : [month];
-  return keys.flatMap(key => budgetReport(budgets, transactions, key).rows).filter(row => row.progress >= 0.8).map(row => ({
+  const keys = date.slice(0, 7) === month ? activeBudgetScopes(budgets, date) : [month];
+  return keys.flatMap(key => budgetReport(budgets, transactions.filter(row => row.transactionDate <= date), key).rows).filter(row => row.progress >= 0.8).map(row => ({
     key: row.month + ':' + row.category,
     scope: row.month,
     level: row.spent > row.limitAmount ? 2 : 1,

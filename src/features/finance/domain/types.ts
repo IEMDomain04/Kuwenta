@@ -68,7 +68,7 @@ export type SavingsGoal = {
   updatedAt: string;
 };
 
-/** month is a stable period key: YYYY-MM, daily:YYYY-MM-DD, or weekly:Monday date. */
+/** month is a stable period key: YYYY-MM, daily:YYYY-MM-DD, weekly:Monday date, or custom:start:end (ISO dates). */
 export type Budget = { month: string; category: string; limitAmount: number; repeat?: boolean };
 
 

@@ -21,6 +21,7 @@ export async function listBudgets(db: FinanceDatabase): Promise<Budget[]> {
 }
 export async function saveBudget(db: FinanceDatabase, budget: Budget, creating: boolean, original?: Pick<Budget, 'month' | 'category'>): Promise<void> {
   validateBudget(budget);
+  if (budgetPeriodRange(budget.month).period === 'custom') budget = { ...budget, repeat: false };
   const today = philippineDateTime().transactionDate;
   if (original) validateBudget({ ...original, limitAmount: 1 });
   await db.withExclusiveTransactionAsync(async (transaction) => {

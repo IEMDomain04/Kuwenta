@@ -6,7 +6,7 @@ export function latestBudgetSources(budgets: readonly Budget[], today: string): 
   budgetPeriodKey('daily', today);
   const latest = new Map<string, Budget>();
   const dated = budgets.map(budget => ({ budget, range: budgetPeriodRange(budget.month) }))
-    .filter(({ range }) => range.start <= today).sort((a,b) => b.range.start.localeCompare(a.range.start));
+    .filter(({ range }) => range.period !== 'custom' && range.start <= today).sort((a,b) => b.range.start.localeCompare(a.range.start));
   for (const { budget, range } of dated) {
     const key = range.period + ':' + budget.category;
     if (!latest.has(key)) latest.set(key, budget);

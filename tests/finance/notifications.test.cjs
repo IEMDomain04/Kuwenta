@@ -241,3 +241,16 @@ test('granting the schedule reminder offer enables reminders; declining OS permi
   let repeat=false;await h.api.offerScheduleReminders({alert:()=>{repeat=true;}},()=>{},assert.fail);assert.equal(repeat,false);
  }
 });
+
+
+test('custom-budget alert ledger retains its scope and sends each threshold only once',async()=>{
+ const h=notificationHarness();await h.api.saveNotificationSettings({enabled:true,daily:false,budgets:true});
+ const budgets=[{month:'custom:2026-10-10:2026-10-20',category:'Food',limitAmount:10000,repeat:false}];
+ await h.api.syncNotifications(budgets,[],true);
+ await h.api.syncNotifications(budgets,[expense(9000)]);
+ await h.api.syncNotifications(budgets,[expense(9000)]);
+ assert.equal(h.delivered.length,1);
+ await h.api.syncNotifications(budgets,[expense(11000)]);await h.api.syncNotifications(budgets,[expense(11000)]);
+ assert.equal(h.delivered.length,2);
+ assert.equal(h.delivered[0].content.data.scope,budgets[0].month);
+});

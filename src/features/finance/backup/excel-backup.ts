@@ -141,7 +141,7 @@ export function parseExcelBackup(bytes: Uint8Array): FinanceBackup {
   const expected = [...activeTables.map(table => table.name), 'Kuwenta'];
   if (workbook.SheetNames.length !== expected.length || expected.some(name => !workbook.Sheets[name])) throw new Error('Choose an Excel backup exported by Kuwenta, with all backup sheets.');
   const result: Record<string, unknown> = { format: 'kuwenta-finance', version: info.backupVersion, currency: info.currency, timezone: info.timezone, exportedAt: info.exportedAt };
-  if (info.backupVersion === 18) {
+  if (typeof info.backupVersion === 'number' && info.backupVersion >= 18) {
     if (cell(metadata, 7, 0) !== 'preferences' || typeof cell(metadata, 7, 1) !== 'string') throw new Error('Missing backup preferences.');
     result.preferences = JSON.parse(cell(metadata, 7, 1) as string);
   }

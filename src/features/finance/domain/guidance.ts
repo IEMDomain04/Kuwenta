@@ -1,6 +1,6 @@
 export const TIP_COPY = {
   transfer: 'Move money between your accounts without counting it as income or spending. An external source or destination changes just one account.',
-  budgets: 'A budget is a spending limit, not money removed from your account. Choose all spending or a category, then a daily, weekly, or monthly limit.',
+  budgets: 'A budget is a spending limit, not money removed from your account. Choose all spending or a category, then a daily, weekly, monthly, or custom date limit.',
   goals: 'Link a savings account to a goal to track its balance against your target. Adding money uses a transfer.',
   quick: 'Type what happened, such as "Meals 120 from Cash". Review the amount, category, and account before saving.',
 } as const;

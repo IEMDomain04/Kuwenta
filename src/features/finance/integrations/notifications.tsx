@@ -1,5 +1,5 @@
 import { loadGuidance, saveGuidance } from '../domain/guidance';
-import { budgetPeriodKey, isBudgetPeriodKey } from '../domain/budget-periods';
+import { activeBudgetScopes, isBudgetPeriodKey } from '../domain/budget-periods';
 import 'expo-sqlite/localStorage/install';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import type { NotificationResponse } from 'expo-notifications';
@@ -88,7 +88,7 @@ export function syncNotifications(budgets: readonly Budget[], transactions: read
     if (baseline) seen = {};
     const initialize = baseline || localStorage.getItem(key + '.seen') === null || localStorage.getItem(key + '.baseline') === '1';
     // Keep all active-period entries, including temporarily lowered budgets, to avoid repeat alerts.
-    const activeKeys = [month, budgetPeriodKey('daily', date), budgetPeriodKey('weekly', date)];
+    const activeKeys = activeBudgetScopes(budgets, date);
     seen = Object.fromEntries(Object.entries(seen).filter(([entry]) => activeKeys.some(scope => entry.startsWith(scope + ':'))));
     for (const alert of alerts) {
       if (allowed && settings.budgets && !initialize && alert.level > (seen[alert.key] || 0)) {

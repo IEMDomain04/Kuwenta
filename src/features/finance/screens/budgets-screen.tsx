@@ -1,3 +1,4 @@
+import { TransactionDateTime } from '../components/transactions/transaction-date-time';
 import { ContextualTip } from '../components/shared/contextual-tip';
 import { ThemedText } from "@/components/themed-text";
 import { useAmountVisibility } from "@/hooks/amount-visibility";
@@ -39,6 +40,7 @@ import {
   budgetPeriodLabel,
   budgetPeriodRange,
   isBudgetPeriodKey,
+  budgetPeriodState,
   type BudgetPeriod,
 } from "../domain/budget-periods";
 import {
@@ -88,7 +90,7 @@ export default function BudgetsScreen() {
     params.history === "1" ||
       Boolean(initialScope && budgetPeriodRange(initialScope).end < today),
   );
-  const month = budgetPeriodKey(period === "all" ? "daily" : period, today);
+  const month = period === "custom" && initialScope && budgetPeriodRange(initialScope).period === "custom" ? initialScope : budgetPeriodKey(period === "all" ? "daily" : period, today);
   const groups = useMemo(() => {
     const groups = budgetGroups(
       budgets,
@@ -112,6 +114,8 @@ export default function BudgetsScreen() {
     amount: string;
     creating: boolean;
     month: string;
+    customStart?: string;
+    customEnd?: string;
     original?: Budget;
   } | null>(null);
   const [categoryOpen, setCategoryOpen] = useState(false);
@@ -172,7 +176,7 @@ export default function BudgetsScreen() {
   }, [params.add, params.category, initialScope]);
   useEffect(() => {
     setEditor((current) =>
-      current?.creating
+      current?.creating && budgetPeriodRange(current.month).period !== "custom"
         ? {
             ...current,
             month: budgetPeriodKey(
@@ -233,12 +237,16 @@ export default function BudgetsScreen() {
   function save() {
     if (!editor || locked || pending.current || rejected) return;
     let budget: Budget;
+    const invalidDates = budgetPeriodRange(editor.month).period === 'custom' && (editor.customEnd ?? budgetPeriodRange(editor.month).end) < (editor.customStart ?? budgetPeriodRange(editor.month).start);
     try {
       budget = {
-        month: editor.month,
+        month: budgetPeriodRange(editor.month).period === 'custom'
+          ? budgetPeriodKey('custom', editor.customStart ?? budgetPeriodRange(editor.month).start, editor.customEnd ?? budgetPeriodRange(editor.month).end)
+          : editor.month,
         category: editor.category,
         limitAmount: parseMoney(editor.amount.replace(/,/g, "")),
       };
+      if (budgetPeriodRange(budget.month).period === 'custom') budget.repeat = false;
       validateBudget(budget);
       budgetReport(
         [
@@ -253,10 +261,10 @@ export default function BudgetsScreen() {
       );
     } catch (cause) {
       setFieldErrors({
-        amount: cause instanceof Error ? cause.message : "Invalid budget.",
+        [invalidDates ? 'period' : 'amount']: cause instanceof Error ? cause.message : 'Invalid budget.',
       });
       setError(cause instanceof Error ? cause.message : "Invalid budget.");
-      amountInput.current?.focus();
+      if (invalidDates) Keyboard.dismiss(); else amountInput.current?.focus();
       return;
     }
     const creating = editor.creating;
@@ -271,7 +279,7 @@ export default function BudgetsScreen() {
     } else if (original) {
       confirm(
         "Save budget changes?",
-        moved
+        budgetPeriodRange(budget.month).period === 'custom' ? 'Updates this one-time budget. Spending is counted within its selected dates.' : moved
           ? "Moves this budget and its renewal to the selected period. Recorded expenses stay unchanged."
           : "Updates this limit. The latest active limit repeats next period; past spending stays unchanged.",
         () => finance.saveBudget(budget, false, original),
@@ -313,6 +321,7 @@ export default function BudgetsScreen() {
       >
         <BudgetUsage
           row={row}
+          periodState={budgetPeriodState(row.month, today)}
           onHold={onHold}
           available={available}
           totalRemaining={totalRemaining}
@@ -376,7 +385,7 @@ export default function BudgetsScreen() {
                       original.category +
                       " budget for " +
                       budgetPeriodLabel(original.month) +
-                      "? Deleting the latest period also stops its renewal. Your expenses are kept.",
+                      (budgetPeriodRange(original.month).period === 'custom' ? '? This removes the one-time budget. Your expenses are kept.' : '? Deleting the latest period also stops its renewal. Your expenses are kept.'),
                     () =>
                       finance.removeBudget(original.month, original.category),
                     true,
@@ -434,22 +443,17 @@ export default function BudgetsScreen() {
         ) : null}
         {!editor ? (
           <>
-            {groups.map((group) => (
-              <View key={group.scope} style={{ gap: 10 }}>
-                <ThemedText type="smallBold">
-                  {group.period === "daily"
-                    ? "Daily"
-                    : group.period === "weekly"
-                      ? "Weekly"
-                      : "Monthly"}{" "}
-                  | {budgetPeriodLabel(group.scope)}
-                </ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {formatAmount(group.budgetedSpent, true)} spent of{" "}
-                  {formatAmount(group.totalLimit, true)} |{" "}
-                  {formatAmount(Math.abs(group.remaining), true)}{" "}
-                  {group.remaining < 0 ? "over budget" : "remaining"}
-                </ThemedText>
+            {groups.length > 1 && groups.some(group => group.period === 'custom') ? <ThemedText type="small" themeColor="textSecondary">Limits can overlap. Each period is tracked separately.</ThemedText> : null}
+        {groups.map((group) => (
+              <View key={group.scope} style={{ gap: 8 }}>
+                <View style={{ gap: 4 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <ThemedText type="smallBold" style={{ flex: 1, fontSize: 13, lineHeight: 18 }}>{group.period === 'daily' ? 'Daily' : group.period === 'weekly' ? 'Weekly' : group.period === 'custom' ? 'Custom dates' : 'Monthly'}</ThemedText>
+                    {budgetPeriodState(group.scope, today) !== 'Active' ? <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 11 }}>{budgetPeriodState(group.scope, today)}</ThemedText> : null}
+                  </View>
+                  <ThemedText type="small" themeColor="textSecondary">{budgetPeriodLabel(group.scope)}</ThemedText>
+                  {group.rows.length > 1 && !group.rows.some(row => row.category === OVERALL_BUDGET) ? <ThemedText type="small" themeColor="textSecondary">{formatAmount(group.budgetedSpent, true)} spent of {formatAmount(group.totalLimit, true)}</ThemedText> : null}
+                </View>
                 {group.rows
                   .filter((row) => row.category === OVERALL_BUDGET)
                   .map((row) => (
@@ -522,21 +526,8 @@ export default function BudgetsScreen() {
               backgroundColor: theme.backgroundElement,
             }}
           >
-            <ThemedText type="smallBold">
-              {editor.creating ? "Add budget" : "Edit budget"} -{" "}
-              {budgetPeriodLabel(editor.month)}
-            </ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {budgetPeriodRange(editor.month).end < today
-                ? "Past period. Editing it does not change newer limits."
-                : (budgetPeriodRange(editor.month).period === "daily"
-                    ? "Renews every day."
-                    : budgetPeriodRange(editor.month).period === "weekly"
-                      ? "Renews every Monday."
-                      : "Renews on the first day of each month.") +
-                  " Unused allowance does not carry over."}
-            </ThemedText>
-            <ThemedText type="small">Spending covered</ThemedText>
+            <ThemedText type="smallBold" accessibilityRole="header" style={{ fontSize: 18, lineHeight: 24 }}>{editor.creating ? 'Add budget' : 'Edit budget'}</ThemedText>
+            <ThemedText type="smallBold">Spending covered</ThemedText>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Budget category"
@@ -568,7 +559,7 @@ export default function BudgetsScreen() {
                 />
               ) : null}
             </Pressable>
-            <ThemedText type="small">Budget limit (PHP)</ThemedText>
+            <ThemedText type="smallBold">Budget limit (PHP)</ThemedText>
             <FieldError message={fieldErrors.amount} />
             <MoneyField
               ref={amountInput}
@@ -601,7 +592,7 @@ export default function BudgetsScreen() {
                 borderRadius: 12,
               }}
             />
-            <ThemedText type="small">Budget period</ThemedText>
+            <ThemedText type="smallBold">Budget period</ThemedText>
             <BudgetPeriodPicker
               period={budgetPeriodRange(editor.month).period}
               date={budgetPeriodRange(editor.month).start}
@@ -610,6 +601,7 @@ export default function BudgetsScreen() {
                 if (value === "all") return;
                 setEditor({
                   ...editor,
+                  customStart: undefined, customEnd: undefined,
                   month:
                     editor.original &&
                     budgetPeriodRange(editor.original.month).period === value
@@ -619,6 +611,13 @@ export default function BudgetsScreen() {
                 setFieldErrors({});
               }}
             />
+            <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 11, lineHeight: 16 }}>{budgetPeriodRange(editor.month).period === 'custom' ? 'One-time budget. Does not renew.' : budgetPeriodRange(editor.month).end < today ? 'Past period. Recorded spending stays unchanged.' : budgetPeriodRange(editor.month).period === 'daily' ? 'Renews daily.' : budgetPeriodRange(editor.month).period === 'weekly' ? 'Renews every Monday.' : 'Renews monthly.'}</ThemedText>
+            {budgetPeriodRange(editor.month).period === 'custom' ? <View style={{ gap: 8 }}>
+              <TransactionDateTime dateOnly dateLabel="Start date" date={editor.customStart ?? budgetPeriodRange(editor.month).start} time="12:00:00" disabled={locked} onDateChange={value => { setEditor({ ...editor, customStart: value }); setFieldErrors({}); }} onTimeChange={() => {}} />
+              <TransactionDateTime dateOnly dateLabel="End date" date={editor.customEnd ?? budgetPeriodRange(editor.month).end} time="12:00:00" disabled={locked} onDateChange={value => { setEditor({ ...editor, customEnd: value }); setFieldErrors({}); }} onTimeChange={() => {}} />
+              <FieldError message={fieldErrors.period} />
+              <ThemedText type="small" themeColor="textSecondary">Includes spending on both dates.</ThemedText>
+            </View> : null}
             <ActionButton
               primary
               label={working ? "Saving..." : "Save"}

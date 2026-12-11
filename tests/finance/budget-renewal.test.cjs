@@ -79,7 +79,7 @@ test('deleting the active budget stops renewal, including after history deletion
  assert.equal((await listBudgets(db)).find(row=>row.month==='daily:'+yesterday).repeat,false);
  assert.equal((await renewBudgets(db,shift(today,1))).length,2);
  await deleteBudget(db,'daily:'+yesterday,'Meals');
- const backup=parseBackup(await readBackupJson(db));assert.equal(backup.version,15);assert.equal(backup.budgets[0].repeat,false);
+ const backup=parseBackup(await readBackupJson(db));assert.equal(backup.version,18);assert.equal(backup.budgets[0].repeat,false);
  assert.deepEqual(parseExcelBackup(createExcelBackup(backup)),backup);
  const restored=await setup(t);await restoreBackup(restored,parseExcelBackup(createExcelBackup(backup)));
  assert.equal((await renewBudgets(restored,shift(today,1))).length,1);
@@ -136,4 +136,22 @@ test('moving the active budget to weekly stops daily renewal and preserves earli
  assert.equal(rows.find(row=>row.month==='daily:'+old).limitAmount,15000);
  assert.equal(rows.find(row=>row.month===weekly.month).limitAmount,50000);
  assert.equal(budgetRenewals(rows,shift(today,8)).some(row=>row.budget.month.startsWith('weekly:')),true);
+});
+
+
+test('custom budgets save once, edit atomically, preserve history and do not renew',async t=>{
+ const db=await setup(t),today=philippineDateTime().transactionDate;
+ const key='custom:'+today+':'+shift(today,7),next='custom:'+today+':'+shift(today,10);
+ await saveBudget(db,{month:key,category:'Meals',limitAmount:10000},true);
+ assert.equal((await listBudgets(db))[0].repeat,false);
+ await assert.rejects(saveBudget(db,{month:key,category:'Meals',limitAmount:20000},true),/already has/);
+ await createTransaction(db,'custom-expense', {type:'EXPENSE',accountId:'cash',category:'Meals',amount:1000,transactionDate:today,transactionTime:'12:00:00'});
+ await saveBudget(db,{month:next,category:'Meals',limitAmount:12000,repeat:false},false,{month:key,category:'Meals'});
+ assert.equal((await listBudgets(db)).length,1);assert.equal((await listBudgets(db))[0].month,next);
+ assert.equal((await listTransactions(db)).length,1);
+ await renewBudgets(db,shift(today,20));assert.equal((await listBudgets(db)).length,1);
+ const json=parseBackup(await readBackupJson(db));assert.equal(json.version,19);
+ await restoreBackup(db,parseExcelBackup(createExcelBackup(json)));
+ assert.equal((await listBudgets(db))[0].month,next);assert.equal((await listBudgets(db))[0].repeat,false);
+ const history=budgetGroups(await listBudgets(db),await listTransactions(db),'all',shift(today,20),true);assert.equal(history.length,1);assert.equal(history[0].budgetedSpent,1000);
 });

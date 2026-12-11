@@ -1,6 +1,6 @@
 import { monthlyInsights } from './monthly-insights';
 import { insightDetailsCollector, type FinancialInsight } from './insight-details';
-import { budgetPeriodKey, budgetPeriodLabel } from '../domain/budget-periods';
+import { activeBudgetScopes, budgetPeriodKey, budgetPeriodLabel } from '../domain/budget-periods';
 import { incomeCategory, type Account, type Budget, type Debt, type DebtAddition, type DebtPayment, type SavingsGoal, type Transaction } from '../domain/types';
 import { calculateCurrentMoney, calculateAccountSummary, calculateFinanceSummary, calculateGoalProgress } from '../domain/calculations';
 import { debtTotals } from '../domain/debts';
@@ -42,14 +42,14 @@ export function moneyInsights(accounts: readonly Account[], transactions: readon
   const recorded = transactions.filter(row => row.transactionDate <= date);
   const summary = calculateFinanceSummary(accounts, recorded, month);
   const warnings: string[] = [], progress: string[] = [], observations: string[] = [], budgetDetails: string[] = [];
-  const scopes = [budgetPeriodKey('daily', date), budgetPeriodKey('weekly', date), month];
+  const scopes = activeBudgetScopes(budgets, date);
   const limits = scopes.flatMap(scope => budgetReport(budgets, recorded, scope).rows.map(row => ({ row, scope })));
   limits.sort((a,b) => Number(b.row.remaining < 0) - Number(a.row.remaining < 0) || b.row.progress - a.row.progress || a.row.category.localeCompare(b.row.category));
   for (const { row, scope } of limits) {
-    const when = scope === month ? 'this month' : scope.startsWith('daily:') ? 'today' : 'this week';
+    const when = scope === month ? 'this month' : scope.startsWith('daily:') ? 'today' : scope.startsWith('custom:') ? 'for ' + budgetPeriodLabel(scope) : 'this week';
     const subject = row.category === OVERALL_BUDGET ? 'spending limit' : row.category + ' budget';
     if (row.remaining < 0) warnings.push(detail('You spent ' + money(-row.remaining) + ' more than your ' + subject + ' ' + when + '.', { title: money(-row.remaining) + ' over your ' + subject, summary: 'Your spending is above this limit ' + when + '.', icon:'pie-chart-outline', meaning:'Spending above a budget uses money beyond the limit you set. It does not create a separate charge.', calculation:'We compare recorded spending with this budget limit for the dates shown above. A budget does not set money aside.', figures:[{label:'Period',value:budgetPeriodLabel(scope)},{label:'Limit',value:money(row.limitAmount)},{label:'Spent',value:money(row.spent)}], action:{label:'View budget',pathname:'/budgets',params:{scope}} }));
-    else if (row.remaining === 0) warnings.push(detail("You've used your " + money(row.limitAmount) + ' ' + subject + ' for ' + when + '.', { title: 'Your ' + subject + ' is fully used', summary: money(row.limitAmount) + ' spent ' + when + '.', icon:'pie-chart-outline', meaning:'You have used the full budget for this period. Any more spending will go above the limit.', calculation:'Recorded spending for the dates shown above equals this budget limit.', figures:[{label:'Period',value:budgetPeriodLabel(scope)},{label:'Limit',value:money(row.limitAmount)},{label:'Spent',value:money(row.spent)}], action:{label:'View budget',pathname:'/budgets',params:{scope}} }));
+    else if (row.remaining === 0) warnings.push(detail("You've used your " + money(row.limitAmount) + ' ' + subject + ' ' + when + '.', { title: 'Your ' + subject + ' is fully used', summary: money(row.limitAmount) + ' spent ' + when + '.', icon:'pie-chart-outline', meaning:'You have used the full budget for this period. Any more spending will go above the limit.', calculation:'Recorded spending for the dates shown above equals this budget limit.', figures:[{label:'Period',value:budgetPeriodLabel(scope)},{label:'Limit',value:money(row.limitAmount)},{label:'Spent',value:money(row.spent)}], action:{label:'View budget',pathname:'/budgets',params:{scope}} }));
     else if (row.progress >= 0.8) warnings.push(detail("You've spent " + money(row.spent) + ' of your ' + money(row.limitAmount) + ' ' + subject + ' ' + when + '. ' + money(row.remaining) + ' remains.', { title: money(row.remaining) + ' left in your ' + subject, summary: 'You are close to this limit ' + when + '.', icon:'pie-chart-outline', meaning:'This is how much is left under your spending limit. Check your available money too, because a budget does not hold cash separately.', calculation:'We subtract spending recorded for this budget from its limit, using the dates shown above.', figures:[{label:'Period',value:budgetPeriodLabel(scope)},{label:'Limit',value:money(row.limitAmount)},{label:'Spent',value:money(row.spent)},{label:'Left',value:money(row.remaining)}], action:{label:'View budget',pathname:'/budgets',params:{scope}} }));
     else if (row.spent > 0) budgetDetails.push(detail(row.category === OVERALL_BUDGET
       ? "You've spent " + money(row.spent) + ' of your ' + money(row.limitAmount) + ' spending limit ' + when + '.'

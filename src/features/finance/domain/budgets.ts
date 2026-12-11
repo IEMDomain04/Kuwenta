@@ -11,6 +11,7 @@ export const BUDGET_CATEGORIES: readonly string[] = [OVERALL_BUDGET, ...CATEGORI
 export function validateBudget(budget: Budget): void {
   if (budget.repeat !== undefined && typeof budget.repeat !== 'boolean') throw new Error('Invalid budget renewal setting.');
   if (!isBudgetPeriodKey(budget.month)) throw new Error('Choose a valid budget period.');
+  if (budgetPeriodRange(budget.month).period === 'custom' && budget.repeat === true) throw new Error('Custom date budgets are one-time only.');
   if (budget.category !== OVERALL_BUDGET && !(CATEGORIES.EXPENSE as readonly string[]).includes(budget.category) && !LEGACY_EXPENSE_CATEGORIES.includes(budget.category)) throw new Error('Choose an expense category.');
   if (!Number.isSafeInteger(budget.limitAmount) || budget.limitAmount <= 0) throw new Error('Budget limit must be positive integer centavos.');
 }
@@ -77,13 +78,13 @@ export function mergeBudgetOrder(all: readonly string[], visible: readonly strin
 
 /** Separate dated allowances: overlapping periods must never share a grand total. */
 export function budgetGroups(budgets: readonly Budget[], transactions: readonly Transaction[], period: 'all' | import('./budget-periods').BudgetPeriod = 'all', today?: string, includeHistory = false) {
-  const ranks = { daily: 0, weekly: 1, monthly: 2 };
+  const ranks = { daily: 0, weekly: 1, monthly: 2, custom: 3 };
   const byScope = new Map<string, Budget[]>();
   for (const budget of budgets) {
     const rows = byScope.get(budget.month) ?? [];
     rows.push(budget); byScope.set(budget.month, rows);
   }
-  const scopes = [...byScope.keys()].map(scope => ({ scope, ...budgetPeriodRange(scope) })).filter(range => (period === 'all' || range.period === period) && (!today || includeHistory || range.start <= today && range.end >= today));
+  const scopes = [...byScope.keys()].map(scope => ({ scope, ...budgetPeriodRange(scope) })).filter(range => (period === 'all' || range.period === period) && (!today || includeHistory || range.end >= today && (range.start <= today || range.period === 'custom')));
   scopes.sort((a, b) => (today ? Number(!(a.start <= today && a.end >= today)) - Number(!(b.start <= today && b.end >= today)) : 0) || ranks[a.period] - ranks[b.period] || b.start.localeCompare(a.start));
   return scopes.map(range => {
     const report = budgetReport(byScope.get(range.scope)!, transactions, range.scope);

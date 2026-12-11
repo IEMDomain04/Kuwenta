@@ -741,3 +741,28 @@ test('settled debts omit repayment from the dropdown and cancel returns to the s
  const fresh=harness('screens/debt-screen.tsx');
  assert.equal(fresh.render().button('Debt action'),undefined);
 });
+
+
+test('custom budget editor validates end dates and saves a one-time range after the amount',async()=>{
+ const h=harness('screens/budgets-screen.tsx');h.render().button('Add').props.onPress();
+ h.render().input('Budget limit in pesos').props.onValueChange('1500');
+ h.render().find('BudgetPeriodPicker').props.onPeriodChange('custom');
+ const dates=()=>h.render().nodes.filter(node=>node.type==='TransactionDateTime');
+ assert.equal(dates().length,2);assert.equal(dates()[0].props.dateLabel,'Start date');
+ dates()[0].props.onDateChange('2026-10-15');dates()[1].props.onDateChange('2026-10-14');
+ h.render().button('Save').props.onPress();await settle();assert.equal(h.saved.length,0);
+ assert.ok(h.render().nodes.some(node=>node.type==='FieldError'&&node.props.message?.includes('end date')));
+ dates()[1].props.onDateChange('2026-10-20');h.render().button('Save').props.onPress();await settle();
+ assert.equal(h.saved[0][0].month,'custom:2026-10-15:2026-10-20');assert.equal(h.saved[0][0].limitAmount,150000);assert.equal(h.saved[0][0].repeat,false);
+});
+test('editing a custom range keeps both dates, confirms the move, and cancellation preserves the saved budget',async()=>{
+ const original={month:'custom:2026-10-10:2026-10-20',category:'Meals',limitAmount:10000,repeat:false};
+ const h=harness('screens/budgets-screen.tsx',{params:{scope:original.month,category:'Meals'},budgets:[original]});
+ h.render().button('Edit Meals budget').props.onPress();
+ const dates=()=>h.render().nodes.filter(node=>node.type==='TransactionDateTime');
+ assert.equal(dates()[0].props.date,'2026-10-10');assert.equal(dates()[1].props.date,'2026-10-20');
+ dates()[1].props.onDateChange('2026-10-21');h.render().button('Save').props.onPress();
+ assert.equal(h.saved.length,0);h.prompts[0][2].find(button=>button.style==='cancel').onPress();assert.equal(h.saved.length,0);
+ h.render().button('Save').props.onPress();h.prompts[1][2].find(button=>button.text==='Confirm').onPress();await settle();
+ assert.equal(h.saved[0][0].month,'custom:2026-10-10:2026-10-21');assert.equal(h.saved[0][2].month,original.month);
+});
