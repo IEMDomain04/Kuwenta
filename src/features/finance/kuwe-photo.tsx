@@ -2,7 +2,9 @@ import { Image, Platform } from 'react-native';
 import * as FS from 'expo-file-system/legacy';
 import { isKuwePhoto } from './domain/kuwe-appearance';
 
-const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+const MAX_SOURCE_BYTES = 30 * 1024 * 1024;
+const MAX_SAVED_BYTES = 10 * 1024 * 1024;
+const MAX_SAVED_EDGE = 2048;
 
 export function kuwePhotoUri(photo: string | null | undefined): string | undefined {
   if (!isKuwePhoto(photo)) return undefined;
@@ -10,49 +12,74 @@ export function kuwePhotoUri(photo: string | null | undefined): string | undefin
   return FS.documentDirectory ? FS.documentDirectory + 'kuwe-photos/' + photo : undefined;
 }
 
-async function checkDimensions(uri: string) {
-  const { width, height } = await Image.getSize(uri).catch(() => { throw new Error('Choose another photo. This image could not be opened.'); });
-  if (width <= 0 || height <= 0 || !Number.isFinite(width * height) || Math.max(width, height) > 8192 || width * height > 32_000_000) {
-    throw new Error('Choose a smaller photo, up to 8192 pixels per side and 32 megapixels.');
+function checkPhotoDimensions(width: number, height: number) {
+  if (width <= 0 || height <= 0 || !Number.isFinite(width * height) || Math.max(width, height) > 12000 || width * height > 64_000_000) {
+    throw new Error('Choose a smaller photo, up to 12000 pixels per side and 64 megapixels.');
   }
 }
 
-/** Uses only native modules already present in the existing APK. */
+async function checkDimensions(uri: string) {
+  const size = await Image.getSize(uri).catch(() => { throw new Error('Choose another photo. This image could not be opened.'); });
+  checkPhotoDimensions(size.width, size.height);
+  return size;
+}
+
+/** Save an optimized private copy; never modify the gallery original or an existing saved photo. */
 export async function chooseKuwePhoto(): Promise<string | null> {
   if (Platform.OS === 'web') {
     const photo = await chooseBrowserPhoto();
     if (photo) await checkDimensions(photo);
     return photo;
   }
-  const { File, Directory, Paths, FileMode } = await import('expo-file-system');
-  const selected = await File.pickFileAsync({ mimeTypes: ['image/jpeg', 'image/png', 'image/webp'], multipleFiles: false });
+  const { launchImageLibraryAsync } = await import('expo-image-picker');
+  const selected = await launchImageLibraryAsync({
+    mediaTypes: ['images'], allowsEditing: false, allowsMultipleSelection: false,
+    quality: 1, exif: false, base64: false,
+  });
   if (selected.canceled) return null;
-  const source = selected.result;
-  let reportedSize: number | null = null;
-  try { reportedSize = source.size; } catch { /* Verify the private copy if the provider omits metadata. */ }
-  if (reportedSize !== null && reportedSize > MAX_PHOTO_BYTES) throw new Error('Choose a JPG, PNG or WebP photo up to 10 MB.');
-  const folder = new Directory(Paths.document, 'kuwe-photos');
-  folder.create({ intermediates: true, idempotent: true });
-  const { randomUUID } = await import('expo-crypto');
-  const id = randomUUID();
-  const file = new File(folder, 'kuwe-photo-' + id + '.tmp');
+  const asset = selected.assets[0];
+  if (!asset?.uri) throw new Error('Choose another photo. This image could not be opened.');
+  const { File, Directory, Paths } = await import('expo-file-system');
+  let sourceSize = asset.fileSize;
+  if (sourceSize == null) { try { sourceSize = new File(asset.uri).size; } catch { /* Some gallery providers omit size metadata. */ } }
+  if (sourceSize != null && (!Number.isFinite(sourceSize) || sourceSize <= 0 || sourceSize > MAX_SOURCE_BYTES)) {
+    throw new Error('Choose a photo up to 30 MB.');
+  }
+  const { width, height } = asset.width > 0 && asset.height > 0 ? asset : await checkDimensions(asset.uri);
+  checkPhotoDimensions(width, height);
+  const { ImageManipulator, SaveFormat } = await import('expo-image-manipulator');
+  // PNG keeps transparency for PNG/WebP and unknown formats; ordinary photos become JPEG.
+  const opaque = asset.mimeType
+    ? /^image\/(?:jpeg|jpg|heic|heif)$/i.test(asset.mimeType)
+    : /\.(?:jpe?g|heic|heif)$/i.test(asset.fileName ?? asset.uri);
+  const format = opaque ? SaveFormat.JPEG : SaveFormat.PNG;
+  const context = ImageManipulator.manipulate(asset.uri);
+  let rendered: Awaited<ReturnType<typeof context.renderAsync>> | undefined;
+  let optimizedUri: string | undefined;
+  let file: InstanceType<typeof File> | undefined;
   try {
-    await source.copy(file);
-    if (!file.size || file.size > MAX_PHOTO_BYTES) throw new Error('Choose a JPG, PNG or WebP photo up to 10 MB.');
-    const handle = file.open(FileMode.ReadOnly);
-    let header: Uint8Array;
-    try { header = handle.readBytes(12); } finally { handle.close(); }
-    const jpeg = header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff;
-    const png = [137, 80, 78, 71, 13, 10, 26, 10].every((value, index) => header[index] === value);
-    const webp = header[0] === 82 && header[1] === 73 && header[2] === 70 && header[3] === 70 && header[8] === 87 && header[9] === 69 && header[10] === 66 && header[11] === 80;
-    if (!jpeg && !png && !webp) throw new Error('Choose a JPG, PNG or WebP photo.');
-    await checkDimensions(file.uri);
-    const filename = 'kuwe-photo-' + id + (png ? '.png' : webp ? '.webp' : '.jpg');
-    await file.move(new File(folder, filename));
+    if (Math.max(width, height) > MAX_SAVED_EDGE) context.resize(width >= height ? { width: MAX_SAVED_EDGE } : { height: MAX_SAVED_EDGE });
+    rendered = await context.renderAsync();
+    const result = await rendered.saveAsync({ format, compress: opaque ? 0.82 : 1 });
+    optimizedUri = result.uri;
+    const optimized = new File(result.uri);
+    if (!optimized.size || optimized.size > MAX_SAVED_BYTES) throw new Error('Choose a simpler or smaller photo. This image is still too large after resizing.');
+    const folder = new Directory(Paths.document, 'kuwe-photos');
+    folder.create({ intermediates: true, idempotent: true });
+    const { randomUUID } = await import('expo-crypto');
+    const filename = 'kuwe-photo-' + randomUUID() + (opaque ? '.jpg' : '.png');
+    file = new File(folder, filename);
+    await optimized.copy(file);
+    if (!file.size || file.size > MAX_SAVED_BYTES) throw new Error('Choose another photo. This image could not be saved.');
     return filename;
   } catch (error) {
-    try { if (file.exists) file.delete(); } catch { /* Do not replace the original selection or saved photo. */ }
-    throw error;
+    try { if (file?.exists) file.delete(); } catch { /* Keep the source and previous saved photo intact. */ }
+    if (error instanceof Error && error.message.startsWith('Choose ')) throw error;
+    throw new Error('Choose another photo. This image could not be prepared.');
+  } finally {
+    rendered?.release();
+    context.release();
+    if (optimizedUri) await FS.deleteAsync(optimizedUri, { idempotent: true }).catch(() => {});
   }
 }
 

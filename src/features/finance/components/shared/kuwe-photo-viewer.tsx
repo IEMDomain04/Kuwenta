@@ -21,7 +21,7 @@ export function KuwePhotoViewer({ photo, color, onClose, onReplace, onRemove, em
   useEffect(() => { onBusyChange?.(busy); }, [busy, onBusyChange]);
   const owned = useRef<string | null>(null), active = useRef(true), pending = useRef(false);
   const limits = useCallback((scale: number) => ({ x: walletWidth * (scale - 1) / 2, y: walletWidth / 1.6 * (scale - 1) / 2 }), [walletWidth]);
-  const { value, handlers, reset } = useWalletZoom(limits);
+  const { value, handlers, reset, toggleZoom } = useWalletZoom(limits);
   useEffect(() => { active.current = true; return () => { active.current = false; if (owned.current) void removeKuwePhoto(owned.current).catch(() => {}); }; }, []);
   async function replace() {
     if (pending.current) return;
@@ -38,7 +38,7 @@ export function KuwePhotoViewer({ photo, color, onClose, onReplace, onRemove, em
     } catch (cause) {
       const next = owned.current; owned.current = null;
       if (next) await removeKuwePhoto(next).catch(() => {});
-      if (active.current) setError((cause instanceof Error && cause.message.startsWith('Choose ') ? cause.message : 'Could not open this photo. Choose a JPG, PNG or WebP image.') + ' Your previous image is still saved.');
+      if (active.current) setError((cause instanceof Error && cause.message.startsWith('Choose ') ? cause.message : 'Could not open this photo. Try another image from your gallery.') + ' Your previous image is still saved.');
     }
     finally { pending.current = false; if (active.current) setBusy(false); }
   }
@@ -62,7 +62,7 @@ export function KuwePhotoViewer({ photo, color, onClose, onReplace, onRemove, em
           </Pressable>
         </View>
         <View style={{ flex: 1, justifyContent: 'center', gap: 8 }} onLayout={event => setFrame({ width: event.nativeEvent.layout.width, height: event.nativeEvent.layout.height })}>
-        <View collapsable={false} {...handlers} style={{ width: frame.width > 1 ? walletWidth : '100%', maxWidth: '100%', alignSelf: 'center', aspectRatio: 1.6, overflow: 'visible' }}>
+        <View collapsable={false} {...handlers} accessible accessibilityRole="imagebutton" accessibilityLabel="Wallet photo" accessibilityHint="Double-tap to zoom in or out." accessibilityActions={[{ name: 'activate', label: 'Zoom in or out' }]} onAccessibilityAction={event => { if (event.nativeEvent.actionName === 'activate') toggleZoom(); }} style={{ width: frame.width > 1 ? walletWidth : '100%', maxWidth: '100%', alignSelf: 'center', aspectRatio: 1.6, overflow: 'visible' }}>
           <View pointerEvents="none" style={{ width: '100%', height: '100%', transform: [{ translateX: value.x }, { translateY: value.y }, { scale: value.scale }] }}>
           <View style={{ position: 'absolute', width: '109.04%', height: '174.17%', left: '-4.35%', top: '-37.5%' }}>
             <KuweImage color={color} asset={require('../../../../../assets/images/Kuwe/wallet-open-base.png')} style={{ position: 'absolute', width: '100%', height: '100%' }} />
@@ -75,7 +75,7 @@ export function KuwePhotoViewer({ photo, color, onClose, onReplace, onRemove, em
         </View>
         <View style={{ zIndex: 2, gap: 8 }}>
           <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,flexWrap:'wrap'}}>
-            <ThemedText type="small" themeColor="textSecondary" style={{fontSize:10}}>Pinch to zoom, then drag to move.</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary" style={{fontSize:10}}>Double-tap or pinch to zoom. Drag to move.</ThemedText>
             <Pressable accessibilityRole="button" accessibilityLabel="Reset zoom" disabled={busy} onPress={reset} hitSlop={6} style={{minHeight:32,paddingHorizontal:4,justifyContent:'center'}}><ThemedText type="smallBold" themeColor="accent" style={{fontSize:10}}>Reset</ThemedText></Pressable>
           </View>
           {busy ? <View accessibilityRole="progressbar" accessibilityLabel="Updating photo" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}><ActivityIndicator size="small" color={theme.accent} /><ThemedText type="small" themeColor="textSecondary">Updating photo...</ThemedText></View> : null}

@@ -139,3 +139,22 @@ test('attached photos keep all selected poses and remain pressable, with privacy
  }
  assert.equal(opened,8);
 });
+
+
+test('double-tap toggles wallet zoom without treating drags or pinches as taps',()=>{
+ const h=stateHarness('src/features/finance/components/shared/use-wallet-zoom.tsx',name=>{throw Error(name);});
+ const render=()=>h.render('useWalletZoom',scale=>({x:100*(scale-1),y:50*(scale-1)}));
+ const event=points=>({nativeEvent:{touches:points.map(([pageX,pageY])=>({pageX,pageY}))}});
+ const handlers=render().handlers;
+ const tap=(x=50,y=50)=>{handlers.onPanResponderGrant(event([[x,y]]));handlers.onPanResponderStart(event([[x,y]]));handlers.onPanResponderEnd(event([]));handlers.onPanResponderRelease();};
+ tap();assert.equal(render().value.scale,1);tap();assert.equal(render().value.scale,2);
+ tap();tap();assert.equal(render().value.scale,1);
+ handlers.onPanResponderGrant(event([[50,50]]));handlers.onPanResponderMove(event([[80,50]]));handlers.onPanResponderRelease();
+ tap(80,50);assert.equal(render().value.scale,1,'a drag cannot act as the first tap');
+ render().reset();
+ handlers.onPanResponderGrant(event([[0,0],[100,0]]));handlers.onPanResponderStart(event([[0,0],[100,0]]));handlers.onPanResponderMove(event([[0,0],[200,0]]));handlers.onPanResponderRelease();
+ assert.equal(render().value.scale,2);tap();assert.equal(render().value.scale,2,'a pinch cannot act as the first tap');
+ tap();assert.equal(render().value.scale,1);
+ tap(0,0);tap(100,100);assert.equal(render().value.scale,1,'separate taps at distant positions do not zoom');
+ handlers.onPanResponderTerminate();tap();assert.equal(render().value.scale,1);
+});
