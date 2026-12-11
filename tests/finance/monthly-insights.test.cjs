@@ -83,3 +83,18 @@ test('income comparisons show increases only and omit lower equal or missing inc
   assert.equal(raised[0].action.params.type,'INCOME');
  }
 });
+
+
+test('comparison colors distinguish lower spending, higher spending and unchanged totals',()=>{
+ const {insightAccent}=require('../../.expo/finance-tests/reporting/insight-details.js');
+ for(const [amount,color,icon] of [[3000,'income','trending-down-outline'],[7000,'warning','trending-up-outline'],[5000,'textSecondary','bar-chart-outline']]){
+  const insight=monthlyInsights([cash],[expense('now','2026-11-10',amount),expense('before','2026-10-10',5000)],now)[0];
+  assert.equal(insightAccent(insight),color);
+  assert.equal(insight.icon,icon);
+ }
+ const missing=monthlyInsights([cash],[expense('now','2026-11-10',3000)],now)[0];
+ assert.equal(insightAccent(missing),'textSecondary');
+ const raised=monthlyInsights([cash],[income('now','2026-11-10',7000),income('before','2026-10-10',5000)],now)[0];
+ assert.equal(insightAccent(raised),'income');
+ assert.equal(raised.icon,'trending-up-outline');
+});

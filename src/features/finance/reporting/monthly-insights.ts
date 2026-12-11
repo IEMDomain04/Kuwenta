@@ -34,7 +34,7 @@ export function monthlyInsights(accounts: readonly Account[], transactions: read
     const action = { label: spending ? 'Review expenses' : 'Review income', pathname: '/(tabs)/transactions' as const, month, params: { type } };
     if (!hasCurrent || !hasPrior) {
       const message = 'Not enough recorded ' + subject + ' to compare ' + readableReportingMonth(month) + ' with ' + readableReportingMonth(previous) + '.';
-      result.push({ message, title: 'More records needed to compare ' + subject, summary: message, icon: 'bulb-outline',
+      result.push({ message, title: 'More records needed to compare ' + subject, summary: message, icon: 'bulb-outline', accent: 'textSecondary',
         meaning: 'One of these periods has no recorded ' + (spending ? 'expenses' : 'income') + '. This does not mean no money was spent or received.',
         calculation: 'A comparison needs recorded ' + subject + ' in both periods. We do not treat missing records as zero.',
         figures: [{ label: label(month), value: hasCurrent ? money(spending ? currentTotals.monthlyExpenses : currentTotals.monthlyIncome) : 'No records' },
@@ -67,6 +67,7 @@ export function monthlyInsights(accounts: readonly Account[], transactions: read
       }
     }
     result.push({ message, title: difference ? money(Math.abs(difference)) + ' ' + direction + (spending ? ' spent' : ' income') : 'Recorded ' + subject + ' stayed the same',
+      accent: !difference ? 'textSecondary' : spending && difference > 0 ? 'warning' : 'income',
       summary: completed ? 'Compared with the previous full month.' : 'Compared with the same number of days last month.',
       icon: difference > 0 ? 'trending-up-outline' : difference < 0 ? 'trending-down-outline' : 'bar-chart-outline', meaning,
       calculation: (completed ? 'We compare complete calendar months, which can have different numbers of days. ' : 'We compare the same number of days, limited by the shorter month. ') + (spending ? 'Only recorded expenses count, including fees. Transfers and debt repayments are excluded.' : 'Only recorded income counts. Transfers, borrowed money and balance corrections are excluded.') + ' Missing records can affect these totals.',

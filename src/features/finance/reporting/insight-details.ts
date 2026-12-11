@@ -9,6 +9,7 @@ export type FinancialInsight = {
   title: string;
   summary: string;
   icon: 'wallet-outline' | 'pie-chart-outline' | 'flag-outline' | 'swap-horizontal-outline' | 'trending-up-outline' | 'trending-down-outline' | 'people-outline' | 'cash-outline' | 'receipt-outline' | 'create-outline' | 'archive-outline' | 'bar-chart-outline' | 'alert-circle-outline' | 'bulb-outline';
+  accent?: 'income' | 'warning' | 'textSecondary';
   calculation: string;
   meaning?: string;
   figures?: { label: string; value: string }[];
@@ -42,8 +43,9 @@ export const unavailableInsight: FinancialInsight = {
 };
 
 
-/** Color follows the subject, not whether a trend points up or down. */
-export function insightAccent(insight: FinancialInsight): 'income' | 'expense' | 'expectedIncome' | 'paymentsDue' | 'transfer' | 'savings' | 'budget' | 'error' | 'accentPressed' | 'textSecondary' {
+/** Use an explicit comparison color when supplied; otherwise follow the subject. */
+export function insightAccent(insight: FinancialInsight): 'income' | 'expense' | 'expectedIncome' | 'paymentsDue' | 'transfer' | 'savings' | 'budget' | 'error' | 'accentPressed' | 'textSecondary' | 'warning' {
+  if (insight.accent) return insight.accent;
   if (insight.icon === 'alert-circle-outline') return 'error';
   const action = insight.action;
   const section = action?.params?.section;

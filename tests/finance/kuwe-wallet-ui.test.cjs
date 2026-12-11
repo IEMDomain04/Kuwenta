@@ -32,6 +32,7 @@ test('covered-eyes Kuwe keeps the cropped photo and its viewing control visible'
  let all=nodes(h.render('KuwePhotoWallet',props));
  assert.equal(all.find(node=>node.type==='Kuwe').props.expression,'covering-eyes');
  assert.equal(all.find(node=>node.type==='Crop').props.crop.zoom,2);
+ assert.ok(all.findIndex(node=>node.type==='Kuwe')<all.findIndex(node=>node.type==='Crop'),'photo is in front of the wallet flap');
  assert.ok(all.some(node=>node.props.children==='Press to view'));
  all.find(node=>node.props.accessibilityLabel==="Open Kuwe's photo").props.onPress({stopPropagation(){stopped++;}});
  assert.equal(opened,1);assert.equal(stopped,1);
