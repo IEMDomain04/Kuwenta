@@ -4,16 +4,20 @@
     "slug": "Kuwenta",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/kuwenta-app-icon.png",
+    "icon": "./assets/images/kuwe-app-icon.png",
     "scheme": "kuwenta",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/images/kuwenta-app-icon.png"
+      "icon": "./assets/images/kuwe-app-icon.png"
     },
     "android": {
       "predictiveBackGestureEnabled": false,
       "package": "com.iemdomain04.Kuwenta",
-      "icon": "./assets/images/kuwenta-app-icon.png",
+      "icon": "./assets/images/kuwe-app-icon.png",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/kuwe-adaptive-foreground.png",
+        "backgroundColor": "#EAF1DF"
+      },
       "softwareKeyboardLayoutMode": "resize",
       "allowBackup": false,
       "runtimeVersion": {
@@ -22,7 +26,7 @@
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/kuwenta-app-icon.png"
+      "favicon": "./assets/images/kuwe-app-icon.png"
     },
     "plugins": [
       "expo-router",
@@ -33,7 +37,7 @@
           "dark": {
             "backgroundColor": "#0C1711"
           },
-          "image": "./assets/images/kuwenta-app-icon.png",
+          "image": "./assets/images/kuwe-app-icon.png",
           "imageWidth": 76
         }
       ],

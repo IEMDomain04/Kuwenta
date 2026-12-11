@@ -22,6 +22,7 @@ function stateHarness(file,extra){let cursor=0;const slots=[];const jsx=(type,pr
 test('covered-eyes Kuwe keeps the cropped photo and its viewing control visible',()=>{
  let opened=0,stopped=0;
  const h=stateHarness('src/features/finance/components/shared/kuwe-photo-wallet.tsx',name=>{
+  if(name.endsWith('.png'))return name;
   if(name==='./kuwe-press')return{KuwePress:'Press'};
   if(name==='./kuwe-image')return{KuweImage:'Kuwe'};
   if(name==='./kuwe-cropped-photo')return{KuweCroppedPhoto:'Crop'};
@@ -32,7 +33,8 @@ test('covered-eyes Kuwe keeps the cropped photo and its viewing control visible'
  let all=nodes(h.render('KuwePhotoWallet',props));
  assert.equal(all.find(node=>node.type==='Kuwe').props.expression,'covering-eyes');
  assert.equal(all.find(node=>node.type==='Crop').props.crop.zoom,2);
- assert.ok(all.findIndex(node=>node.type==='Kuwe')<all.findIndex(node=>node.type==='Crop'),'photo is in front of the wallet flap');
+ assert.ok(all.findIndex(node=>node.type==='Kuwe')<all.findIndex(node=>node.type==='Crop'),'rear flap stays behind the photo');
+ assert.ok(all.findIndex(node=>node.type==='Kuwe'&&node.props.asset?.endsWith('-front.png'))>all.findIndex(node=>node.type==='Crop'),'front pocket covers the lower photo');
  assert.ok(all.some(node=>node.props.children==='Press to view'));
  all.find(node=>node.props.accessibilityLabel==="Open Kuwe's photo").props.onPress({stopPropagation(){stopped++;}});
  assert.equal(opened,1);assert.equal(stopped,1);
@@ -106,22 +108,34 @@ test('wallet viewer has no clipping panel and replaces an image without a crop s
 test('attached photos keep all selected poses and remain pressable, with privacy taking priority',()=>{
  let opened=0;
  const h=stateHarness('src/features/finance/components/shared/kuwe-photo-wallet.tsx',name=>{
+  if(name.endsWith('.png'))return name;
   if(name==='./kuwe-press')return{KuwePress:'Press'};
   if(name==='./kuwe-image')return{KuweImage:'Kuwe'};
   if(name==='./kuwe-cropped-photo')return{KuweCroppedPhoto:'Photo'};
   if(name==='../../kuwe-photo')return{kuwePhotoUri:photo=>'file:///'+photo};
   throw Error(name);
  });
- for(const expression of ['celebrating','coin-wink','waving','thinking','holding-coin']){
+ for(const expression of ['friendly','encouraging','concerned','celebrating','coin-wink','waving','thinking','holding-coin']){
   const props={photo:'kuwe-photo-test.jpg',expression,onPhotoPress:()=>opened++};
   const all=nodes(h.render('KuwePhotoWallet',props));
   assert.equal(all.find(node=>node.type==='Kuwe').props.expression,expression);
-  assert.equal(all.find(node=>node.type==='Kuwe').props.asset,undefined);
+  const layers=all.filter(node=>node.type==='Kuwe');
+  assert.equal(layers.length,2);
+  assert.ok(layers[0].props.asset.includes('/layers/rear-'));
+  assert.ok(layers[1].props.asset.endsWith('-front.png'));
+  assert.equal(layers[1].props.color,layers[0].props.color);
+  assert.equal(layers[1].props.expression,expression);
+  assert.equal(layers[1].props.pocketClip,undefined);
+  assert.ok(all.findIndex(node=>node.type==='Kuwe'&&node.props.asset?.endsWith('-front.png'))>all.findIndex(node=>node.type==='Photo'));
   assert.ok(all.some(node=>node.type==='Photo'));
   all.find(node=>node.props.accessibilityLabel==="Open Kuwe's photo").props.onPress({stopPropagation(){}});
   const hidden=nodes(h.render('KuwePhotoWallet',{...props,hidden:true}));
   assert.equal(hidden.find(node=>node.type==='Kuwe').props.expression,'covering-eyes');
   assert.ok(hidden.some(node=>node.type==='Photo'));
+  assert.ok(hidden.some(node=>node.type==='Kuwe'&&node.props.asset?.endsWith('/covering-eyes-front.png')));
+  const empty=nodes(h.render('KuwePhotoWallet',{...props,photo:null}));
+  assert.equal(empty.filter(node=>node.type==='Kuwe').length,1);
+  assert.equal(empty.find(node=>node.type==='Kuwe').props.asset,undefined);
  }
- assert.equal(opened,5);
+ assert.equal(opened,8);
 });

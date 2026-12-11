@@ -30,7 +30,8 @@ export function KuweImage({ expression = 'friendly', color: previewColor, style,
   </View>;
   return <View accessible={false} pointerEvents="none" style={style}>
     <Svg style={{position:'absolute',inset:0}} accessible={false} width="100%" height="100%" viewBox="0 0 256 256">
-      <Defs><Filter id={filterId} x="0%" y="0%" width="100%" height="100%">
+      <Defs>
+        <Filter id={filterId} x="0%" y="0%" width="100%" height="100%">
         {outline ? <FeColorMatrix in="SourceGraphic" values={kuweOutlineMatrix(theme.textSecondary)} /> : <>
         <FeColorMatrix in="SourceGraphic" values={KUWE_COLOR_MASK} result="walletColor" />
         <FeColorMatrix in="SourceGraphic" values={KUWE_LIGHT_MASK} result="walletLight" />
@@ -40,7 +41,7 @@ export function KuweImage({ expression = 'friendly', color: previewColor, style,
         <FeComposite in="colored" in2="SourceGraphic" operator="over" />
         </>}
       </Filter></Defs>
-      <SvgImage href={source} x="0" y="0" width="256" height="256" preserveAspectRatio="xMidYMid meet" filter={'url(#'+filterId+')'} />
+      <SvgImage href={source} x="0" y="0" width="256" height="256" preserveAspectRatio="xMidYMid meet" filter={outline || color !== 'blue' ? 'url(#'+filterId+')' : undefined} />
     </Svg>
   </View>;
 }
