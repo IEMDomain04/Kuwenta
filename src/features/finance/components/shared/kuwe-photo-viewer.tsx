@@ -1,3 +1,5 @@
+import { KuweImage } from './kuwe-image';
+import type { KuweColor } from '../../domain/kuwe-appearance';
 import { useWalletZoom } from './use-wallet-zoom';
 import { DEFAULT_PHOTO_CROP, type PhotoCrop } from '../../domain/kuwe-photo-layout';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -10,7 +12,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { chooseKuwePhoto, removeKuwePhoto, kuwePhotoUri } from '../../kuwe-photo';
 import { ActionButton } from './ui';
 
-export function KuwePhotoViewer({ photo, onClose, onReplace, onRemove, embedded = false, onBusyChange }: { embedded?: boolean; onBusyChange?: (busy: boolean) => void; photo: string; onClose: () => void; onReplace: (photo: string, crop: PhotoCrop) => void | Promise<void>; onRemove: () => void | Promise<void> }) {
+export function KuwePhotoViewer({ photo, color, onClose, onReplace, onRemove, embedded = false, onBusyChange }: { color?: KuweColor; embedded?: boolean; onBusyChange?: (busy: boolean) => void; photo: string; onClose: () => void; onReplace: (photo: string, crop: PhotoCrop) => void | Promise<void>; onRemove: () => void | Promise<void> }) {
   const theme = useTheme();
   const [failed, setFailed] = useState(false);
   const [frame, setFrame] = useState({ width: 1, height: 1 });
@@ -63,7 +65,7 @@ export function KuwePhotoViewer({ photo, onClose, onReplace, onRemove, embedded 
         <View collapsable={false} {...handlers} style={{ width: frame.width > 1 ? walletWidth : '100%', maxWidth: '100%', alignSelf: 'center', aspectRatio: 1.6, overflow: 'visible' }}>
           <View pointerEvents="none" style={{ width: '100%', height: '100%', transform: [{ translateX: value.x }, { translateY: value.y }, { scale: value.scale }] }}>
           <View style={{ position: 'absolute', width: '109.04%', height: '174.17%', left: '-4.35%', top: '-37.5%' }}>
-            <Image accessible={false} source={require('../../../../../assets/images/Kuwe/wallet-open-base.png')} contentFit="contain" style={{ position: 'absolute', width: '100%', height: '100%' }} />
+            <KuweImage color={color} asset={require('../../../../../assets/images/Kuwe/wallet-open-base.png')} style={{ position: 'absolute', width: '100%', height: '100%' }} />
             <View style={{ position: 'absolute', left: '14%', top: '36%', width: '32%', height: '31%', borderRadius: 8, backgroundColor: '#FFF3DC', overflow: 'hidden' }}>
               <Image accessibilityLabel="Your saved photo" source={failed || !uri ? require('../../../../../assets/images/Kuwe/wallet-open-photo-placeholder.png') : { uri }} contentFit="contain" onError={() => setFailed(true)} style={{ width: '100%', height: '100%' }} />
             </View>

@@ -259,3 +259,13 @@ test('Home keeps the optional guide after quick actions and avoids a duplicate e
  assert.ok(!view.nodes.some(node=>node.props.testID==='home-recent-activity'));
  assert.ok(view.nodes.findIndex(node=>node.props.accessibilityLabel==='Transfer')<view.nodes.findIndex(node=>node.type==='GettingStartedCard'));
 });
+
+
+test('Home actions use expense/income on the left and Quick Entry/Transfer on the right',()=>{
+ const h=harness('screens/home-screen.tsx');const view=h.render();
+ const actions=view.nodes.filter(node=>node.type==='Pressable'&&['Add expense','Add income','Quick Entry','Transfer'].includes(node.props.accessibilityLabel));
+ assert.deepEqual(actions.map(node=>node.props.accessibilityLabel),['Add expense','Add income','Quick Entry','Transfer']);
+ const columns=view.nodes.filter(node=>Array.isArray(node.props.children)&&node.props.children.length===2&&node.props.children.every(child=>child?.type==='Pressable'&&actions.includes(child)));
+ assert.equal(columns.length,2);
+ view.button('Quick Entry').props.onPress();assert.equal(h.navigation[0].pathname,'/transaction');assert.equal(h.navigation[0].params.quick,'1');
+});

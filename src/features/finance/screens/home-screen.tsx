@@ -55,7 +55,7 @@ export default function HomeScreen() {
       </KuweEntrance>
       <Pressable accessibilityRole="button" accessibilityLabel="Customize Kuwe" onPress={() => setKuweOpen(true)} style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' }}><ThemedText type="smallBold" themeColor="accent">Customize Kuwe</ThemedText></Pressable>
     </LinearGradient>
-    {photoOpen && photo ? <KuwePhotoViewer photo={photo} onClose={() => setPhotoOpen(false)} onReplace={(next, nextCrop) => {
+    {photoOpen && photo ? <KuwePhotoViewer color={color} photo={photo} onClose={() => setPhotoOpen(false)} onReplace={(next, nextCrop) => {
       saveAppearance(color, next, nextCrop); void removeKuwePhoto(photo).catch(() => {}); showNotice('Photo updated.');
     }} onRemove={() => {
       saveAppearance(color, null); void removeKuwePhoto(photo).catch(() => {}); showNotice('Photo removed.');
@@ -64,13 +64,18 @@ export default function HomeScreen() {
     <View style={styles.overview}>
         <View style={styles.quickActions}>
           {([
+            [
             { label: 'Add expense', icon: 'remove-circle-outline', color: theme.expense, background: theme.expenseSurface, route: { pathname: '/transaction', params: { type: 'EXPENSE' } } },
             { label: 'Add income', icon: 'add-circle-outline', color: theme.income, background: theme.incomeSurface, route: { pathname: '/transaction', params: { type: 'INCOME' } } },
+            ],
+            [
+            { label: 'Quick Entry', icon: 'create-outline', color: theme.secondary, background: theme.infoSurface, route: { pathname: '/transaction', params: { quick: '1' } } },
             { label: 'Transfer', icon: 'swap-horizontal', color: theme.transfer, background: theme.transferSurface, route: '/transfer' },
-          ] as const).map(item => <Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} disabled={busy} accessibilityState={{ disabled: busy }} onPress={() => router.push(item.route)} style={({ pressed }) => [styles.quickAction, { backgroundColor: item.background, opacity: pressed || busy ? 0.5 : 1 }]}>
+            ],
+          ] as const).map((column, index) => <View key={index} style={styles.actionColumn}>{column.map(item => <Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} disabled={busy} accessibilityState={{ disabled: busy }} onPress={() => router.push(item.route)} style={({ pressed }) => [styles.quickAction, { backgroundColor: item.background, opacity: pressed || busy ? 0.5 : 1 }]}>
             <Ionicons accessible={false} name={item.icon} size={24} color={item.color} />
             <ThemedText type="smallBold" style={{ color: item.color, lineHeight: 18, textAlign: 'center', fontSize: 12 }}>{item.label}</ThemedText>
-          </Pressable>)}
+          </Pressable>)}</View>)}
         </View>
 
       <GettingStartedCard />
@@ -112,6 +117,7 @@ const styles = StyleSheet.create({
   sectionTitle: { flex: 1, fontSize: 14, lineHeight: 20 },
   supportingText: { fontSize: 11, lineHeight: 16 },
   activityList: { marginHorizontal: -16 },
+  actionColumn: { flex: 1, gap: 8 },
   quickActions: { flexDirection: 'row', gap: 8 },
   quickAction: { flex: 1, minWidth: 0, minHeight: 72, borderRadius: 16, padding: 8, gap: 4, alignItems: 'center', justifyContent: 'center' },
 });

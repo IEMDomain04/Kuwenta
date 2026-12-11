@@ -22,7 +22,7 @@ export function HomeLoadingSkeleton() {
         <View style={{ height: 44, justifyContent: 'center' }}><SkeletonBlock style={{ width: 112, height: 18 * fontScale }} /></View>
       </LinearGradient>
       <View style={{ gap: 16 }}>
-      <View style={{ flexDirection: 'row', gap: 8 }}>{[0, 1, 2].map(index => <SkeletonBlock key={index} style={{ flex: 1, height: 72, borderRadius: 16 }} />)}</View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>{[0, 1].map(column => <View key={column} style={{ flex: 1, gap: 8 }}>{[0, 1].map(row => <SkeletonBlock key={row} style={{ height: 72, borderRadius: 16 }} />)}</View>)}</View>
       <View style={{ padding: 16, borderRadius: 20, gap: 8, backgroundColor: theme.balanceSurface, boxShadow: theme.cardShadow }}>
         <View style={{ gap: 4 }}>
           <SkeletonBlock style={{ width: '45%', height: 18 * fontScale }} />

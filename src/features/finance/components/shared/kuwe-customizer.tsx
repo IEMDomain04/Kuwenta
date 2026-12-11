@@ -77,7 +77,7 @@ export function KuweCustomizer({ visible, onClose, onSaved }: { visible: boolean
     if (photoOpen && draftPhoto) { if (!viewerBusy) setPhotoOpen(false); }
     else cancel();
   }}>
-    {photoOpen && draftPhoto ? <KuwePhotoViewer embedded onBusyChange={setViewerBusy} photo={draftPhoto} onClose={() => setPhotoOpen(false)} onReplace={(next, nextCrop) => { temporaryPhotos.current.push(next); setDraftPhoto(next); setDraftCrop(nextCrop); }} onRemove={() => { setDraftPhoto(null); setDraftCrop(DEFAULT_PHOTO_CROP); }} /> : (
+    {photoOpen && draftPhoto ? <KuwePhotoViewer color={draft} embedded onBusyChange={setViewerBusy} photo={draftPhoto} onClose={() => setPhotoOpen(false)} onReplace={(next, nextCrop) => { temporaryPhotos.current.push(next); setDraftPhoto(next); setDraftCrop(nextCrop); }} onRemove={() => { setDraftPhoto(null); setDraftCrop(DEFAULT_PHOTO_CROP); }} /> : (
     <View style={{flex:1,justifyContent:'flex-end',backgroundColor:theme.overlay}}>
       <Pressable accessibilityRole="button" accessibilityLabel="Cancel Kuwe customization" disabled={picking} onPress={cancel} style={{flex:1}}/>
       <SafeAreaView edges={['bottom','left','right']} style={{maxHeight:height*0.9,borderTopLeftRadius:24,borderTopRightRadius:24,backgroundColor:theme.backgroundElement}}>

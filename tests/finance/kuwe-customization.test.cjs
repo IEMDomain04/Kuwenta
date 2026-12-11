@@ -217,7 +217,7 @@ test('Customize opens the photo in one modal and returning preserves draft color
  const modal=all.find(node=>node.type==='Modal'),viewer=all.find(node=>node.type==='PhotoViewer');
  assert.equal(all.filter(node=>node.type==='Modal').length,1);
  assert.equal(modal.props.children.type,'PhotoViewer');assert.equal(viewer.props.embedded,true);
- assert.equal(viewer.props.photo,'kuwe-photo-test.jpg');assert.ok(!all.some(node=>node.type==='PhotoWallet'));
+ assert.equal(viewer.props.color,'emerald');assert.equal(viewer.props.photo,'kuwe-photo-test.jpg');assert.ok(!all.some(node=>node.type==='PhotoWallet'));
  viewer.props.onBusyChange(true);all=h.render();all.find(node=>node.type==='Modal').props.onRequestClose();
  assert.ok(h.render().some(node=>node.type==='PhotoViewer'));
  viewer.props.onBusyChange(false);all=h.render();all.find(node=>node.type==='Modal').props.onRequestClose();all=h.render();

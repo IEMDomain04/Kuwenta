@@ -78,12 +78,18 @@ test('wallet viewer has no clipping panel and replaces an image without a crop s
   if(name==='./use-wallet-zoom')return{useWalletZoom:()=>({value:{scale:2,x:0,y:0},handlers:{},reset(){}})};
   if(name==='react-native-safe-area-context')return{SafeAreaView:'SafeArea'};
   if(name==='expo-image')return{Image:'Image'};
+  if(name==='./kuwe-image')return{KuweImage:'Kuwe'};
   if(name==='@react-native-vector-icons/ionicons')return{Ionicons:'Icon'};
   if(name==='./ui')return{ActionButton:'Action'};
   if(name==='../../kuwe-photo')return{kuwePhotoUri:photo=>'file:///'+photo,chooseKuwePhoto:async()=> 'kuwe-photo-next.jpg',removeKuwePhoto:async photo=>deleted.push(photo)};
   throw Error(name);
  });
  const props={photo:'kuwe-photo-old.jpg',onClose:()=>closed++,onRemove(){},onReplace:next=>replaced.push(next)};
+ for(const color of ['blue','emerald','teal','navy','purple']){
+  const view=nodes(h.render('KuwePhotoViewer',{...props,color}));
+  const wallet=view.find(node=>node.type==='Kuwe');assert.equal(wallet.props.color,color);assert.ok(wallet.props.asset.endsWith('wallet-open-base.png'));
+  const photo=view.find(node=>node.props.accessibilityLabel==='Your saved photo');assert.equal(photo.props.source.uri,'file:///kuwe-photo-old.jpg');assert.equal(photo.props.color,undefined);
+ }
  const embedded=nodes(h.render('KuwePhotoViewer',{...props,embedded:true}));
  assert.ok(!embedded.some(node=>node.type==='Modal'));
  const all=nodes(h.render('KuwePhotoViewer',props));
