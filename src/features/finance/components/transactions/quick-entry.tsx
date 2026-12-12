@@ -26,7 +26,7 @@ export function QuickEntry({ disabled, accountId, onReview, onCancel }: { disabl
   return <View style={{ gap: 12, padding: 14, backgroundColor: theme.backgroundElement, borderRadius: 16 }}>
     <ContextualTip id="quick" used={(transactions ?? []).length > 0} />
     <ThemedText type="smallBold">Quick Entry</ThemedText>
-    <ThemedText type="small" themeColor="textSecondary">Try: Mobile load 100 from Cash</ThemedText>
+    <ThemedText type="small" themeColor="textSecondary">Try: Jeepney 30 from Cash</ThemedText>
     <ThemedText type="small">Account</ThemedText>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
       {accounts.filter((row) => !row.archived).map((account) => <Pressable key={account.id} accessibilityRole="button" accessibilityState={{ selected: selectedAccount === account.id, disabled }} disabled={disabled} onPress={() => setSelectedAccount(account.id)} style={{ minHeight: 44, maxWidth: 160, paddingHorizontal: 12, justifyContent: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 12, backgroundColor: selectedAccount === account.id ? theme.backgroundSelected : theme.background }}>

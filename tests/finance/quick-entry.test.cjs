@@ -37,7 +37,7 @@ test('relative dates follow Philippine midnight and cross month/year correctly',
 });
 
 test('missing, ambiguous, invalid and unsupported phrases never become saveable guesses', () => {
-  for (const phrase of ['', 'Lunch', 'Lunch -120', 'Lunch 0', 'Lunch .50', 'Lunch abc120', 'Lunch 1,00', 'Lunch 1.234', 'Salary 30k', 'Lunch 120 dinner 50', 'Lunch 120 yesterday today', 'Salary lunch 500', 'Lunch taxi 120', 'Transfer 120', 'Lunch 120 tomorrow', 'Lunch 120 last week', 'Lunch 120 monday', 'Lunch $120', 'Lunch 120; coffee', 'Lunch 90071992547409.92']) assert.throws(() => parse(phrase), phrase);
+  for (const phrase of ['', 'Lunch', 'Lunch -120', 'Lunch 0', 'Lunch .50', 'Lunch abc120', 'Lunch 1,00', 'Lunch 1.234', 'Salary 30m', 'Lunch 120 dinner 50', 'Lunch 120 yesterday today', 'Salary lunch 500', 'Lunch taxi 120', 'Transfer 120', 'Lunch 120 tomorrow', 'Lunch 120 last week', 'Lunch 120 monday', 'Lunch $120', 'Lunch 120; coffee', 'Lunch 90071992547409.92']) assert.throws(() => parse(phrase), phrase);
   assert.throws(() => parse('a'.repeat(251)));
   const unclear = parse('Something 120');
   assert.equal(unclear.draft.category, 'Other');
@@ -142,13 +142,13 @@ test('updated categories survive backup round trips without changing amounts', (
 
 test('gift direction is explicit and purchased items given as gifts stay Gifts expenses', () => {
  const {validateDraft}=require('../../.expo/finance-tests/domain/validation.js');
- for(const phrase of ['Received gift 500','Natanggap regalo 500','Nakatanggap ng regalo 500','Income gift 500']) {
+ for(const phrase of ['Received gift 500','Natanggap regalo 500','Nakatanggap ng regalo 500','Income gift 500','Received birthday present 500']) {
   const result=parse(phrase);assert.equal(result.draft.type,'INCOME');assert.equal(result.draft.category,'Gifts');assert.deepEqual(result.warnings,[]);validateDraft(result.draft,cash);
  }
- for(const phrase of ['Bought gift 500','Paid for gift 500','Gift for mom 500','Bumili ng regalo 500','Regalo para kay mama 500','Bought a bag as a gift 500']) {
+ for(const phrase of ['Bought gift 500','Paid for gift 500','Gift for mom 500','Bumili ng regalo 500','Regalo para kay mama 500','Bought a bag as a gift 500','Bought birthday present 500']) {
   const result=parse(phrase);assert.equal(result.draft.type,'EXPENSE');assert.equal(result.draft.category,'Gifts');validateDraft(result.draft,cash);
  }
- for(const phrase of ['Gift 500','Gifts 500','Regalo 500'])assert.throws(()=>parse(phrase),/received or bought/);
+ for(const phrase of ['Gift 500','Gifts 500','Regalo 500','Birthday present 500'])assert.throws(()=>parse(phrase),/received or bought/);
  assert.throws(()=>parse('Received and bought gift 500'),/unclear/);
 });
 
@@ -186,4 +186,52 @@ test('savings interest prepares an income draft with the actual credited amount'
     assert.deepEqual(warnings, []);
     validateDraft(draft, bank);
   }
+});
+
+
+test('expanded everyday phrases map to existing categories and valid review drafts',()=>{
+ const {validateDraft}=require('../../.expo/finance-tests/domain/validation.js');
+ const phrases={
+  Transport:['Jeep','Jeepney','Jeepneys','Train','Train station','Train fare','MRT','MRT-3','LRT2','Tricycle','Trike','Angkas','JoyRide','GrabCar','Bus fare','PNR','Move It','Parking','Gasolina'],
+  Meals:['Almusal','Tanghalian','Hapunan','Karinderya','Pares','Tapsilog'],
+  Snacks:['Merienda','Meryenda','Crackers','Biscuits','Street food','Fishball'],
+  Drinks:['Bottled water','Water bottle','Drinking water','Water refill','Milk tea','Soft drink'],
+  'Caf\u00e9':['Cappuccino','Espresso','Cold brew','Coffee shop'],
+  Groceries:['Supermarket','Palengke','Wet market'],
+  'Personal Care':['Body wash','Bath soap','Toilet paper','Haircut','Skin care'],
+  'Cleaning Supplies':['Dish soap','Dishwashing liquid','Laundry soap','Trash bags','Sabong panlaba'],
+  'Mobile Load':['Regular load','Prepaid load','Paload'],
+  'Mobile Data':['Mobile data load','Data promo','Data load','Prepaid data'],
+  Tech:['Game controller','Laptop','Headset','Flash drive'],
+  Accessories:['Charging cable','Phone case','Power bank'],
+  'School Supplies':['Photocopy','Xerox','Thesis printing','Highlighter'],
+  Education:['Transcript of records','School fees','Tuition','Enrollment'],
+  Fees:['Government ID','Processing fee','Bank fee','ID lamination'],
+  'Personal Items':['Laptop bag','Handcarry bag','Umbrella'],
+  Shopping:['Shoes','Clothing'],Bills:['Water bill','Internet bill','Rent'],
+  Health:['Check-up','Vitamins','Dentist'],Family:['Family support'],
+  Games:['Game credits','Battle pass','Steam wallet'],Entertainment:['Concert','Cinema'],
+  Subscriptions:['Netflix subscription','Spotify','YouTube Premium']
+ };
+ for(const [category,words]of Object.entries(phrases))for(const phrase of words){const result=parse(phrase+' 120');assert.equal(result.draft.category,category,phrase);assert.equal(result.draft.type,'EXPENSE',phrase);assert.deepEqual(result.warnings,[],phrase);validateDraft(result.draft,cash);}
+});
+test('specific purchases take precedence over overlapping keywords and station locations',()=>{
+ for(const phrase of ['Coffee at the train station 80','Coffee near MRT station 80','Coffee sa train station 80'])assert.equal(parse(phrase).draft.category,'Caf\u00e9');
+ for(const phrase of ['Train fare and coffee 120','Shampoo and detergent 100','Lunch taxi 120'])assert.throws(()=>parse(phrase),/More than one category/);
+ const water=parse('Water 100');assert.equal(water.draft.category,'Other');assert.ok(water.warnings.length);
+ assert.equal(parse('Paid 25 for jeepney from Cash').draft.category,'Transport');
+});
+test('natural income descriptions and account spacing aliases stay unambiguous',()=>{
+ const mari={...bank,id:'mari',name:'MariBank'},gcash={...bank,id:'gcash',name:'GCash'};
+ for(const [phrase,category]of [['Suweldo 15000 sa Mari Bank','Salary'],['Freelance payment 2k from Mari Bank','Freelance'],['Part time pay 500 into Mari Bank','Part-time Work'],['Baon received 1000 to MariBank','Allowance'],['Daily interest 1.25 from Mari Bank','Savings Interest'],['Earned interest 1.25 using MariBank','Savings Interest'],['Store sales 1000 sa MariBank','Business']]){
+  const {draft}=parse(phrase,[cash,mari]);assert.equal(draft.category,category,phrase);assert.equal(draft.type,'INCOME',phrase);assert.equal(draft.accountId,'mari',phrase);
+ }
+ assert.equal(parse('Jeepney 30 from G Cash',[cash,gcash]).draft.accountId,'gcash');
+ assert.equal(parse('Transfer 500 from Mari Bank to G Cash',[cash,mari,gcash]).draft.destinationAccountId,'gcash');
+ assert.throws(()=>parse('Lunch 30 from Mari Bank',[cash,{...mari,archived:true}]),/archived/);
+ assert.throws(()=>parse('Lunch 30 from Mari_Bank',[cash,mari,{...mari,id:'duplicate',name:'Mari Bank'}]),/exact account/);
+});
+test('amount shortcuts preserve exact centavos and reject ambiguous or oversized amounts',()=>{
+ for(const [phrase,cents]of [['Salary 30k',3000000],['Keyboard 1.2k',120000],['Freelance 1.25K',125000],['Lunch 120pesos',12000],['Jeepney \u20b130',3000],['Tuition PHP1,200.50',120050]])assert.equal(parse(phrase).draft.amount,cents,phrase);
+ for(const phrase of ['Salary 1.234k','Salary 1e3','Salary 1.2m','Salary 90071992547.41k','Jeepney 30 coffee 50','Cash in 1000 fee 40','Service exchange paid 95 received 100','Load resale 95','Borrowed 500'])assert.throws(()=>parse(phrase),phrase);
 });
