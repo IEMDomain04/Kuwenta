@@ -18,6 +18,8 @@ function harness(file, initial={}, params={}) {
   if(name.endsWith('/contextual-tip'))return{ContextualTip:'ContextualTip'};
   if(name.endsWith('/integrations/notifications'))return{offerScheduleReminders:async(_confirmation,done)=>done()};
   if(name.endsWith('/notification-settings'))return{NotificationSettingsPanel:'Notifications',ReminderSettingsLink:'ReminderSettingsLink'};
+    if(name.endsWith('/visualization-picker'))return{VisualizationPicker:'VisualizationPicker',VisualizationPreview:'VisualizationPreview'};
+    if(name.endsWith('/visualization-order'))return{VisualizationOrder:'VisualizationOrder'};
     if(name==='react')return{useMemo:factory=>factory(),useState:state,useRef:initial=>state(()=>({current:initial}))[0],useEffect:(callback,deps)=>{const i=cursor++;const previous=hooks[i];if(!previous||!deps||deps.some((value,index)=>value!==previous[index])){hooks[i]=deps;effects.push(callback);}}};
     if(name==='react/jsx-runtime')return{jsx,jsxs:jsx};
     if(name==='react-native')return{View:'View',Pressable:'Pressable',ScrollView:'ScrollView',Modal:'Modal',TextInput:'Input',KeyboardAvoidingView:'AvoidingView',Platform:{OS:'android'},StyleSheet:{create:value=>value},AppState:{currentState:'background',addEventListener:()=>({remove(){}})},useWindowDimensions:()=>({height:800,fontScale:1}),Keyboard:{dismiss(){},addListener:()=>({remove(){}})},BackHandler:{addEventListener:()=>({remove(){}})}};
@@ -25,7 +27,7 @@ function harness(file, initial={}, params={}) {
     if(name==='expo-linear-gradient')return{LinearGradient:'Gradient'};
     if(name==='@/hooks/amount-visibility')return{useAmountVisibility:()=>({hidden:false,formatAmount:require('../../.expo/finance-tests/domain/money.js').formatMoney,conceal:text=>text})};
     if(name==='expo-image')return{Image:'Image'};
-    if(name==='expo-router')return{useLocalSearchParams:()=>params,router:{push:value=>navigation.push(value),setParams:value=>Object.assign(params,value)}};
+    if(name==='expo-router')return{useLocalSearchParams:()=>params,router:{back:()=>navigation.push('back'),push:value=>navigation.push(value),setParams:value=>Object.assign(params,value)}};
     if(name==='@react-native-vector-icons/ionicons')return{Ionicons:'Icon'};
     if(name==='@/components/themed-text')return{ThemedText:'Text'};
     if(name==='@/hooks/use-theme')return{useTheme:()=>({accent:'#06633E'})};
@@ -34,7 +36,7 @@ function harness(file, initial={}, params={}) {
     if(name.endsWith('/storage/tracker-setup'))return setupApi;
     if(name.endsWith('/reporting/home-visualizations'))return require('../../.expo/finance-tests/reporting/home-visualizations.js');
     if((name.endsWith('/domain/money') || name.endsWith('/domain/calculations')))return require('../../.expo/finance-tests/domain/'+name.split('/').pop()+'.js');
-    if(name.endsWith('/ui'))return{ActionButton:'Action',FinanceScreen:'Screen',AddTransactionButton:'Add',TransactionRow:'TransactionRow'};
+    if(name.endsWith('/ui'))return{ActionButton:'Action',FinanceScreen:'Screen',BackButton:'Back',AddTransactionButton:'Add',TransactionRow:'TransactionRow'};
     if(name.endsWith('/components/home/tracker-setup'))return{TrackerSetupChecklist:'TrackerSetupChecklist'};
     if(name.endsWith('/amount-visibility-button'))return{AmountVisibilityButton:'Visibility'};
     if(name.endsWith('/budget-overview'))return{BudgetOverview:'BudgetOverview'};
@@ -118,8 +120,8 @@ test('Settings keeps visualization selection without checklist actions',async()=
   const h=harness('screens/settings-screen.tsx',{homeVisualizations:['activity','summary']},{section:'visuals'});
   const view=h.render();
   assert.ok(!view.nodes.some(node=>node.props?.label==='Tracker setup' || node.props?.label==='Use these visuals'));
-  view.button('Select none').props.onPress();await settle();
-  assert.equal(JSON.stringify(h.saved[0]),'[]');
+  view.button('Dashboard visuals').props.onPress();
+  assert.equal(h.navigation.at(-1),'/customize-dashboard');assert.equal(h.saved.length,0);
 });
 
 test('Home does not show the tracker checklist',()=>{
@@ -160,7 +162,8 @@ test('Home keeps exchange outcomes explicitly labelled on the right, including a
 test('Home schedule previews work before the first transaction and do not create an empty reporting dashboard',()=>{
  const h=harness('screens/dashboards-screen.tsx',{homeVisualizations:['next-income','upcoming-payments'],transactions:[]});
  const all=h.render().nodes;
- assert.ok(all.some(node=>node.type==='NextIncomePreview'));assert.ok(all.some(node=>node.type==='UpcomingPaymentsPreview'));assert.ok(!all.some(node=>node.type==='PeriodOverview'));
+ const overview=all.find(node=>node.type==='PeriodOverview');
+ assert.equal(overview.props.renderPlanningVisual('next-income').type,'NextIncomePreview');assert.equal(overview.props.renderPlanningVisual('upcoming-payments').type,'UpcomingPaymentsPreview');
 });
 
 
@@ -236,19 +239,20 @@ test('Home keeps monthly analysis in Dashboards and shows three recent records w
 
 
 test('selected Dashboard visuals stay visible without records and populate after the first transaction',()=>{
- const selected=['activity','summary','categories','daily-spending','trend','comparison','income-sources','budgets'];
+ const selected=['activity','summary','categories','daily-spending','trend','income-sources','budgets'];
  const h=harness('screens/dashboards-screen.tsx',{homeVisualizations:selected,transactions:[]});
  let view=h.render();
- for(const id of selected)assert.ok(view.nodes.some(node=>node.props.testID==='empty-visual-'+id),id);
+ assert.equal(view.nodes.find(node=>node.type==='PeriodOverview').props.hasActivity,false);
+ assert.deepEqual(view.nodes.find(node=>node.type==='PeriodOverview').props.visible,selected);
  assert.equal(view.button('Add visuals'),undefined);
- assert.ok(!view.nodes.some(node=>node.type==='PeriodOverview'));
+ assert.ok(view.nodes.some(node=>node.type==='PeriodOverview'));
  h.finance.transactions=[require('./fixtures.cjs').record({transactionDate:'2026-12-01'})];
  view=h.render();
  assert.ok(view.nodes.some(node=>node.type==='PeriodOverview'));
  assert.ok(!view.nodes.some(node=>node.props.testID==='empty-visual-activity'));
  const empty=harness('screens/dashboards-screen.tsx',{homeVisualizations:[]});
  empty.render().button('Add visuals').props.onPress();
- assert.equal(empty.navigation[0].params.section,'visuals');
+ assert.equal(empty.navigation[0],'/customize-dashboard');
 });
 
 
@@ -268,4 +272,30 @@ test('Home actions use expense/income on the left and Quick Entry/Transfer on th
  const columns=view.nodes.filter(node=>Array.isArray(node.props.children)&&node.props.children.length===2&&node.props.children.every(child=>child?.type==='Pressable'&&actions.includes(child)));
  assert.equal(columns.length,2);
  view.button('Quick Entry').props.onPress();assert.equal(h.navigation[0].pathname,'/transaction');assert.equal(h.navigation[0].params.quick,'1');
+});
+
+
+test('Customize dashboard edits remain a draft until Save and Cancel discards them',async()=>{
+ const h=harness('screens/customize-dashboard-screen.tsx',{homeVisualizations:['summary','activity']});
+ let view=h.render();
+ await view.nodes.find(node=>node.type==='VisualizationPicker').props.onChange(['balances','summary']);
+ assert.equal(h.saved.length,0);
+ view=h.render();assert.deepEqual(Array.from(view.nodes.find(node=>node.type==='VisualizationPicker').props.selected),['balances','summary']);
+ view.button('Cancel').props.onPress();assert.equal(h.saved.length,0);assert.equal(h.navigation.at(-1),'back');
+ const next=harness('screens/customize-dashboard-screen.tsx',{homeVisualizations:['activity']});
+ view=next.render();await view.nodes.find(node=>node.type==='VisualizationPicker').props.onChange(['budgets','summary','activity']);
+ view=next.render();view.button('Save changes').props.onPress();await settle();
+ assert.deepEqual(Array.from(next.saved[0]),['budgets','summary','activity']);assert.equal(next.navigation.at(-1),'back');
+});
+
+
+test('dashboard Save prevents duplicate writes and keeps the draft after failure for retry',async()=>{
+ const h=harness('screens/customize-dashboard-screen.tsx',{homeVisualizations:['activity']});let writes=0;const notices=[];
+ h.finance.showNotice=(message,error)=>notices.push({message,error});
+ h.finance.saveHomeVisualizations=async value=>{writes++;if(writes===1)throw Error('Try again');h.saved.push(value);};
+ let view=h.render();await view.nodes.find(node=>node.type==='VisualizationPicker').props.onChange(['balances','trend']);view=h.render();
+ view.button('Save changes').props.onPress();view.button('Save changes').props.onPress();await settle();
+ assert.equal(writes,1);assert.equal(h.navigation.length,0);assert.ok(notices[0].error);
+ view=h.render();assert.deepEqual(Array.from(view.nodes.find(node=>node.type==='VisualizationPicker').props.selected),['balances','trend']);
+ view.button('Save changes').props.onPress();await settle();assert.equal(writes,2);assert.deepEqual(Array.from(h.saved[0]),['balances','trend']);assert.equal(h.navigation.at(-1),'back');
 });

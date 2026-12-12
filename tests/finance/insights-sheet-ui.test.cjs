@@ -17,7 +17,7 @@ function harness(hidden=false,dark=false) {
   if(name==='expo-router')return{router:{push:route=>navigation.push(route)}};
   if(name==='@/components/themed-text')return{ThemedText:'Text'};
   if(name==='@/hooks/use-theme')return{useTheme:()=>({text:dark?'white':'black',backgroundElement:dark?'black':'white',backgroundSelected:'green',income:'income-green',expense:'expense-rose',savings:'savings-purple',transfer:'transfer-teal',budget:'budget-rose',error:'error-red'})};
-  if(name==='@/hooks/amount-visibility')return{useAmountVisibility:()=>({conceal:value=>hidden?value.replace(/\u20b1[\d,.]+/g,'hidden'):value})};
+  if(name==='@/hooks/amount-visibility')return{useAmountVisibility:()=>({hidden,formatAmount:require('../../.expo/finance-tests/domain/money.js').formatMoney,conceal:value=>hidden?value.replace(/\u20b1[\d,.]+/g,'hidden'):value})};
   if(name.endsWith('/reporting/insight-details'))return require('../../.expo/finance-tests/reporting/insight-details.js');
   if(name==='../../provider')return{useFinance:()=>({setMonth:month=>months.push(month)})};
   throw new Error(name);
@@ -103,5 +103,16 @@ test('spending and income trends keep their subject color in the list and detail
   open(nodes);nodes=h.render();
   assert.equal(nodes.find(node=>node.type==='Text'&&node.props.children===item.title).props.style.color,color);
   assert.equal(nodes.find(node=>node.type==='Icon'&&node.props.name==='arrow-forward').props.color,color);
+ }
+});
+
+
+test('expanded insight micro-visuals show real progress and comparisons and disappear with privacy on',()=>{
+ const progress={...example,visual:{kind:'progress',label:'Budget used',value:8500,total:10000}};
+ const compare={...example,visual:{kind:'comparison',current:12000,previous:10000,currentLabel:'This period',previousLabel:'Previous period'}};
+ for(const visual of [progress,compare]){
+  const h=harness();let all=h.render({insights:[visual]});assert.ok(!all.some(n=>n.props.testID==='insight-micro-visual'));open(all);all=h.render();assert.ok(all.some(n=>n.props.testID==='insight-micro-visual'));
+  if(visual===progress)assert.equal(all.find(n=>n.props.accessibilityRole==='progressbar').props.accessibilityValue.text,'85%');
+  const privateView=harness(true);let hidden=privateView.render({insights:[visual]});open(hidden);hidden=privateView.render();assert.ok(!hidden.some(n=>n.props.testID==='insight-micro-visual'));
  }
 });

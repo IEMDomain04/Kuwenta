@@ -1,4 +1,3 @@
-import { HOME_VISUALIZATIONS } from '../reporting/home-visualizations';
 import { SettingsButton } from '../components/shared/ui';
 import { KuweImage } from '../components/shared/kuwe-image';
 import { UpdateNotice } from '../components/home/update-notice';
@@ -92,12 +91,6 @@ export default function DashboardsScreen() {
     (record) => record.type === "INCOME" || record.type === "EXPENSE",
   );
   const today = dashboardReport(transactions, "day", month, now);
-  const dateLabel = new Intl.DateTimeFormat("en-PH", {
-    timeZone: "Asia/Manila",
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  }).format(now);
   const message = !hasActivity
     ? "Your money story starts here. Record your first income or expense to see your activity."
     : today.expenses
@@ -130,7 +123,6 @@ export default function DashboardsScreen() {
     }
   }, [accounts, transactions, budgets, goals, debts, debtPayments, debtAdditions, insightDate, comparisonMonth]);
   const insightMessage = insights[0]?.message ?? message;
-  const reportingVisuals = homeVisualizations.filter(value => value !== "next-income" && value !== "upcoming-payments");
   return (
     <FinanceScreen
       title="Dashboards"
@@ -139,8 +131,11 @@ export default function DashboardsScreen() {
       floatingAction={<AddTransactionButton disabled={busy} />}
     >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <ThemedText type="small" themeColor="textSecondary" style={{ flex: 1 }}>{dateLabel}</ThemedText>
-            <AmountVisibilityButton />
+            <Pressable accessibilityRole="button" accessibilityLabel="Customize dashboard" onPress={() => router.push('/customize-dashboard')} style={({ pressed }) => ({ flex: 1, minHeight: 44, paddingHorizontal: 12, borderRadius: 12, backgroundColor: theme.transferSurface, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.65 : 1 })}>
+              <Ionicons name="options-outline" size={18} color={theme.transfer} />
+              <ThemedText type="smallBold" numberOfLines={1} adjustsFontSizeToFit style={{ color: theme.transfer, flexShrink: 1 }}>Customize dashboard</ThemedText>
+            </Pressable>
+            <AmountVisibilityButton neutral />
           </View>
       <UpdateNotice busy={busy} />
         <LinearGradient colors={[theme.backgroundSelected, theme.background]} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={styles.hero}>
@@ -163,30 +158,14 @@ export default function DashboardsScreen() {
       {recapAvailable ? <ActionButton label="Monthly recap" soft icon="calendar-outline" onPress={() => router.push("/monthly-recap")} /> : null}
       {homeVisualizations.length === 0 ? <View style={{ gap: 8 }}>
         <ThemedText type="small" themeColor="textSecondary">Choose the charts and summaries you want on your dashboard.</ThemedText>
-        <ActionButton label="Add visuals" soft icon="options-outline" onPress={() => router.push({ pathname: '/settings', params: { section: 'visuals' } })} />
+        <ActionButton label="Add visuals" soft icon="options-outline" onPress={() => router.push('/customize-dashboard')} />
       </View> : null}
-      {!hasActivity ? HOME_VISUALIZATIONS.filter(option => reportingVisuals.some(value => value === option.id) && !['balances', 'debts', 'budgets'].includes(option.id)).map(option => <View key={option.id} testID={'empty-visual-' + option.id} style={{ padding: 16, gap: 8, borderRadius: 20, backgroundColor: theme.backgroundElement }}>
-        <ThemedText type="smallBold" accessibilityRole="header">{option.label}</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">{option.id === 'income-sources' ? 'No income recorded yet.' : ['summary', 'comparison'].includes(option.id) ? 'No income or spending recorded yet.' : 'No spending recorded yet.'}</ThemedText>
-      </View>) : null}
-      {(reportingVisuals.includes("balances") || reportingVisuals.includes("debts")) || (hasActivity &&
-      reportingVisuals.some(
-        (value) => value !== "budgets" && value !== "balances",
-      )) ? (
-        <PeriodOverview onComparisonMonthChange={setComparisonMonth} now={now} visible={hasActivity ? reportingVisuals : reportingVisuals.filter(value => value === "balances" || value === "debts")} />
-      ) : null}
-      {homeVisualizations.includes("next-income") ? <NextIncomePreview today={insightDate} /> : null}
-      {homeVisualizations.includes("upcoming-payments") ? <UpcomingPaymentsPreview today={insightDate} /> : null}
-      {homeVisualizations.includes("budgets") && budgets.length === 0 ? <View testID="empty-visual-budgets" style={{ padding: 16, gap: 8, borderRadius: 20, backgroundColor: theme.backgroundElement }}>
-        <ThemedText type="smallBold" accessibilityRole="header">Budget overview</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">No budgets added yet.</ThemedText>
-      </View> : homeVisualizations.includes("budgets") ? (
-        <BudgetOverview
-          compact
-          onDraggingChange={setDraggingBudget}
-          reportingMonth={philippineDateTime(now).transactionDate.slice(0, 7)}
-        />
-      ) : null}
+      <PeriodOverview onComparisonMonthChange={setComparisonMonth} now={now} visible={homeVisualizations} hasActivity={hasActivity} renderPlanningVisual={id => {
+        if (id === 'next-income') return <NextIncomePreview today={insightDate} />;
+        if (id === 'upcoming-payments') return <UpcomingPaymentsPreview today={insightDate} />;
+        if (id === 'budgets') return budgets.length ? <BudgetOverview compact onDraggingChange={setDraggingBudget} reportingMonth={insightDate.slice(0, 7)} /> : <View testID="empty-visual-budgets" style={{ padding: 16, gap: 8, borderRadius: 20, backgroundColor: theme.backgroundElement }}><ThemedText type="smallBold" accessibilityRole="header">Budget overview</ThemedText><ThemedText type="small" themeColor="textSecondary">No budgets added yet.</ThemedText></View>;
+        return null;
+      }} />
       {recent.length > 0 ? (
         <View
           style={{

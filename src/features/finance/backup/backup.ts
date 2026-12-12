@@ -1,5 +1,5 @@
 import { readGuidance, type Guidance } from '../domain/guidance';
-import { validateHomeVisualizations, type HomeVisualization } from '../reporting/home-visualizations';
+import { legacyVisualizationOrder, validateHomeVisualizations, type HomeVisualization } from '../reporting/home-visualizations';
 import { validatePaymentsDue, type PaymentDue } from '../domain/payments-due';
 import { validateIncomeSchedules, type ScheduledIncome } from '../domain/scheduled-income';
 import { validateDebtRecords } from '../domain/debts';
@@ -10,11 +10,11 @@ import { isUtcTimestamp } from '../domain/dates';
 import type { Account, Transaction, SavingsGoal, Budget, Debt, DebtPayment, DebtAddition } from '../domain/types';
 import { validateAccount, validateManualRecord, validateGoal } from '../domain/validation';
 
-export type BackupPreferences = { version: 1; displayName?: string; homeVisualizations?: HomeVisualization[]; guidance?: Guidance };
+export type BackupPreferences = { version: 1 | 2; displayName?: string; homeVisualizations?: HomeVisualization[]; guidance?: Guidance };
 function validatePreferences(value: unknown): BackupPreferences {
   const row = object(value, ['version', 'displayName', 'homeVisualizations', 'guidance']);
-  if (row.version !== 1 || row.displayName !== undefined && (typeof row.displayName !== 'string' || row.displayName.length > 50 || /[\u0000-\u001f\u007f]/.test(row.displayName))) throw new Error('Invalid backup preferences.');
-  return { version: 1, ...(typeof row.displayName === 'string' ? { displayName: row.displayName } : {}), ...(row.homeVisualizations === undefined ? {} : { homeVisualizations: validateHomeVisualizations(row.homeVisualizations) }), ...(row.guidance === undefined ? {} : { guidance: readGuidance(row.guidance) }) };
+  if ((row.version !== 1 && row.version !== 2) || row.displayName !== undefined && (typeof row.displayName !== 'string' || row.displayName.length > 50 || /[\u0000-\u001f\u007f]/.test(row.displayName))) throw new Error('Invalid backup preferences.');
+  return { version: 2, ...(typeof row.displayName === 'string' ? { displayName: row.displayName } : {}), ...(row.homeVisualizations === undefined ? {} : { homeVisualizations: row.version === 1 ? legacyVisualizationOrder(row.homeVisualizations) : validateHomeVisualizations(row.homeVisualizations) }), ...(row.guidance === undefined ? {} : { guidance: readGuidance(row.guidance) }) };
 }
 export type FinanceBackup = {
   format: 'kuwenta-finance';

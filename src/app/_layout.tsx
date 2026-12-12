@@ -30,6 +30,7 @@ function AppContent() {
       <Stack.Screen name="transfer" options={{ gestureEnabled: false }} />
       <Stack.Screen name="debt" options={{ gestureEnabled: false }} />
       <Stack.Screen name="goals" />
+      <Stack.Screen name="customize-dashboard" options={{ gestureEnabled: false }} />
       <Stack.Screen name="budgets" options={{ gestureEnabled: false }} />
       <Stack.Screen name="goal" options={{ gestureEnabled: false }} />
       <Stack.Screen name="account" options={{ gestureEnabled: false }} />

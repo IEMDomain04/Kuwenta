@@ -1282,10 +1282,10 @@ test('Home visualization selections persist, support none, and never change fina
     assert.deepEqual(await loadHomeVisualizations(db),['balances']);
     await saveHomeVisualizations(db,['categories','activity']);
     db.close(); db=connect(filename);
-    assert.deepEqual(await loadHomeVisualizations(db),['activity','categories']);
+    assert.deepEqual(await loadHomeVisualizations(db),['categories','activity']);
     await saveHomeVisualizations(db,['daily-spending','activity']);
     db.close(); db=connect(filename);
-    assert.deepEqual(await loadHomeVisualizations(db),['activity','daily-spending']);
+    assert.deepEqual(await loadHomeVisualizations(db),['daily-spending','activity']);
     await saveHomeVisualizations(db,['activity','categories']);
     await assert.rejects(saveHomeVisualizations(db,['unknown']));
     await assert.rejects(saveHomeVisualizations(db,['activity','activity']));
@@ -2070,4 +2070,26 @@ test('exchange conversion cannot overwrite an unrelated transaction with a colli
   const draft = exchangeDraft('bank', { kind: 'Service sale', paid: 9500, received: 10000, receivedAccountId: 'cash', extraAccountId: 'cash', earningsConfirmed: true }, '2026-10-13', '12:00:00');
   await assert.rejects(() => updateTransaction(db, 'conversion', draft));
   assert.deepEqual(await listTransactions(db), before);
+});
+
+
+test('dashboard order survives restart and JSON or Excel replacement restore while legacy layouts stay stable', async () => {
+ const { loadHomeVisualizations, saveHomeVisualizations }=require('../../.expo/finance-tests/reporting/home-visualizations.js');
+ const { readBackupJson, restoreBackup }=require('../../.expo/finance-tests/storage/backup.js');
+ const { parseBackup }=require('../../.expo/finance-tests/backup/backup.js');
+ const { createExcelBackup, parseExcelBackup }=require('../../.expo/finance-tests/backup/excel-backup.js');
+ const directory=mkdtempSync(join(tmpdir(),'kuwenta-visual-order-'));const filename=join(directory,'finance.db');let db=connect(filename);
+ try {
+  await initializeDatabase(db);await createTransaction(db,'expense',expense());
+  await db.runAsync("INSERT INTO preferences(key,value) VALUES ('homeVisualizations',?)",JSON.stringify(['budgets','income-sources','activity','summary','balances']));
+  assert.deepEqual(await loadHomeVisualizations(db),['activity','summary','balances','income-sources','budgets']);
+  const order=['upcoming-payments','trend','summary','balances','activity','budgets'];await saveHomeVisualizations(db,order);
+  db.close();db=connect(filename);assert.deepEqual(await loadHomeVisualizations(db),order);
+  const backup=parseBackup(await readBackupJson(db));assert.equal(backup.preferences.version,2);assert.deepEqual(backup.preferences.homeVisualizations,order);
+  for(const restored of [backup,parseExcelBackup(createExcelBackup(backup))]){
+   await saveHomeVisualizations(db,[]);await restoreBackup(db,restored);assert.deepEqual(await loadHomeVisualizations(db),order);assert.equal((await listTransactions(db)).length,1);
+  }
+  const older={...backup,preferences:{...backup.preferences,version:1,homeVisualizations:['budgets','summary','activity','balances']}};
+  await restoreBackup(db,older);assert.deepEqual(await loadHomeVisualizations(db),['activity','summary','balances','budgets']);
+ } finally {db.close();for(const name of readdirSync(directory))unlinkSync(join(directory,name));rmdirSync(directory);}
 });

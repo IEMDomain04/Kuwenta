@@ -71,6 +71,7 @@ export function monthlyInsights(accounts: readonly Account[], transactions: read
       summary: completed ? 'Compared with the previous full month.' : 'Compared with the same number of days last month.',
       icon: difference > 0 ? 'trending-up-outline' : difference < 0 ? 'trending-down-outline' : 'bar-chart-outline', meaning,
       calculation: (completed ? 'We compare complete calendar months, which can have different numbers of days. ' : 'We compare the same number of days, limited by the shorter month. ') + (spending ? 'Only recorded expenses count, including fees. Transfers and debt repayments are excluded.' : 'Only recorded income counts. Transfers, borrowed money and balance corrections are excluded.') + ' Missing records can affect these totals.',
+      visual: { kind: 'comparison', current: amount, previous: before, currentLabel: label(month), previousLabel: label(previous) },
       figures, action });
   }
   return result;

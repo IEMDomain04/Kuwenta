@@ -17,7 +17,7 @@ test('new restores restore saved choices, and malformed preferences cause no wri
  const preferences={version:1,displayName:'Ana',homeVisualizations:['balances'],guidance:{version:1,seenTips:['transfer'],reminderOfferSeen:true}};
  const backup=parseBackup(serializeBackup(cash,[],undefined,[],[],[],[],[],[],[],preferences));
  const db=preferencesDb();await restoreBackup(db,backup);
- assert.equal(db.preferences.get('displayName'),'Ana');assert.equal(db.preferences.get('homeVisualizations'),'["balances"]');
+ assert.equal(db.preferences.get('displayName'),'Ana');assert.deepEqual(require('../../.expo/finance-tests/reporting/home-visualizations.js').readHomeVisualizations(db.preferences.get('homeVisualizations')),['balances']);
  const invalid={...backup,preferences:{...preferences,version:99}};const untouched=preferencesDb();
  await assert.rejects(restoreBackup(untouched,invalid));assert.equal(untouched.writes,0);
 });

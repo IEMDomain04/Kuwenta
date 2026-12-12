@@ -30,7 +30,7 @@ function render(visible, transactions = [], now = new Date('2026-11-03T04:00:00Z
     if(name==='../shared/loading-skeleton')return{SkeletonBlock:'Skeleton'};
     if(name==='../shared/ui')return{ActionButton:'ActionButton'};
     if(name==='../shared/selection-sheet')return{SelectionSheet:'SelectionSheet'};
-    if(name==='./dashboard-charts')return{SpendingTrend:'Trend',IncomeExpenseChart:'Comparison'};
+    if(name==='./spending-pace')return{SpendingPace:'Trend'};
     if(name==='./debt-summary')return{DebtSummary:'DebtSummary'};
     if(name==='./category-spending')return{CategorySpending:'Chart'};
     if(name==='../../provider')return{useFinance:()=>({transactions})};
@@ -40,7 +40,7 @@ function render(visible, transactions = [], now = new Date('2026-11-03T04:00:00Z
   }};
   vm.runInNewContext(source,sandbox);
   function snapshot(nextVisible=visible){visible=nextVisible;cursor=0;
-  const tree=sandbox.exports.PeriodOverview({now,visible,onComparisonMonthChange:options.onComparisonMonthChange});
+  const tree=sandbox.exports.PeriodOverview({now,visible,onComparisonMonthChange:options.onComparisonMonthChange,hasActivity:options.hasActivity,renderPlanningVisual:options.renderPlanningVisual});
   const nodes=[],seen=new Set();function walk(node){if(Array.isArray(node))return node.forEach(walk);if(!node?.props)return;if(typeof node.type==='function'){
     if(node.type.name==='SpendingDayDetails'){const key=node.props.testKey;seen.add(key);const oldCursor=cursor,oldSlots=activeHooks;activeHooks=detailHooks.get(key)??[];detailHooks.set(key,activeHooks);cursor=0;walk(node.type(node.props));cursor=oldCursor;activeHooks=oldSlots;return;}
     return walk(node.type(node.props));
@@ -49,14 +49,16 @@ function render(visible, transactions = [], now = new Date('2026-11-03T04:00:00Z
   } return snapshot();
 }
 test('every visualization combination renders only selected sections and skips hidden calculations',()=>{
-  for(let mask=0;mask<256;mask++){
-    const visible=['activity','summary','categories','trend','comparison','balances','daily-spending','income-sources'].filter((_,i)=>mask&(1<<i));
+  for(let mask=0;mask<128;mask++){
+    const visible=['activity','summary','categories','trend','balances','daily-spending','income-sources'].filter((_,i)=>mask&(1<<i));
     const h=render(visible);
-    assert.equal(h.activityCalls,Number(visible.includes('activity')||visible.includes('trend')||visible.includes('daily-spending')));
-    assert.equal(h.reportCalls,visible.includes('summary')||visible.includes('categories')||visible.includes('comparison')||visible.includes('income-sources')?1:0);
+    const siblingKeys=(h.tree?.props.children??[]).flat(Infinity).filter(n=>n?.props?.testKey!==undefined).map(n=>n.props.testKey);
+    assert.equal(new Set(siblingKeys).size,siblingKeys.length,'selected dashboard siblings must have unique keys');
+    assert.equal(h.activityCalls,Number(visible.includes('activity')||visible.includes('daily-spending')));
+    assert.equal(h.reportCalls,visible.includes('summary')||visible.includes('categories')||visible.includes('income-sources')?1:0);
     assert.equal(h.nodes.some(node=>node.props.testID==='daily-spending-chart'),visible.includes('daily-spending'));
     assert.equal(h.nodes.some(node=>node.type==='Trend'),visible.includes('trend'));
-    assert.equal(h.nodes.some(node=>node.type==='Comparison'),visible.includes('comparison'));
+    assert.ok(!h.nodes.some(node=>node.type==='Comparison'));
     assert.equal(h.nodes.some(node=>node.type==='Chart'),visible.includes('categories'));
     assert.equal(h.nodes.some(node=>node.type==='Text'&&node.props.children==='THIS WEEK'),visible.includes('activity'));
     assert.equal(h.nodes.filter(node=>node.props.accessibilityLabel?.startsWith('Choose Home reporting period')).length,visible.some(value=>value!=='balances')?1:0);
@@ -66,7 +68,7 @@ test('every visualization combination renders only selected sections and skips h
     assert.equal(h.nodes.filter(node=>node.props.accessibilityLabel==='day report').length,0);
     assert.equal(h.nodes.some(node=>node.type==='Balances'),visible.includes('balances'));
     if(visible.includes('balances') && visible.includes('summary'))assert.ok(h.nodes.findIndex(node=>node.props.children==='Income')<h.nodes.findIndex(node=>node.type==='Balances'));
-    if(visible.includes('balances') && visible.includes('categories'))assert.ok(h.nodes.findIndex(node=>node.type==='Balances')<h.nodes.findIndex(node=>node.type==='Chart'));
+    if(visible.includes('balances') && visible.includes('categories'))assert.ok(h.nodes.findIndex(node=>node.type==='Chart')<h.nodes.findIndex(node=>node.type==='Balances'));
     if(mask===0)assert.equal(h.tree,null);
   }
 });
@@ -88,22 +90,22 @@ test('spending tiles toggle details off on a second tap, switch days, and clear 
 test('one Home period updates every historical visual together across month boundaries',()=>{
  const {record}=require('./fixtures.cjs');
  const transactions=[record({id:'last-mon',transactionDate:'2026-10-26',amount:10000}),record({id:'last-sun',transactionDate:'2026-11-01',amount:20000}),record({id:'income',transactionDate:'2026-10-05',type:'INCOME',amount:50000}),record({id:'today',transactionDate:'2026-11-03',amount:5000}),record({id:'future',transactionDate:'2026-11-05',amount:90000})];
- let h=render(['activity','summary','categories','trend','comparison','balances'],transactions);
+ let h=render(['activity','summary','categories','trend','balances'],transactions);
  const select=value=>{h.nodes.find(node=>node.type==='SelectionSheet').props.onSelect(value);h=h.rerender();};
- const comparison=()=>h.nodes.find(node=>node.type==='Comparison').props;
+ const comparison=()=>{const props=chart();const rows=props.transactions.filter(r=>r.transactionDate>=props.start&&r.transactionDate<=props.end);return{income:rows.filter(r=>r.type==='INCOME').reduce((s,r)=>s+r.amount,0),expenses:rows.filter(r=>r.type==='EXPENSE').reduce((s,r)=>s+r.amount,0)};};
  const chart=()=>h.nodes.find(node=>node.type==='Chart').props;
  const trend=()=>h.nodes.find(node=>node.type==='Trend').props;
  assert.equal(comparison().expenses,5000);
  select('last-week');
  assert.equal(comparison().expenses,30000);assert.equal(chart().start,'2026-10-26');assert.equal(chart().end,'2026-11-01');
- assert.equal(trend().days.reduce((sum,day)=>sum+day.expenses,0),30000);assert.equal(trend().label,'Last week');
+ assert.equal(trend().start,'2026-10-26');assert.equal(trend().end,'2026-11-01');
  assert.equal(h.nodes.filter(node=>node.props.accessibilityLabel?.endsWith(' spent')).length,7);
  select('last-month');
  assert.equal(comparison().expenses,10000);assert.equal(comparison().income,50000);assert.equal(chart().start,'2026-10-01');assert.equal(chart().end,'2026-10-31');
- assert.equal(trend().days.length,31);assert.equal(h.nodes.filter(node=>node.props.testID==='spending-calendar-day').length,31);
+ assert.equal(trend().start,'2026-10-01');assert.equal(trend().end,'2026-10-31');assert.equal(h.nodes.filter(node=>node.props.testID==='spending-calendar-day').length,31);
  assert.ok(h.nodes.some(node=>node.type==='Balances'));
  select('custom');assert.equal(h.nodes.find(node=>node.type==='MonthPicker').props.open,true);h.nodes.find(node=>node.type==='MonthPicker').props.onOpenChange(false);h=h.rerender();select('custom');assert.equal(h.nodes.find(node=>node.type==='MonthPicker').props.open,true);h.nodes.find(node=>node.type==='MonthPicker').props.onChange('2024-02');h=h.rerender();
- assert.equal(chart().start,'2024-02-01');assert.equal(chart().end,'2024-02-29');assert.equal(trend().days.length,29);assert.equal(comparison().expenses,0);
+ assert.equal(chart().start,'2024-02-01');assert.equal(chart().end,'2024-02-29');assert.equal(trend().start,'2024-02-01');assert.equal(trend().end,'2024-02-29');assert.equal(comparison().expenses,0);
 });
 
 
@@ -283,7 +285,7 @@ test('monthly inline details clear when the shared reporting period changes',()=
 test('activity and summary reset their native layout immediately when enabled in either order',()=>{
  for(const first of ['summary','activity']){
   let h=render([first]);
-  assert.equal(h.nodes.find(node=>node.props.testID==='activity-summary-layout').props.testKey,'stacked');
+  assert.ok(!h.nodes.some(node=>node.props.testID==='activity-summary-layout'));
   for(let index=0;index<3;index++){
    h=h.rerender([first,...(first==='summary'?['activity']:['summary'])]);
    const wrapper=h.nodes.find(node=>node.props.testID==='activity-summary-layout');
@@ -292,7 +294,7 @@ test('activity and summary reset their native layout immediately when enabled in
    assert.equal(activity.props.style.flexGrow,58);assert.equal(summary.props.style.flexGrow,42);
    assert.equal(activity.props.style.flexBasis,0);assert.equal(summary.props.style.flexBasis,0);
    assert.equal(activity.props.style.width,'auto');assert.equal(summary.props.style.width,'auto');
-   assert.ok(h.nodes.indexOf(activity)<h.nodes.indexOf(summary));
+   assert.equal(h.nodes.indexOf(activity)<h.nodes.indexOf(summary),first==='activity');
    h=h.rerender([first]);
    const solo=h.nodes.find(node=>node.props.testID=== (first==='summary'?'income-expense-summary-card':'spending-activity-card'));
    assert.equal(solo.props.style.flexGrow,0);assert.equal(solo.props.style.flexBasis,'auto');assert.equal(solo.props.style.width,'100%');
@@ -433,4 +435,23 @@ test('daily bars reserve their frame and show a skeleton until the plot width is
  assert.ok(!h.nodes.some(node=>node.props.testID==='daily-spending-loading'));
  assert.deepEqual(h.nodes.filter(node=>node.props.testID?.startsWith('daily-spending-bar-')).map(node=>node.props.style.height),before);
  assert.equal(h.nodes.find(node=>node.type==='ScrollView').props.style.opacity,1);
+});
+
+
+test('saved order includes planning cards and only adjacent tiles and summary share a row',()=>{
+ const visible=['next-income','summary','balances','activity','budgets','categories'];
+ const h=render(visible,[],undefined,{renderPlanningVisual:id=>({type:'Planning',props:{id}})});
+ const ordered=h.tree.props.children.flat(Infinity).filter(n=>n?.props?.testID?.startsWith('dashboard-visual-')).map(n=>n.props.testID.replace('dashboard-visual-',''));
+ assert.deepEqual(Array.from(ordered),visible);
+ assert.ok(!h.nodes.some(n=>n.props.testID==='activity-summary-layout'));
+ assert.ok(h.nodes.some(n=>n.props.testID==='income-expense-mirrored-chart'));
+ const paired=render(['summary','activity']);
+ assert.ok(paired.nodes.some(n=>n.props.testID==='activity-summary-layout'));
+ assert.ok(!paired.nodes.some(n=>n.props.testID==='income-expense-mirrored-chart'));
+});
+test('empty selected charts stay in their saved positions',()=>{
+ const h=render(['trend','balances','categories'],[],undefined,{hasActivity:false});
+ assert.ok(h.nodes.some(n=>n.props.testID==='empty-visual-trend'));
+ assert.ok(h.nodes.some(n=>n.props.testID==='empty-visual-categories'));
+ assert.ok(h.nodes.findIndex(n=>n.props.testID==='empty-visual-trend')<h.nodes.findIndex(n=>n.type==='Balances'));
 });

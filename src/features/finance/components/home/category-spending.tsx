@@ -54,13 +54,14 @@ export function CategorySpending({ transactions, start, end, period, label }: { 
         {width <= 0 ? <SkeletonBlock style={{height:184,width:'100%'}} /> : null}
         {blocks.map(block => {
           const color = categoryVisual(block.category, false, dark).color;
-          const readable = block.width >= 76 * fontScale && block.height >= 52 * fontScale;
+          const readable = block.width >= 88 * fontScale && block.height >= 64 * fontScale;
           return <Pressable key={block.category} accessibilityRole="button" accessibilityLabel={block.category + ', ' + formatMoney(block.amount, true) + ', ' + share(block.amount) + ' of shown categories'} accessibilityState={{ selected: selected?.category === block.category, expanded: selected?.category === block.category }}
             onPress={() => choose(block.category)} style={({ pressed }) => ({ position: 'absolute', left: block.x, top: block.y, width: block.width, height: block.height, padding: readable ? 8 : 0, justifyContent: 'center', overflow: 'hidden', backgroundColor: color, opacity: pressed ? 0.7 : 1, borderWidth: selected?.category === block.category ? 2 : 1, borderColor: selected?.category === block.category ? theme.text : theme.backgroundElement })}>
-            {readable ? <><ThemedText type="smallBold" numberOfLines={2} style={{ color: blockTextColor(color), fontSize: 11, lineHeight: 15 }}>{block.category}</ThemedText><ThemedText type="small" numberOfLines={1} style={{ color: blockTextColor(color), fontSize: 11, lineHeight: 15 }}>{formatMoney(block.amount, true)}</ThemedText></> : null}
+            {readable ? <><ThemedText type="smallBold" numberOfLines={2} ellipsizeMode="tail" style={{ color: blockTextColor(color), fontSize: 11, lineHeight: 15 }}>{block.category}</ThemedText><ThemedText type="small" numberOfLines={1} style={{ color: blockTextColor(color), fontSize: 11, lineHeight: 15 }}>{formatMoney(block.amount, true)}</ThemedText></> : null}
           </Pressable>;
         })}
       </View>
+      <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 11 }}>Tap a block or category below to see its transactions.</ThemedText>
       <View>
         {(expanded ? rows : rows.slice(0, 5)).map(row => <View key={row.category}>
           <Pressable accessibilityRole="button" accessibilityLabel={row.category + ', ' + formatMoney(row.amount, true) + ', ' + share(row.amount) + ' of shown categories'} accessibilityState={{ selected: selected?.category === row.category, expanded: selected?.category === row.category }} onPress={() => choose(row.category)}

@@ -1,6 +1,5 @@
 import { GettingStartedSettings } from '../components/home/getting-started';
 import { router, useLocalSearchParams } from 'expo-router';
-import { HOME_VISUALIZATIONS, type HomeVisualization } from '../reporting/home-visualizations';
 import { useConfirmation } from '../components/shared/confirmation';
 import { NotificationSettingsPanel } from '../components/notification-settings';
 import { Ionicons } from '@react-native-vector-icons/ionicons';
@@ -16,14 +15,12 @@ import { useFinance } from '../provider';
 
 export default function SettingsScreen() {
   const params = useLocalSearchParams<{ section?: string }>();
-  const { busy, resetData, displayName, saveDisplayName, refresh, showNotice, restoreBackup, homeVisualizations, saveHomeVisualizations } = useFinance();
+  const { busy, resetData, displayName, saveDisplayName, refresh, showNotice, restoreBackup, homeVisualizations } = useFinance();
   const theme = useTheme();
   const confirmation = useConfirmation();
   const { mode, setMode } = useAppearance();
   function setAppearanceError(message: string) { if (message) showNotice(message, true); }
-  const [visualizationsOpen, setVisualizationsOpen] = useState(params.section === 'visuals');
-  useEffect(() => { if (params.section === 'visuals') setVisualizationsOpen(true); }, [params.section]);
-  const visualizationPending = useRef(false);
+  useEffect(() => { if (params.section === 'visuals') { router.setParams({ section: undefined }); router.push('/customize-dashboard'); } }, [params.section]);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const appearanceOptions = [['light', 'Light'], ['dark', 'Dark'], ['system', 'Use device setting']] as const;
   const [nameOpen, setNameOpen] = useState(false);
@@ -39,13 +36,6 @@ export default function SettingsScreen() {
     try { await saveDisplayName(name); setNameOpen(false); }
     catch (cause) { setNameError(cause instanceof Error ? cause.message : 'Could not save your name.'); }
     finally { namePending.current = false; setSavingName(false); }
-  }
-  async function saveVisualizations(selected: HomeVisualization[]) {
-    if (busy || visualizationPending.current) return;
-    visualizationPending.current = true;
-    try { await saveHomeVisualizations(selected); }
-    catch (cause) { showNotice(cause instanceof Error ? cause.message : 'Could not save Dashboard visuals.', true); }
-    finally { visualizationPending.current = false; }
   }
   const section = { padding: 16, borderRadius: 18, backgroundColor: theme.backgroundElement, gap: 8 };
   const pending = useRef(false);
@@ -85,24 +75,12 @@ export default function SettingsScreen() {
       </Pressable>)}
     </View> : null}
 
-    <ThemedText type="smallBold">Dashboard visuals</ThemedText>
-    <Pressable accessibilityRole="button" accessibilityLabel="Dashboard visuals" accessibilityState={{ expanded: visualizationsOpen }} onPress={() => { router.setParams({ section: undefined }); setVisualizationsOpen(value => !value); }}
+    <Pressable accessibilityRole="button" accessibilityLabel="Dashboard visuals" onPress={() => router.push('/customize-dashboard')}
       style={{ minHeight: 48, paddingHorizontal: 12, borderRadius: 12, backgroundColor: theme.background, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <ThemedText type="small" style={{ flex: 1 }}>{homeVisualizations.length ? homeVisualizations.length + ' selected' : 'None selected'}</ThemedText>
-      <Ionicons name={visualizationsOpen ? 'chevron-up' : 'chevron-down'} size={16} color={theme.textSecondary} />
+      <ThemedText type="smallBold" numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1 }}>Dashboard visuals</ThemedText>
+      <ThemedText type="small" numberOfLines={1} themeColor="textSecondary" style={{ fontSize: 12, flexShrink: 0 }}>{homeVisualizations.length} selected</ThemedText>
+      <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
     </Pressable>
-    {visualizationsOpen ? <View style={{ borderRadius: 12, padding: 4, backgroundColor: theme.background }}>
-      {HOME_VISUALIZATIONS.map(option => {
-        const checked = homeVisualizations.includes(option.id);
-        return <Pressable key={option.id} accessibilityRole="checkbox" accessibilityLabel={option.label} accessibilityHint={option.description} accessibilityState={{ checked, disabled: busy }} disabled={busy}
-          onPress={() => { void saveVisualizations(checked ? homeVisualizations.filter(value => value !== option.id) : [...homeVisualizations, option.id]); }}
-          style={{ minHeight: 48, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: busy ? 0.5 : 1 }}>
-          <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={20} color={checked ? theme.accent : theme.textSecondary} />
-          <View style={{ flex: 1, gap: 2, paddingVertical: 8 }}><ThemedText type="smallBold">{option.label}</ThemedText><ThemedText type="small" themeColor="textSecondary">{option.description}</ThemedText></View>
-        </Pressable>;
-      })}
-      <ActionButton compact label="Select none" disabled={busy || homeVisualizations.length === 0} onPress={() => { void saveVisualizations([]); }} />
-    </View> : null}
 
     <Modal visible={nameOpen} transparent animationType="fade" onRequestClose={() => { if (!namePending.current) setNameOpen(false); }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: theme.overlay, justifyContent: 'center', padding: 24 }}>

@@ -4,6 +4,9 @@ export type InsightAction = {
   params?: Record<string, string>;
   month?: string;
 };
+export type InsightVisual =
+  | { kind: 'progress'; label: string; value: number; total: number }
+  | { kind: 'comparison'; current: number; previous: number; currentLabel: string; previousLabel: string };
 export type FinancialInsight = {
   message: string;
   title: string;
@@ -13,6 +16,7 @@ export type FinancialInsight = {
   calculation: string;
   meaning?: string;
   figures?: { label: string; value: string }[];
+  visual?: InsightVisual;
   action?: InsightAction;
 };
 

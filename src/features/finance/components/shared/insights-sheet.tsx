@@ -15,7 +15,7 @@ export function InsightsSheet({ visible, insights, onClose, title = 'Your money,
 }) {
   const theme = useTheme();
   const duration = useRevealDuration();
-  const { conceal } = useAmountVisibility();
+  const { conceal, hidden, formatAmount } = useAmountVisibility();
   const { height } = useWindowDimensions();
   const { setMonth } = useFinance();
   const [selected, setSelected] = useState<string | null>(null);
@@ -56,6 +56,19 @@ export function InsightsSheet({ visible, insights, onClose, title = 'Your money,
                 <ThemedText type="smallBold" style={{ fontSize: 18, lineHeight: 26, color: accent }}>{conceal(insight.title)}</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">{conceal(insight.summary)}</ThemedText>
               </View>
+              {!hidden && insight.visual ? <View testID="insight-micro-visual" style={{ gap: 8 }}>
+                {insight.visual.kind === 'progress' ? <>
+                  <ThemedText type="smallBold">{insight.visual.label}: {Math.max(0, Math.round(insight.visual.value / Math.max(1, insight.visual.total) * 100))}%</ThemedText>
+                  <View accessibilityRole="progressbar" accessibilityLabel={insight.visual.label} accessibilityValue={{ min: 0, max: insight.visual.total, now: Math.max(0, Math.min(insight.visual.total, insight.visual.value)), text: Math.max(0, Math.round(insight.visual.value / Math.max(1, insight.visual.total) * 100)) + '%' }} style={{ height: 8, borderRadius: 4, backgroundColor: theme.backgroundSelected, overflow: 'hidden' }}>
+                    <View style={{ height: 8, width: Math.max(0, Math.min(100, insight.visual.value / Math.max(1, insight.visual.total) * 100)) + '%' as `${number}%`, backgroundColor: accent }} />
+                  </View>
+                </> : [{ label: insight.visual.currentLabel, amount: insight.visual.current }, { label: insight.visual.previousLabel, amount: insight.visual.previous }].map((row, index) => <View key={row.label} style={{ gap: 4 }}>
+                  <ThemedText type="small" themeColor="textSecondary">{row.label}</ThemedText>
+                  <View accessible accessibilityLabel={row.label + ': ' + formatAmount(row.amount)} style={{ height: 8, borderRadius: 4, backgroundColor: theme.backgroundSelected, overflow: 'hidden' }}>
+                    <View style={{ height: 8, width: row.amount / Math.max(1, insight.visual!.kind === 'comparison' ? Math.max(insight.visual!.current, insight.visual!.previous) : 1) * 100 + '%' as `${number}%`, backgroundColor: index === 0 ? accent : theme.textSecondary }} />
+                  </View>
+                </View>)}
+              </View> : null}
               {insight.figures?.length ? <View testID="insight-figures" style={{ gap: 8, paddingVertical: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: theme.border }}>
               {insight.figures.map((figure, index) => <View key={index} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 6 }}>
                 <ThemedText type="small" themeColor="textSecondary" style={{ flexShrink: 1 }}>{conceal(figure.label)}</ThemedText>
