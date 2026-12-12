@@ -153,9 +153,9 @@ export default function DashboardsScreen() {
             </Pressable>
           </View>
           </View>
+          {recapAvailable ? <ActionButton label="Monthly recap" soft bordered icon="calendar-outline" onPress={() => router.push("/monthly-recap")} /> : null}
         </LinearGradient>
       <InsightsSheet visible={insightsOpen} title="Money insights" insights={insights} onClose={() => setInsightsOpen(false)} />
-      {recapAvailable ? <ActionButton label="Monthly recap" soft icon="calendar-outline" onPress={() => router.push("/monthly-recap")} /> : null}
       {homeVisualizations.length === 0 ? <View style={{ gap: 8 }}>
         <ThemedText type="small" themeColor="textSecondary">Choose the charts and summaries you want on your dashboard.</ThemedText>
         <ActionButton label="Add visuals" soft icon="options-outline" onPress={() => router.push('/customize-dashboard')} />
