@@ -1,3 +1,4 @@
+import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { ThemedText } from "@/components/themed-text";
 import { useAmountVisibility } from "@/hooks/amount-visibility";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -115,11 +116,13 @@ export function SpendingActivity({
         gap: monthly ? 2 : 4,
       }}
     >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Ionicons accessible={false} name="calendar-outline" size={14} color={theme.expense} style={{ padding: 1, borderRadius: 5, backgroundColor: theme.expenseSurface }} />
       <ThemedText
         type="small"
         numberOfLines={1}
         adjustsFontSizeToFit
-        style={{ fontSize: 10, lineHeight: 14 }}
+        style={{ flex: 1, fontSize: 10, lineHeight: 14 }}
         themeColor="textSecondary"
       >
         {monthly
@@ -128,6 +131,7 @@ export function SpendingActivity({
             ? "LAST WEEK"
             : "THIS WEEK"}
       </ThemedText>
+      </View>
       {monthly ? (
         <>
           <View style={{ gap: 3 }}>

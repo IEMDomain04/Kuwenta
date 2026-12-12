@@ -1,3 +1,4 @@
+import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { useAmountVisibility } from '@/hooks/amount-visibility';
 import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
@@ -21,7 +22,13 @@ export function AccountBalances() {
     return { rows, totals, maximum: Math.max(1, ...rows.map(row => Math.abs(row.balance))) };
   }, [accounts, transactions]);
   return <View style={{ padding: 16, borderRadius: 20, backgroundColor: theme.backgroundElement, gap: 8 }}>
-    <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}><ThemedText type="smallBold" accessibilityRole="header">Where your money is</ThemedText><ThemedText type="small" themeColor="textSecondary" style={{fontSize:10}}>Current balances</ThemedText></View>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 160 }}>
+        <Ionicons accessible={false} name="wallet-outline" size={16} color={theme.transfer} style={{ padding: 2, borderRadius: 5, backgroundColor: theme.transferSurface }} />
+        <ThemedText type="smallBold" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1 }}>Where your money is</ThemedText>
+      </View>
+      <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 10 }}>Current balances</ThemedText>
+    </View>
     <View style={{ gap: 4 }}>
       <ThemedText type="smallBold">Total money: {formatMoney(totals.totalMoney, true)}</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">Available for spending: {formatMoney(totals.availableMoney, true)}</ThemedText>

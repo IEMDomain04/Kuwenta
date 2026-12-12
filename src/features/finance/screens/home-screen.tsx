@@ -81,11 +81,11 @@ export default function HomeScreen() {
       <GettingStartedCard />
       <View testID="home-money" style={[styles.moneyCard, { backgroundColor: theme.balanceSurface, boxShadow: theme.cardShadow }]}>
         <View style={styles.balanceGroup}>
-          <ThemedText type="small" themeColor="textSecondary" style={styles.balanceLabel}>Available to spend</ThemedText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Ionicons accessible={false} name="card-outline" size={14} color={theme.income} style={{ padding: 1, borderRadius: 5, backgroundColor: theme.incomeSurface }} /><ThemedText type="small" themeColor="textSecondary" style={styles.balanceLabel}>Available to spend</ThemedText></View>
           <ThemedText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ textAlign: 'left', fontSize: fontScale > 1.3 ? 28 : 32, lineHeight: 40, fontWeight: '700', color: theme.income, fontVariant: ['tabular-nums'] }}>{formatMoney(money.availableMoney)}</ThemedText>
         </View>
         <View style={styles.balanceGroup}>
-          <ThemedText type="small" themeColor="textSecondary" style={styles.balanceLabel}>Total money</ThemedText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Ionicons accessible={false} name="wallet-outline" size={14} color={theme.transfer} style={{ padding: 1, borderRadius: 5, backgroundColor: theme.transferSurface }} /><ThemedText type="small" themeColor="textSecondary" style={styles.balanceLabel}>Total money</ThemedText></View>
           <ThemedText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={{ textAlign: 'left', fontSize: 20, lineHeight: 28, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{formatMoney(money.totalMoney)}</ThemedText>
         </View>
         <ThemedText type="small" themeColor="textSecondary" style={styles.supportingText}>Budgets and upcoming payments are not deducted.</ThemedText>
@@ -94,6 +94,7 @@ export default function HomeScreen() {
     <HomeComingUp today={currentDate} />
     {transactions.length ? <View testID="home-recent-activity" style={[styles.sectionCard, {backgroundColor:theme.backgroundElement, boxShadow:theme.cardShadow}]}>
       <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
+        <Ionicons accessible={false} name="time-outline" size={16} color={theme.transfer} style={{ padding: 2, borderRadius: 5, backgroundColor: theme.transferSurface }} />
         <ThemedText type="smallBold" accessibilityRole="header" style={styles.sectionTitle}>Latest activity</ThemedText>
         {transactions.length ? <Pressable accessibilityRole="button" accessibilityLabel="View all transactions" onPress={()=>router.push('/transactions')} style={{minHeight:44,paddingHorizontal:8,justifyContent:'center'}}><ThemedText type="small" themeColor="accent">View all</ThemedText></Pressable> : null}
       </View>

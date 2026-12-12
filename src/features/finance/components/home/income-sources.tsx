@@ -1,3 +1,4 @@
+import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
@@ -18,7 +19,7 @@ export function IncomeSources({ transactions, start, end, label }: { transaction
   const report = useMemo(() => incomeSources(transactions, start, end), [transactions,start,end]);
   const records = selected ? transactions.filter(row => row.type === 'INCOME' && row.transactionDate >= start && row.transactionDate <= end && incomeCategory(row.category) === selected).slice().sort((a,b)=> b.transactionDate.localeCompare(a.transactionDate) || b.transactionTime.localeCompare(a.transactionTime)) : [];
   return <View testID="income-sources" style={{ padding: 16, borderRadius: 20, backgroundColor: theme.backgroundElement, gap: 8 }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}><ThemedText type="smallBold">Income by source</ThemedText><ThemedText type="small" themeColor="textSecondary">{label}</ThemedText></View>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}><Ionicons accessible={false} name="cash-outline" size={16} color={theme.income} style={{ padding: 2, borderRadius: 5, backgroundColor: theme.incomeSurface }} /><ThemedText type="smallBold" numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1 }}>Income by source</ThemedText><ThemedText type="small" themeColor="textSecondary">{label}</ThemedText></View>
     <ThemedText type="smallBold">Recorded income: {formatAmount(report.total, true)}</ThemedText>
     {report.rows.map(row => {
       const base = colors[Math.max(0, (CATEGORIES.INCOME as readonly string[]).indexOf(row.category)) % colors.length];

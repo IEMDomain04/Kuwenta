@@ -36,7 +36,7 @@ export function BudgetOverview({ compact = false, reportingMonth, onDraggingChan
   return (
     <View style={{ padding: 16, borderRadius: 18, backgroundColor: theme.backgroundElement, gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <Ionicons name="pie-chart-outline" size={16} color={theme.budget} />
+        <Ionicons accessible={false} name="pie-chart-outline" size={16} color={theme.budget} style={{ padding: 2, borderRadius: 5, backgroundColor: theme.warningSurface }} />
         <ThemedText type="smallBold" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ color: theme.budget, fontSize: 12, lineHeight: 18, flexShrink: 1 }}>{compact ? period === 'all' ? 'Budgets' : period === 'monthly' ? 'Monthly budgets' : period === 'weekly' ? 'Weekly budgets' : period === 'custom' ? 'Custom budgets' : 'Daily budgets' : 'Budgets'}</ThemedText>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

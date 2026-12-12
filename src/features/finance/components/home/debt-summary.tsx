@@ -19,7 +19,7 @@ export function DebtSummary({ today }: { today: string }) {
     onPress={() => router.push({ pathname: '/(tabs)/plans', params: { section: 'debts' } })}
     style={({ pressed }) => ({ padding: 14, borderRadius: 20, backgroundColor: theme.backgroundElement, gap: 14, opacity: pressed ? 0.7 : 1 })}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Ionicons name="people-outline" size={18} color={theme.accent} />
+      <Ionicons accessible={false} name="people-outline" size={16} color={theme.savings} style={{ padding: 2, borderRadius: 5, backgroundColor: theme.savingsSurface }} />
       <ThemedText type="smallBold" style={{ flex: 1 }}>Current debts</ThemedText>
       <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
     </View>

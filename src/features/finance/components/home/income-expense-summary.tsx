@@ -42,7 +42,7 @@ export function IncomeExpenseSummary({ income, expenses, monthly, paired, showCh
   const maximum = Math.max(1, peak);
   const values = [{ label: 'Income', amount: income, color: theme.income }, { label: 'Expenses', amount: expenses, color: theme.expense }];
   return <View testID="income-expense-summary-card" style={{ flexGrow: paired ? 42 : 0, flexBasis: paired ? 0 : 'auto', flexShrink: paired ? 1 : 0, width: paired ? 'auto' : '100%', minWidth: 0, padding: 10, borderRadius: 20, backgroundColor: theme.backgroundElement, gap: 8, justifyContent: 'flex-start' }}>
-    <ThemedText type="smallBold" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontSize: 13, lineHeight: 18 }}>{label}</ThemedText>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Ionicons accessible={false} name="swap-vertical-outline" size={14} color={theme.income} style={{ padding: 1, borderRadius: 5, backgroundColor: theme.incomeSurface }} /><ThemedText type="smallBold" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ flex: 1, fontSize: 13, lineHeight: 18 }}>{label}</ThemedText></View>
     <View testID="income-expense-summary-content" style={{ flexDirection: showChart ? 'row' : 'column', alignItems: 'stretch', gap: paired ? 8 : 12 }}>
       {showChart ? <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
         <ThemedText type="small" themeColor="textSecondary" style={{fontSize:10}}>{monthly ? 'Weekly totals' : 'Daily totals'}</ThemedText>

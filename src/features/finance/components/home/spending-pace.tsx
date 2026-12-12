@@ -49,6 +49,7 @@ export function SpendingPace({ transactions, start, end, today, period }: { tran
   const caption = !report.hasCurrent ? 'No spending recorded for this period.' : !report.hasPrevious ? 'No earlier spending to compare yet.' : difference === 0 ? 'Same spending as last ' + period + '.' : formatAmount(Math.abs(difference), true) + (difference > 0 ? ' more spent' : ' less spent') + ' than last ' + period + '.';
   return <View testID="spending-pace" style={{ padding: 16, gap: 8, borderRadius: 20, backgroundColor: theme.backgroundElement }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Ionicons accessible={false} name="trending-up-outline" size={16} color={theme.expense} style={{ padding: 2, borderRadius: 5, backgroundColor: theme.expenseSurface }} />
       <ThemedText type="smallBold" accessibilityRole="header" style={{ flex: 1 }}>Spending pace</ThemedText>
       <Pressable accessibilityRole="button" accessibilityLabel="About spending pace" onPress={() => setHelpOpen(true)} style={({ pressed }) => ({ width: 44, height: 44, marginVertical: -8, marginRight: -8, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
         <Ionicons name="help-circle-outline" size={20} color={theme.textSecondary} />

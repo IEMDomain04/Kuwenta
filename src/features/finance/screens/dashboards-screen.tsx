@@ -163,7 +163,7 @@ export default function DashboardsScreen() {
       <PeriodOverview onComparisonMonthChange={setComparisonMonth} now={now} visible={homeVisualizations} hasActivity={hasActivity} renderPlanningVisual={id => {
         if (id === 'next-income') return <NextIncomePreview today={insightDate} />;
         if (id === 'upcoming-payments') return <UpcomingPaymentsPreview today={insightDate} />;
-        if (id === 'budgets') return budgets.length ? <BudgetOverview compact onDraggingChange={setDraggingBudget} reportingMonth={insightDate.slice(0, 7)} /> : <View testID="empty-visual-budgets" style={{ padding: 16, gap: 8, borderRadius: 20, backgroundColor: theme.backgroundElement }}><ThemedText type="smallBold" accessibilityRole="header">Budget overview</ThemedText><ThemedText type="small" themeColor="textSecondary">No budgets added yet.</ThemedText></View>;
+        if (id === 'budgets') return budgets.length ? <BudgetOverview compact onDraggingChange={setDraggingBudget} reportingMonth={insightDate.slice(0, 7)} /> : <View testID="empty-visual-budgets" style={{ padding: 16, gap: 8, borderRadius: 20, backgroundColor: theme.backgroundElement }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Ionicons accessible={false} name="pie-chart-outline" size={16} color={theme.budget} style={{ padding: 2, borderRadius: 5, backgroundColor: theme.warningSurface }} /><ThemedText type="smallBold" accessibilityRole="header">Budget overview</ThemedText></View><ThemedText type="small" themeColor="textSecondary">No budgets added yet.</ThemedText></View>;
         return null;
       }} />
       {recent.length > 0 ? (
@@ -183,9 +183,10 @@ export default function DashboardsScreen() {
               gap: 8,
             }}
           >
+            <Ionicons accessible={false} name="time-outline" size={16} color={theme.transfer} style={{ padding: 2, borderRadius: 5, backgroundColor: theme.transferSurface }} />
             <ThemedText
               type="smallBold"
-              style={{ fontSize: 13 }}
+              style={{ flex: 1, fontSize: 13 }}
               accessibilityRole="header"
             >
               Recent transactions

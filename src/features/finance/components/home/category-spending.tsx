@@ -1,3 +1,4 @@
+import { Ionicons } from '@react-native-vector-icons/ionicons';
 import { SkeletonBlock } from '../shared/loading-skeleton';
 import { HIDDEN_AMOUNT, useAmountVisibility } from '@/hooks/amount-visibility';
 import { useMemo, useState } from 'react';
@@ -46,7 +47,8 @@ export function CategorySpending({ transactions, start, end, period, label }: { 
   function share(amount: number) { return amountsHidden ? HIDDEN_AMOUNT : (amount / total * 100).toFixed(1) + '%'; }
   return <View style={{ padding: 16, borderRadius: 20, backgroundColor: theme.backgroundElement, gap: 8 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <ThemedText type="smallBold" style={{ flex: 1 }}>Top spending categories</ThemedText>
+      <Ionicons accessible={false} name="grid-outline" size={16} color={theme.expense} style={{ padding: 2, borderRadius: 5, backgroundColor: theme.expenseSurface }} />
+      <ThemedText type="smallBold" numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1 }}>Top spending categories</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">{label ?? (period === 'day' ? 'Today' : period === 'week' ? 'This week' : 'This month')}</ThemedText>
     </View>
     {total ? <>

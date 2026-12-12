@@ -19,7 +19,7 @@ export function NextIncomePreview({ today }: { today: string }) {
   const income = nextScheduledIncome(scheduledIncome);
   return <View testID="next-income-preview" style={{ ...card, paddingTop: Spacing.two, backgroundColor: theme.backgroundElement }}>
     <View style={heading}>
-      <Ionicons accessible={false} name="cash-outline" size={18} color={theme.expectedIncome} />
+      <Ionicons accessible={false} name="arrow-down-circle-outline" size={16} color={theme.expectedIncome} style={{ padding: 2, borderRadius: 5, backgroundColor: theme.expectedIncomeSurface }} />
       <ThemedText type="smallBold" style={{ flex: 1 }}>Expected income</ThemedText>
       <Pressable accessibilityRole="button" accessibilityLabel="View all scheduled income"
         onPress={() => router.push({ pathname: '/(tabs)/plans', params: { section: 'income' } })}
@@ -55,7 +55,7 @@ export function UpcomingPaymentsPreview({ today }: { today: string }) {
   const payments = upcomingPayments(paymentsDue);
   return <View testID="upcoming-payments-preview" style={{ ...card, paddingTop: Spacing.two, backgroundColor: theme.backgroundElement }}>
     <View style={heading}>
-      <Ionicons accessible={false} name="calendar-outline" size={18} color={theme.paymentsDue} />
+      <Ionicons accessible={false} name="receipt-outline" size={16} color={theme.paymentsDue} style={{ padding: 2, borderRadius: 5, backgroundColor: theme.warningSurface }} />
       <ThemedText type="smallBold" style={{ flex: 1 }}>Payments due</ThemedText>
       <Pressable accessibilityRole="button" accessibilityLabel="View all payments due"
         onPress={() => router.push({ pathname: '/(tabs)/plans', params: { section: 'payments' } })}
@@ -101,7 +101,7 @@ export function HomeComingUp({ today }: { today: string }) {
   ].filter(row => row !== null);
   if (!rows.length) return null;
   return <View testID="home-coming-up" style={{ padding: 16, gap: 8, borderRadius: 20, backgroundColor: theme.backgroundElement, boxShadow: theme.cardShadow }}>
-    <ThemedText type="smallBold" accessibilityRole="header" style={{ fontSize: 14, lineHeight: 20 }}>Coming up</ThemedText>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Ionicons accessible={false} name="calendar-outline" size={16} color={theme.paymentsDue} style={{ padding: 2, borderRadius: 5, backgroundColor: theme.warningSurface }} /><ThemedText type="smallBold" accessibilityRole="header" style={{ fontSize: 14, lineHeight: 20 }}>Coming up</ThemedText></View>
     {rows.map(row => <Pressable key={row.route} accessibilityRole="button" accessibilityLabel={conceal(row.label + ': ' + row.name + ', ' + formatAmount(row.amount) + ', ' + row.timing)}
       onPress={() => router.push({ pathname: row.route, params: { id: row.id } })}
       style={({ pressed }) => ({ minHeight: 64, padding: 8, borderRadius: 12, backgroundColor: row.surface, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.7 : 1 })}>

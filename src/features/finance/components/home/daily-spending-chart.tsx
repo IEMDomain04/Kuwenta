@@ -60,6 +60,7 @@ export function DailySpendingChart({
   return (
     <View testID="daily-spending-chart" style={{ padding: 16, gap: 8, borderRadius: 20, backgroundColor: theme.backgroundElement }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Ionicons accessible={false} name="bar-chart-outline" size={16} color={color} style={{ padding: 2, borderRadius: 5, backgroundColor: income ? theme.incomeSurface : theme.expenseSurface }} />
         <ThemedText type="smallBold" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, minWidth: 0 }}>{income ? 'Income summary' : summaryTotal !== undefined ? 'Spending summary' : 'Daily spending'}</ThemedText>
         {monthly ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 1 }}>

@@ -211,8 +211,10 @@ export function PeriodOverview({
     if (id === 'balances') return <AccountBalances />;
     if (id === 'debts') return <DebtSummary today={today} />;
     if (['budgets', 'next-income', 'upcoming-payments'].includes(id)) return renderPlanningVisual?.(id) ?? null;
+    const option = HOME_VISUALIZATIONS.find(value => value.id === id)!;
+    const incomeVisual = option.group === 'Income';
     if (!hasActivity) return <View testID={'empty-visual-' + id} style={{ padding: 16, gap: 8, borderRadius: 20, backgroundColor: theme.backgroundElement }}>
-      <ThemedText type="smallBold" accessibilityRole="header">{HOME_VISUALIZATIONS.find(option => option.id === id)?.label}</ThemedText>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Ionicons accessible={false} name={option.icon} size={16} color={incomeVisual ? theme.income : theme.expense} style={{ padding: 2, borderRadius: 5, backgroundColor: incomeVisual ? theme.incomeSurface : theme.expenseSurface }} /><ThemedText type="smallBold" accessibilityRole="header" style={{ flex: 1 }}>{option.label}</ThemedText></View>
       <ThemedText type="small" themeColor="textSecondary">{id === 'income-sources' ? 'No income recorded yet.' : id === 'summary' ? 'No income or spending recorded yet.' : 'No spending recorded yet.'}</ThemedText>
     </View>;
     if (id === 'activity') return <>{activity}{details}</>;

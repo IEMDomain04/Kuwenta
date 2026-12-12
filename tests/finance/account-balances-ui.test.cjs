@@ -11,6 +11,7 @@ function render(accounts, transactions = [], dark = false, hidden = false) {
   const sandbox = { exports: {}, require(name) {
     if(name==='@/hooks/amount-visibility')return{useAmountVisibility:()=>({hidden,formatAmount:(amount,trim)=>hidden?String.fromCodePoint(8226).repeat(4):money.formatMoney(amount,trim),conceal:text=>text})};
     if (name === 'react') return { useMemo: factory => factory() };
+    if (name === '@react-native-vector-icons/ionicons') return { Ionicons: 'Icon' };
     if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
     if (name === 'react-native') return { View: 'View', Pressable: 'Button' };
     if (name === 'expo-router') return { router: { push: value => navigation.push(value) } };

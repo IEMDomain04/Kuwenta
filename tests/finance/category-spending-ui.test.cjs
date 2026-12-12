@@ -8,6 +8,7 @@ function mount(hidden = false, dark = false) {
   const values = []; let cursor = 0; const routes = [];
   const jsx = (type, props) => ({ type, props });
   const sandbox = { exports: {}, require(name) {
+    if (name === '@react-native-vector-icons/ionicons') return { Ionicons: 'Icon' };
     if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
     if (name === 'react') return { useMemo: fn => fn(), useState(initial) { const i = cursor++; if (!(i in values)) values[i] = initial; return [values[i], next => { values[i] = typeof next === 'function' ? next(values[i]) : next; }]; } };
     if (name === 'react-native') return { View: 'View', Pressable: 'Pressable', useWindowDimensions: () => ({ fontScale: 1 }) };

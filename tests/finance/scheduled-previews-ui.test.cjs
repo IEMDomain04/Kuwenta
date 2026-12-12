@@ -59,10 +59,10 @@ test('Home schedule previews mask amounts in text and accessibility, and provide
 test('expected income stays blue while payments use amber with red reserved for overdue status',()=>{
  const h=harness();
  const income=h.render('NextIncomePreview');
- assert.equal(income.find(node=>node.type==='Icon'&&node.props.name==='cash-outline').props.color,'blue');
+ assert.equal(income.find(node=>node.type==='Icon'&&node.props.name==='arrow-down-circle-outline').props.color,'blue');
  assert.ok(income.some(node=>node.type==='Text'&&node.props.style?.fontSize===24&&node.props.style.color==='blue'));
  const payments=h.render('UpcomingPaymentsPreview');
- assert.equal(payments.find(node=>node.type==='Icon'&&node.props.name==='calendar-outline').props.color,'amber');
+ assert.equal(payments.find(node=>node.type==='Icon'&&node.props.name==='receipt-outline').props.color,'amber');
  const overdue=payments.find(node=>node.type==='Text'&&typeof node.props.children==='string'&&node.props.children.startsWith('Overdue'));
  assert.equal(overdue.props.style.color,'rose');
  const upcoming=payments.find(node=>node.type==='Text'&&node.props.children==='Due tomorrow');
