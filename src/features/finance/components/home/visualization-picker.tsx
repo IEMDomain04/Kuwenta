@@ -57,7 +57,7 @@ export function VisualizationPicker({ selected, disabled, onChange, children }: 
       }} />
     </View>
     {children}
-    <ThemedText type="smallBold" accessibilityRole="header">Add visuals</ThemedText>
+    {selected.length < HOME_VISUALIZATIONS.length ? <ThemedText type="smallBold" accessibilityRole="header">Add visuals</ThemedText> : null}
     {(['Spending', 'Income', 'Accounts', 'Planning'] as const).filter(group => HOME_VISUALIZATIONS.some(option => option.group === group && !selected.includes(option.id))).map(group => <View key={group} style={{ gap: 8 }}>
       <ThemedText type="smallBold" accessibilityRole="header" style={{ color: visualizationColors(group, theme).accent }}>{group}</ThemedText>
       {HOME_VISUALIZATIONS.filter(option => option.group === group && !selected.includes(option.id)).map(option => {
@@ -71,6 +71,11 @@ export function VisualizationPicker({ selected, disabled, onChange, children }: 
         </View>;
       })}
     </View>)}
-    <Pressable accessibilityRole="button" accessibilityLabel="Select no dashboard visuals" disabled={disabled || pending || !selected.length} onPress={() => { void apply([], true); }} style={{ minHeight: 44, justifyContent: 'center' }}><ThemedText type="smallBold" themeColor="accent">Select none</ThemedText></Pressable>
+    <View style={{ gap: 8 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Select no dashboard visuals" accessibilityState={{ disabled: disabled || pending || !selected.length }} disabled={disabled || pending || !selected.length} onPress={() => { void apply([], true); }} style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 16, borderRadius: 10, borderWidth: 1, borderColor: theme.controlBorder, backgroundColor: pressed ? theme.backgroundSelected : theme.secondaryBackground, alignItems: 'center', justifyContent: 'center', opacity: disabled || pending || !selected.length ? 0.5 : pressed ? 0.7 : 1 })}>
+        <ThemedText type="smallBold">Select none</ThemedText>
+      </Pressable>
+      <ThemedText type="small" themeColor="textSecondary">Hides all dashboard visuals after you save. Your records stay saved.</ThemedText>
+    </View>
   </View>;
 }

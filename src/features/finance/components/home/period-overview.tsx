@@ -177,6 +177,8 @@ export function PeriodOverview({
           >
             <ThemedText
               type="smallBold"
+              numberOfLines={1}
+              adjustsFontSizeToFit
               themeColor="accent"
               style={{ fontSize: 11, lineHeight: 16 }}
             >

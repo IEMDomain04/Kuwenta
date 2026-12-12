@@ -118,6 +118,7 @@ export function SpendingActivity({
       <ThemedText
         type="small"
         numberOfLines={1}
+        adjustsFontSizeToFit
         style={{ fontSize: 10, lineHeight: 14 }}
         themeColor="textSecondary"
       >

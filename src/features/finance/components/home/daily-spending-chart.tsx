@@ -60,14 +60,14 @@ export function DailySpendingChart({
   return (
     <View testID="daily-spending-chart" style={{ padding: 16, gap: 8, borderRadius: 20, backgroundColor: theme.backgroundElement }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <ThemedText type="smallBold" accessibilityRole="header" style={{ flex: 1 }}>{income ? 'Income summary' : summaryTotal !== undefined ? 'Spending summary' : 'Daily spending'}</ThemedText>
+        <ThemedText type="smallBold" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, minWidth: 0 }}>{income ? 'Income summary' : summaryTotal !== undefined ? 'Spending summary' : 'Daily spending'}</ThemedText>
         {monthly ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 1 }}>
             <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 10 }}>Swipe for more</ThemedText>
             <Ionicons name="chevron-forward" size={12} color={theme.textSecondary} />
           </View>
         ) : (
-          <ThemedText type="small" themeColor="textSecondary" style={{ flexShrink: 1, textAlign: "right", fontSize: 11 }}>{label}</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={{ flexShrink: 0, textAlign: "right", fontSize: 11 }}>{label}</ThemedText>
         )}
       </View>
       {summaryTotal !== undefined ? <ThemedText numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 28, lineHeight: 36, fontWeight: '700', color }}>{formatAmount(summaryTotal)}</ThemedText> : null}
